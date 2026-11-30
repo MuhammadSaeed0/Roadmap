@@ -7,8 +7,25 @@ namespace DevPath.Api.Services;
 
 public class ProjectService(AppDbContext db, TimeProvider clock)
 {
-    // Loaded once per request; four projects with ~100 tasks is tiny.
-    private async Task<List<Project>> LoadProjectsAsync(CancellationToken ct, int? projectId = null) =>
+    /// <summary>
+    /// Every project with the learner's progress, loaded once per request (seven round trips), since a page such as
+    /// the dashboard or the weekly review asks for summaries, needs and the next task several times. Any save in this
+    /// service clears it, so a request that changes progress and then reads it sees the change.
+    /// </summary>
+    private Task<List<Project>>? _all;
+    private Task<int>? _checklistTotal;
+
+    private Task<List<Project>> LoadProjectsAsync(CancellationToken ct, int? projectId = null) =>
+        projectId is null ? _all ??= QueryProjectsAsync(null, ct) : QueryProjectsAsync(projectId, ct);
+
+    private async Task SaveAsync(CancellationToken ct)
+    {
+        await db.SaveChangesAsync(ct);
+        _all = null;
+    }
+
+    // Four projects with ~100 tasks is tiny.
+    private async Task<List<Project>> QueryProjectsAsync(int? projectId, CancellationToken ct) =>
         await db.Projects.AsNoTracking()
             .Where(p => projectId == null || p.Id == projectId)
             .Include(p => p.StartAfterPhase)
@@ -30,7 +47,7 @@ public class ProjectService(AppDbContext db, TimeProvider clock)
     public async Task<IReadOnlyList<ProjectSummaryDto>> GetSummariesAsync(CancellationToken ct)
     {
         var projects = await LoadProjectsAsync(ct);
-        var checklistTotal = await db.PortfolioChecklistItems.CountAsync(ct);
+        var checklistTotal = await (_checklistTotal ??= db.PortfolioChecklistItems.CountAsync(ct));
         return projects.Select(p => Summarize(p, checklistTotal)).ToList();
     }
 
@@ -134,7 +151,7 @@ public class ProjectService(AppDbContext db, TimeProvider clock)
         if (status == ProjectTaskStatus.NotStarted) progress.StartedAt = null;
         progress.UpdatedAt = now;
 
-        await db.SaveChangesAsync(ct);
+        await SaveAsync(ct);
 
         var tasks = await GetTasksAsync(task.Milestone.ProjectId, ct);
         return tasks.Single(t => t.Id == taskId);
@@ -154,7 +171,7 @@ public class ProjectService(AppDbContext db, TimeProvider clock)
         }
         check.IsDone = isDone;
         check.UpdatedAt = clock.GetUtcNow().UtcDateTime;
-        await db.SaveChangesAsync(ct);
+        await SaveAsync(ct);
 
         return new PortfolioItemDto(item.Id, item.Key, item.TitleEn, item.TitleAr, item.DescriptionEn, item.DescriptionAr, isDone);
     }
@@ -176,7 +193,7 @@ public class ProjectService(AppDbContext db, TimeProvider clock)
             repository.RepositoryUrl = url.Trim();
             repository.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         }
-        await db.SaveChangesAsync(ct);
+        await SaveAsync(ct);
     }
 
     /// <summary>

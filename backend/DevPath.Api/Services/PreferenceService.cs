@@ -11,8 +11,11 @@ namespace DevPath.Api.Services;
 /// </summary>
 public class PreferenceService(AppDbContext db, TimeProvider clock)
 {
+    /// <summary>Read once per request (several services ask for it); <see cref="UpdateAsync"/> clears it.</summary>
+    private Task<LearningPreference?>? _entity;
+
     public async Task<LearningPreference> GetEntityAsync(CancellationToken ct) =>
-        await db.LearningPreferences.AsNoTracking().SingleOrDefaultAsync(ct)
+        await (_entity ??= db.LearningPreferences.AsNoTracking().SingleOrDefaultAsync(ct))
         ?? new LearningPreference();
 
     public async Task<PreferencesDto> GetAsync(CancellationToken ct) => ToDto(await GetEntityAsync(ct));
@@ -31,6 +34,7 @@ public class PreferenceService(AppDbContext db, TimeProvider clock)
         pref.WeekStartsOn = r.WeekStartsOn!.Value;
         pref.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
+        _entity = null;
         return ToDto(pref);
     }
 

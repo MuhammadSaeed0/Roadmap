@@ -25,7 +25,8 @@ public static class Policies
 }
 
 /// <summary>The signed-in account's status and role, read from the database once per request (never from cookie claims, which go stale).</summary>
-public record AccountSnapshot(string Id, string Email, string FullName, AccountStatus Status, bool EmailConfirmed, bool IsOwner, bool IsAdmin);
+public record AccountSnapshot(string Id, string Email, string FullName, AccountStatus Status, bool EmailConfirmed, bool IsOwner, bool IsAdmin,
+    DateTime CreatedAt = default, DateTime? EmailVerifiedAt = null, string? StatusReason = null);
 
 /// <summary>
 /// Loads the current account for authorization. A cookie whose security stamp no longer matches the account
@@ -54,7 +55,8 @@ public class AccountAccess(AppDbContext db, ICurrentUser currentUser, IHttpConte
             {
                 u.SecurityStamp,
                 Account = new AccountSnapshot(u.Id, u.Email!, u.FullName, u.Status, u.EmailConfirmed, u.IsOwner,
-                    db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Admin))),
+                    db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Admin)),
+                    u.CreatedAt, u.EmailVerifiedAt, u.StatusReason),
             })
             .SingleOrDefaultAsync(ct);
         var cookieStamp = http.HttpContext?.User.FindFirst(identity.Value.ClaimsIdentity.SecurityStampClaimType)?.Value;

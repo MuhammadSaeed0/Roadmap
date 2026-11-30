@@ -8,15 +8,19 @@ namespace DevPath.Api.Services;
 /// <summary>The roadmaps a learner can follow, and which one they follow.</summary>
 public class TrackService(AppDbContext db, ICurrentUser user, TrackContext context, TimeProvider clock, ContentCache cache)
 {
+    private record TrackPhaseRow(int TrackId, int PhaseId, int Position);
+    private record TrackTopicRow(int Id, int PhaseId, int EstimatedMinutes);
+
     public async Task<TracksDto> ListAsync(CancellationToken ct)
     {
-        var tracks = (await db.Tracks.AsNoTracking().OrderBy(t => t.Order).ToListAsync(ct))
+        // Roadmaps, their phases and topic lengths are catalogue content (cached); only the learner's progress is read.
+        var tracks = (await cache.GetAsync("track-rows", false, () => db.Tracks.AsNoTracking().OrderBy(t => t.Order).ToListAsync(CancellationToken.None)))
             .Where(t => t.IsPublished || user.CanSeeDrafts).ToList();
-        // Topics per phase (draft content is already filtered out for learners), and the learner's finished topics.
-        var phases = await db.TrackPhases.AsNoTracking()
-            .Select(tp => new { tp.TrackId, tp.PhaseId, tp.Position }).ToListAsync(ct);
-        var topics = await db.Topics.AsNoTracking()
-            .Select(t => new { t.Id, t.PhaseId, t.EstimatedMinutes }).ToListAsync(ct);
+        var phases = await cache.GetAsync("track-phase-rows", false, () => db.TrackPhases.AsNoTracking()
+            .Select(tp => new TrackPhaseRow(tp.TrackId, tp.PhaseId, tp.Position)).ToListAsync(CancellationToken.None));
+        // Topics per phase (draft content is already filtered out for learners).
+        var topics = await cache.GetAsync("track-topic-rows", db.ShowDrafts, () => db.Topics.AsNoTracking()
+            .Select(t => new TrackTopicRow(t.Id, t.PhaseId, t.EstimatedMinutes)).ToListAsync(CancellationToken.None));
         var done = user.Id is null ? [] : (await db.TopicProgress.AsNoTracking()
                 .Where(p => p.Status == TopicStatus.Completed || p.Status == TopicStatus.Skipped)
                 .Select(p => p.TopicId).ToListAsync(ct)).ToHashSet();

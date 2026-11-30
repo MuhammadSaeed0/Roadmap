@@ -1,10 +1,13 @@
 using System.Diagnostics;
+using System.Globalization;
+using DevPath.Api.Data;
 
 namespace DevPath.Api.Middleware;
 
 /// <summary>
-/// A small custom middleware: logs every API request with its status code and duration
-/// using structured logging (the {Placeholders} become searchable properties).
+/// A small custom middleware: logs every API request with its status code, duration and database round trips
+/// using structured logging (the {Placeholders} become searchable properties), and reports the same numbers in a
+/// Server-Timing header so the browser's network panel shows where a slow page spends its time.
 /// Slow requests are logged as warnings so performance problems stand out.
 /// </summary>
 public class RequestTimingMiddleware(RequestDelegate next, ILogger<RequestTimingMiddleware> logger)
@@ -14,6 +17,14 @@ public class RequestTimingMiddleware(RequestDelegate next, ILogger<RequestTiming
     public async Task InvokeAsync(HttpContext context)
     {
         var sw = Stopwatch.StartNew();
+        var queries = new QueryStats();
+        context.Items[QueryCountingInterceptor.ItemKey] = queries;
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.Append("Server-Timing", string.Create(CultureInfo.InvariantCulture,
+                $"db;desc=\"{queries.Count} queries\";dur={queries.Milliseconds:0.#}, app;dur={sw.Elapsed.TotalMilliseconds:0.#}"));
+            return Task.CompletedTask;
+        });
         try
         {
             await next(context);
@@ -22,9 +33,9 @@ public class RequestTimingMiddleware(RequestDelegate next, ILogger<RequestTiming
         {
             sw.Stop();
             var level = sw.ElapsedMilliseconds > SlowRequestMs ? LogLevel.Warning : LogLevel.Information;
-            logger.Log(level, "{Method} {Path}{Query} responded {StatusCode} in {ElapsedMs} ms",
+            logger.Log(level, "{Method} {Path}{Query} responded {StatusCode} in {ElapsedMs} ms with {Queries} queries ({DbMs} ms in the database)",
                 context.Request.Method, context.Request.Path, SafeQuery(context.Request),
-                context.Response.StatusCode, sw.ElapsedMilliseconds);
+                context.Response.StatusCode, sw.ElapsedMilliseconds, queries.Count, Math.Round(queries.Milliseconds));
         }
     }
 
