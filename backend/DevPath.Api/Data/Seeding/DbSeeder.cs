@@ -30,6 +30,43 @@ public class DbSeeder(AppDbContext db, ILogger<DbSeeder> logger, IHostEnvironmen
 
     public static string DefaultSeedDirectory => Path.Combine(AppContext.BaseDirectory, "SeedData");
 
+    /// <summary>
+    /// Phases taken out of the content for good. The seeder never deletes phases or topics that disappear from the
+    /// seed files (and a phase in no roadmap would become visible), so these are removed explicitly, with their topics,
+    /// exercises and interview questions. The AI roadmap was removed on 2026-11-30.
+    /// </summary>
+    public static readonly IReadOnlyList<string> RetiredPhaseSlugs =
+        ["ai-llm-foundations", "ai-python-for-devs", "ai-dotnet-models", "ai-prompt-engineering"];
+
+    /// <summary>
+    /// Deletes the retired phases and everything that belongs to them; does nothing once they are gone. Progress,
+    /// lessons, quizzes, videos, discussions and certificates go with them through the database's cascades; notes and
+    /// study sessions stay, without their topic. Query filters are ignored: this is maintenance, not a user's view.
+    /// </summary>
+    private async Task RemoveRetiredPhasesAsync(CancellationToken ct)
+    {
+        var phaseIds = await db.Phases.IgnoreQueryFilters().Where(p => RetiredPhaseSlugs.Contains(p.Slug)).Select(p => p.Id).ToListAsync(ct);
+        if (phaseIds.Count == 0) return;
+        var topicIds = await db.Topics.IgnoreQueryFilters().Where(t => phaseIds.Contains(t.PhaseId)).Select(t => t.Id).ToListAsync(ct);
+        var questionIds = await db.InterviewQuestions.IgnoreQueryFilters().Where(q => topicIds.Contains(q.TopicId)).Select(q => q.Id).ToListAsync(ct);
+
+        await db.Notes.IgnoreQueryFilters().Where(n => n.TopicId != null && topicIds.Contains(n.TopicId.Value))
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.TopicId, (int?)null), ct);
+        await db.Notes.IgnoreQueryFilters().Where(n => n.InterviewQuestionId != null && questionIds.Contains(n.InterviewQuestionId.Value))
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.InterviewQuestionId, (int?)null), ct);
+        await db.StudySessions.IgnoreQueryFilters().Where(x => x.TopicId != null && topicIds.Contains(x.TopicId.Value))
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.TopicId, (int?)null), ct);
+        await db.TopicPrerequisites.IgnoreQueryFilters()
+            .Where(p => topicIds.Contains(p.TopicId) || topicIds.Contains(p.PrerequisiteTopicId)).ExecuteDeleteAsync(ct);
+        await db.LearningPathTopics.IgnoreQueryFilters().Where(l => topicIds.Contains(l.TopicId)).ExecuteDeleteAsync(ct);
+        await db.LearningPathPhases.IgnoreQueryFilters().Where(l => phaseIds.Contains(l.PhaseId)).ExecuteDeleteAsync(ct);
+        await db.PracticeExercises.IgnoreQueryFilters().Where(e => topicIds.Contains(e.TopicId)).ExecuteDeleteAsync(ct);
+        await db.InterviewQuestions.IgnoreQueryFilters().Where(q => topicIds.Contains(q.TopicId)).ExecuteDeleteAsync(ct);
+        await db.Topics.IgnoreQueryFilters().Where(t => topicIds.Contains(t.Id)).ExecuteDeleteAsync(ct);
+        await db.Phases.IgnoreQueryFilters().Where(p => phaseIds.Contains(p.Id)).ExecuteDeleteAsync(ct);
+        logger.LogInformation("Removed {Phases} retired phases with {Topics} topics", phaseIds.Count, topicIds.Count);
+    }
+
     public async Task SeedAsync(string? seedDirectory = null, CancellationToken ct = default)
     {
         var dir = seedDirectory ?? DefaultSeedDirectory;
@@ -46,6 +83,7 @@ public class DbSeeder(AppDbContext db, ILogger<DbSeeder> logger, IHostEnvironmen
             db.ChangeTracker.Clear();
             await using var tx = await db.Database.BeginTransactionAsync(ct);
 
+            await RemoveRetiredPhasesAsync(ct);
             var phases = await SeedPhasesAsync(content.Phases, ct);
             var topics = await SeedTopicsAsync(content.Phases, phases, ct);
             await SyncPrerequisitesAsync(content.Phases, topics, ct);

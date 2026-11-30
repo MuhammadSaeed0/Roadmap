@@ -9,8 +9,8 @@ import { TrackStore } from '../../core/track.service';
 import TracksPage from './tracks.page';
 
 const track = (slug: string, extra: Partial<Track> = {}): Track => ({
-  slug, order: 1, titleEn: slug === 'dotnet' ? '.NET full-stack developer' : 'AI application developer',
-  titleAr: slug === 'dotnet' ? 'مطوّر Full-Stack بـ .NET' : 'مطوّر تطبيقات الذكاء الاصطناعي',
+  slug, order: 1, titleEn: slug === 'dotnet' ? '.NET full-stack developer' : 'Android app developer',
+  titleAr: slug === 'dotnet' ? 'مطوّر Full-Stack بـ .NET' : 'مطوّر تطبيقات Android',
   summaryEn: 'Summary ' + slug, summaryAr: 'ملخص ' + slug, outcomeEn: 'Outcome ' + slug, outcomeAr: 'النتيجة ' + slug,
   technologies: ['C#', 'Angular'], icon: 'layers', isDraft: false, phaseCount: 14, topicCount: 166, minutes: 6000,
   doneTopics: 0, sharedPhases: 0, phaseIds: [], ...extra,
@@ -40,7 +40,7 @@ async function render(lang: 'en' | 'ar', data: Tracks, query: Record<string, str
 
 describe('TracksPage', () => {
   const both: Tracks = {
-    tracks: [track('dotnet', { doneTopics: 40 }), track('ai', { order: 2, phaseCount: 13, topicCount: 100, sharedPhases: 4, icon: 'sparkle' })],
+    tracks: [track('dotnet', { doneTopics: 40 }), track('android', { order: 2, phaseCount: 13, topicCount: 100, sharedPhases: 4, icon: 'smartphone' })],
     activeSlug: 'dotnet', chosenSlug: 'dotnet',
   };
 
@@ -61,7 +61,7 @@ describe('TracksPage', () => {
     const { el, chosen, navigate, fixture } = await render('en', both, { returnUrl: '/practice' });
     el.querySelectorAll<HTMLButtonElement>('.track button')[0].click();
     await new Promise(r => setTimeout(r, 0));
-    expect(chosen).toEqual(['ai']);
+    expect(chosen).toEqual(['android']);
     expect(navigate).toHaveBeenCalledWith('/practice');
 
     TestBed.resetTestingModule();
@@ -97,14 +97,14 @@ describe('trackChoiceGuard', () => {
   }
 
   it('opens the page at once and sends a new learner with a real choice to the picker', async () => {
-    const { allowed, navigate } = await run({ tracks: [track('dotnet'), track('ai')], activeSlug: 'dotnet', chosenSlug: null });
+    const { allowed, navigate } = await run({ tracks: [track('dotnet'), track('android')], activeSlug: 'dotnet', chosenSlug: null });
     expect(allowed).toBe(true);
     expect(navigate).toHaveBeenCalledWith(['/tracks'], { queryParams: { first: 1, returnUrl: '/roadmap' }, replaceUrl: true });
   });
 
   it('leaves learners alone when they chose already or there is only one published roadmap', async () => {
-    expect((await run({ tracks: [track('dotnet'), track('ai')], activeSlug: 'ai', chosenSlug: 'ai' })).navigate).not.toHaveBeenCalled();
+    expect((await run({ tracks: [track('dotnet'), track('android')], activeSlug: 'android', chosenSlug: 'android' })).navigate).not.toHaveBeenCalled();
     TestBed.resetTestingModule();
-    expect((await run({ tracks: [track('dotnet'), track('ai', { isDraft: true })], activeSlug: 'dotnet', chosenSlug: null })).navigate).not.toHaveBeenCalled();
+    expect((await run({ tracks: [track('dotnet'), track('android', { isDraft: true })], activeSlug: 'dotnet', chosenSlug: null })).navigate).not.toHaveBeenCalled();
   });
 });

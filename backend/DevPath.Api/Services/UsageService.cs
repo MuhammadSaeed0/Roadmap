@@ -126,9 +126,14 @@ public partial class UsageService(AppDbContext db, TimeProvider clock)
         var chosen = await db.UserTracks.IgnoreQueryFilters().AsNoTracking()
             .GroupBy(u => u.TrackSlug).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, ct);
         var accounts = await db.Users.CountAsync(ct);
-        var roadmaps = (await db.Tracks.AsNoTracking().OrderBy(t => t.Order).Select(t => new { t.Slug, t.TitleEn, t.TitleAr }).ToListAsync(ct))
+        // Draft roadmaps are listed only for those who may see them (the main administrator); everyone else sees the
+        // accounts that had chosen one among those who haven't chosen, since they follow the first published roadmap.
+        var visible = (await db.Tracks.AsNoTracking().OrderBy(t => t.Order).Select(t => new { t.Slug, t.TitleEn, t.TitleAr, t.IsPublished }).ToListAsync(ct))
+            .Where(t => t.IsPublished || db.ShowDrafts).ToList();
+        var counted = visible.Sum(t => chosen.GetValueOrDefault(t.Slug));
+        var roadmaps = visible
             .Select(t => new UsageRoadmapDto(t.Slug, t.TitleEn, t.TitleAr, chosen.GetValueOrDefault(t.Slug)))
-            .Append(new UsageRoadmapDto("", "", "", Math.Max(0, accounts - chosen.Values.Sum())))
+            .Append(new UsageRoadmapDto("", "", "", Math.Max(0, accounts - counted)))
             .ToList();
 
         return new UsageReportDto(from, to, rows.Sum(r => r.Views), top, daily,

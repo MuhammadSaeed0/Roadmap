@@ -9,8 +9,8 @@ public interface ICurrentUser
     string? Id { get; }
 
     /// <summary>
-    /// True for administrators and for work outside a request (start-up, seeding): they see draft roadmaps, which are
-    /// hidden from everyone else until they are published.
+    /// True for the main administrator (the owner) and for work outside a request (start-up, seeding): they see draft
+    /// roadmaps, which are hidden from everyone else, other administrators included, until they are published.
     /// </summary>
     bool CanSeeDrafts { get; }
 }
@@ -22,6 +22,6 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
         ? accessor.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
         : null;
 
-    /// <summary>Outside a request, or for an administrator as checked by <see cref="AccountAccess"/> earlier in this request.</summary>
-    public bool CanSeeDrafts => accessor.HttpContext is not { } http || http.Items[AccountAccess.AdminItemKey] is true;
+    /// <summary>Outside a request, or for the main administrator as checked by <see cref="AccountAccess"/> earlier in this request.</summary>
+    public bool CanSeeDrafts => accessor.HttpContext is not { } http || http.Items[AccountAccess.DraftViewerItemKey] is true;
 }
