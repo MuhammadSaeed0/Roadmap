@@ -49,20 +49,22 @@ describe('Landing page', () => {
     expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('app-dashboard-page');
   });
 
-  it('shows the real numbers and real screenshots, loaded lazily', async () => {
+  it('shows the real numbers, the steps and an original drawing instead of screenshots', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     TestBed.inject(I18nService).lang.set('en');
     const fixture = TestBed.createComponent(LandingPage);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect([...el.querySelectorAll('.ld-fact dd')].map(d => d.textContent?.trim())).toEqual(['28', '265', '350+', '97', '80', '1,100+']);
-    const images = [...el.querySelectorAll<HTMLImageElement>('.ld-shots img')];
-    expect(images.length).toBe(4);
-    expect(images.every(i => i.getAttribute('src')!.startsWith('marketing/') && i.getAttribute('loading') === 'lazy' && i.alt.length > 0)).toBe(true);
-    // Small WebP copies, not the full-size marketing JPEGs, so they don't hold up the next page's download.
-    expect(images.map(i => i.getAttribute('src'))).toEqual([
-      'marketing/web/01-roadmap.webp', 'marketing/web/03-lesson.webp', 'marketing/web/04-playground.webp', 'marketing/web/06-project-library.webp',
-    ]);
+    expect([...el.querySelectorAll('.ld-fact dd')].map(d => d.textContent?.trim())).toEqual(['14', '166', '500+', '250+', '100+', '950+']);
+    // No screenshots of the app: an SVG drawing with a text alternative.
+    expect(el.querySelectorAll('img').length).toBe(0);
+    const art = el.querySelector('svg.ld-art')!;
+    expect(art.getAttribute('role')).toBe('img');
+    expect(art.getAttribute('aria-label')).toContain('your first job');
+    expect(el.querySelectorAll('.ld-steps li').length).toBe(4);
+    expect(el.querySelectorAll('.ld-features li').length).toBe(8);
+    // Only the published roadmap: the page never mentions the draft Android roadmap.
+    expect(el.textContent).not.toContain('Android');
     // Beginners can open the public Pre-Roadmap guide without an account, from the top and from its feature card.
     expect(el.querySelectorAll('a[href="/pre-roadmap"]').length).toBe(2);
     expect(el.querySelector('.ld-pre')?.textContent).toContain('Never coded before?');
