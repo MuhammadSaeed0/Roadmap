@@ -224,8 +224,43 @@ export class ApiService {
   certificate(code: string) { return this.get<M.PublicCertificate>(`/certificates/${encodeURIComponent(code)}`); }
 
   // ----- plumbing -----
+  /**
+   * GET requests started early for a page that is about to make them (see {@link prefetchTopic}). Each is handed out
+   * once, to the first matching get() within a few seconds, then forgotten, so nothing stale is ever served.
+   */
+  private readonly prefetched = new Map<string, { at: number; promise: Promise<unknown> }>();
+  private static readonly PrefetchMs = 10_000;
+
+  private key(path: string, query: Query): string {
+    return path + '?' + toParams(query).toString();
+  }
+
   private get<T>(path: string, query: Query = {}): Promise<T> {
+    const key = this.key(path, query);
+    const early = this.prefetched.get(key);
+    if (early) {
+      this.prefetched.delete(key);
+      if (Date.now() - early.at < ApiService.PrefetchMs) return early.promise as Promise<T>;
+    }
     return this.run(this.http.get<T>(this.base + path, { params: toParams(query) }));
+  }
+
+  private prefetch(path: string, query: Query = {}): void {
+    const key = this.key(path, query);
+    if (this.prefetched.has(key)) return;
+    const promise = this.run(this.http.get(this.base + path, { params: toParams(query) }));
+    promise.catch(() => undefined); // a failed early request is reported when (and if) the page asks for it
+    this.prefetched.set(key, { at: Date.now(), promise });
+  }
+
+  /**
+   * The topic page shows its lessons, videos and discussions only once the topic itself has arrived; starting their
+   * requests together with it saves a full round trip to the server on every topic page.
+   */
+  prefetchTopic(topicId: number): void {
+    this.prefetch(`/topics/${topicId}/lessons`);
+    this.prefetch(`/topics/${topicId}/videos`);
+    this.prefetch('/discussions', { topicId, sort: 'votes' });
   }
   private post<T>(path: string, body: unknown): Promise<T> {
     return this.run(this.http.post<T>(this.base + path, body));

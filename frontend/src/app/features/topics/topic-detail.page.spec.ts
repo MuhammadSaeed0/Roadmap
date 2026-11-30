@@ -28,7 +28,7 @@ async function render(lang: 'en' | 'ar', data: TopicDetail = topic): Promise<HTM
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: ApiService, useValue: { topic: () => Promise.resolve(data), notes: () => Promise.resolve([]), topicVideos: never, quiz: never } },
+      { provide: ApiService, useValue: { topic: () => Promise.resolve(data), notes: () => Promise.resolve([]), topicVideos: never, quiz: never, prefetchTopic: () => undefined } },
     ],
   });
   TestBed.inject(I18nService).lang.set(lang);

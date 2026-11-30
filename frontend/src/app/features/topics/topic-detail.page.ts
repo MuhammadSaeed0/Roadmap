@@ -101,6 +101,8 @@ export default class TopicDetailPage {
     effect(() => {
       this.topicId();
       untracked(() => {
+        // Lessons, videos and discussions appear only once the topic has arrived; ask for them at the same time.
+        this.api.prefetchTopic(this.topicId());
         void this.data.reload(); void this.notes.reload();
         this.showNoteForm.set(false); this.allQuestions.set(false); this.activeSection.set('overview');
       });
