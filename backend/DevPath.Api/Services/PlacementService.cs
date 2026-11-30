@@ -10,8 +10,13 @@ namespace DevPath.Api.Services;
 /// each of the first phases, served without their answers and graded here. Grading changes nothing;
 /// only <see cref="ApplyAsync"/>, which the learner calls after ticking phases, marks topics.
 /// </summary>
-public class PlacementService(AppDbContext db, TrackContext tracks, TimeProvider clock)
+public class PlacementService(AppDbContext db, TrackContext tracks, TimeProvider clock, ContentCache cache)
 {
+    /// <summary>A quiz question with only what the check needs (loading whole topics with it took ~14 s).</summary>
+    private record QuizRow(int Id, int TopicId, int PhaseId, string QuestionEn, string QuestionAr,
+        List<string> OptionsEn, List<string> OptionsAr, int AnswerIndex);
+    private record PhaseRow(int Id, int Order, string TitleEn, string TitleAr, int Topics);
+
     public const int PerPhase = 2;
     /// <summary>The check covers phases 1 to this one (by roadmap order).</summary>
     public const int LastPhaseOrder = 8;
@@ -19,9 +24,9 @@ public class PlacementService(AppDbContext db, TrackContext tracks, TimeProvider
 
     public async Task<PlacementQuizDto> GetAsync(CancellationToken ct)
     {
-        var questions = await QuestionsAsync(ct);
-        var picked = new List<QuizQuestion>();
-        foreach (var phase in questions.GroupBy(q => q.Topic.PhaseId))
+        var questions = await QuestionsAsync(await PhasesAsync(ct));
+        var picked = new List<QuizRow>();
+        foreach (var phase in questions.GroupBy(q => q.PhaseId))
         {
             // One question from each of two different topics, so a phase isn't judged on a single topic.
             var topics = Shuffle(phase.GroupBy(q => q.TopicId).ToList());
@@ -29,7 +34,7 @@ public class PlacementService(AppDbContext db, TrackContext tracks, TimeProvider
             if (topics.Count < PerPhase)
                 picked.AddRange(Shuffle(phase.Except(picked).ToList()).Take(PerPhase - topics.Count));
         }
-        var dtos = Shuffle(picked).Select(q => new PlacementQuestionDto(q.Id, q.Topic.PhaseId,
+        var dtos = Shuffle(picked).Select(q => new PlacementQuestionDto(q.Id, q.PhaseId,
             q.QuestionEn, q.QuestionAr, q.OptionsEn, q.OptionsAr)).ToList();
         return new PlacementQuizDto(PerPhase, dtos);
     }
@@ -37,13 +42,13 @@ public class PlacementService(AppDbContext db, TrackContext tracks, TimeProvider
     public async Task<PlacementResultDto> GradeAsync(SubmitPlacementRequest request, CancellationToken ct)
     {
         var answers = request.Answers!;
-        var questions = (await QuestionsAsync(ct)).ToDictionary(q => q.Id);
         var phases = await PhasesAsync(ct);
+        var questions = (await QuestionsAsync(phases)).ToDictionary(q => q.Id);
 
         var ids = answers.Select(a => a.QuestionId!.Value).ToList();
         if (ids.Distinct().Count() != ids.Count || !ids.All(questions.ContainsKey))
             throw Invalid("Answer each question of the placement check once.");
-        var perPhase = ids.GroupBy(id => questions[id].Topic.PhaseId).ToDictionary(g => g.Key, g => g.Count());
+        var perPhase = ids.GroupBy(id => questions[id].PhaseId).ToDictionary(g => g.Key, g => g.Count());
         if (phases.Any(p => perPhase.GetValueOrDefault(p.Id) != Math.Min(PerPhase, p.QuestionCount)))
             throw Invalid($"Answer {PerPhase} questions from each phase.");
 
@@ -53,7 +58,7 @@ public class PlacementService(AppDbContext db, TrackContext tracks, TimeProvider
             var q = questions[a.QuestionId!.Value];
             var choice = a.Choice!.Value;
             if (choice < 0 || choice >= q.OptionsEn.Count) throw Invalid("An answer points to an option that doesn't exist.");
-            graded.Add((q.Topic.PhaseId, choice == q.AnswerIndex));
+            graded.Add((q.PhaseId, choice == q.AnswerIndex));
         }
 
         var scores = Score(graded).ToDictionary(s => s.PhaseId);
@@ -118,26 +123,28 @@ public class PlacementService(AppDbContext db, TrackContext tracks, TimeProvider
     {
         // The learner's roadmap decides which phases are checked and their numbers; without roadmaps, catalog order.
         var positions = (await tracks.GetAsync(ct))?.Positions;
-        var phases = (await db.Phases.AsNoTracking()
-                .Select(p => new { p.Id, p.Order, p.TitleEn, p.TitleAr, Topics = p.Topics.Count })
-                .ToListAsync(ct))
+        var phases = (await cache.GetAsync("placement-phases", db.ShowDrafts, () => db.Phases.AsNoTracking()
+                .Select(p => new PhaseRow(p.Id, p.Order, p.TitleEn, p.TitleAr, p.Topics.Count))
+                .ToListAsync(CancellationToken.None)))
             .Select(p => p with { Order = positions is null ? p.Order : positions.GetValueOrDefault(p.Id) })
             .Where(p => p.Order >= 1 && p.Order <= LastPhaseOrder).OrderBy(p => p.Order).ToList();
-        var ids = phases.Select(p => p.Id).ToList();
-        var counts = await db.QuizQuestions.AsNoTracking().Where(q => ids.Contains(q.Topic.PhaseId))
-            .GroupBy(q => q.Topic.PhaseId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, ct);
+        var counts = (await AllQuestionsAsync()).GroupBy(q => q.PhaseId).ToDictionary(g => g.Key, g => g.Count());
         return phases.Where(p => counts.GetValueOrDefault(p.Id) > 0)
             .Select(p => new PhaseInfo(p.Id, p.Order, p.TitleEn, p.TitleAr, p.Topics, counts[p.Id])).ToList();
     }
 
     /// <summary>The quiz questions of the phases the check covers (the first phases of the learner's roadmap).</summary>
-    private async Task<List<QuizQuestion>> QuestionsAsync(CancellationToken ct)
+    private async Task<List<QuizRow>> QuestionsAsync(List<PhaseInfo> phases)
     {
-        var phaseIds = (await PhasesAsync(ct)).Select(p => p.Id).ToList();
-        return await db.QuizQuestions.AsNoTracking().Include(q => q.Topic)
-            .Where(q => phaseIds.Contains(q.Topic.PhaseId))
-            .ToListAsync(ct);
+        var phaseIds = phases.Select(p => p.Id).ToHashSet();
+        return (await AllQuestionsAsync()).Where(q => phaseIds.Contains(q.PhaseId)).ToList();
     }
+
+    /// <summary>Every quiz question as catalogue content, read once per process (see <see cref="ContentCache"/>).</summary>
+    private Task<List<QuizRow>> AllQuestionsAsync() =>
+        cache.GetAsync("placement-questions", db.ShowDrafts, () => db.QuizQuestions.AsNoTracking()
+            .Select(q => new QuizRow(q.Id, q.TopicId, q.Topic.PhaseId, q.QuestionEn, q.QuestionAr, q.OptionsEn, q.OptionsAr, q.AnswerIndex))
+            .ToListAsync(CancellationToken.None));
 
     private static List<T> Shuffle<T>(List<T> list)
     {

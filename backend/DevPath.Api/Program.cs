@@ -41,9 +41,12 @@ if (builder.Environment.IsProduction() && ProductionSettings.Problems(builder.Co
 var connectionString = builder.Configuration.GetConnectionString("DevPath")
     ?? throw new InvalidOperationException("Connection string 'DevPath' is missing from configuration.");
 
-builder.Services.AddDbContext<AppDbContext>(options =>
+// Counts database round trips per request (reported by RequestTimingMiddleware).
+builder.Services.AddSingleton<QueryCountingInterceptor>();
+builder.Services.AddDbContext<AppDbContext>((services, options) =>
 {
     options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(3));
+    options.AddInterceptors(services.GetRequiredService<QueryCountingInterceptor>());
     if (builder.Environment.IsDevelopment())
         options.EnableDetailedErrors();
 });

@@ -90,10 +90,12 @@ public class AuthController(
     /// <summary>The signed-in account and its status. 401 when the cookie is missing, expired or revoked.</summary>
     [HttpGet("me")]
     [Authorize(Policy = Policies.SignedIn)]
-    public async Task<ActionResult<AccountDto>> Me()
+    public async Task<ActionResult<AccountDto>> Me([FromServices] AccountAccess access)
     {
-        var user = await CurrentUserAsync();
-        return await ToDtoAsync(user);
+        // The authorization policy has already read this account for this request: no further database round trip.
+        if (await access.GetAsync(HttpContext.RequestAborted) is not { } a) return Unauthorized();
+        return new AccountDto(a.Id, a.Email, a.FullName, a.CreatedAt, a.Status, a.EmailVerifiedAt is not null,
+            a.IsAdmin && a.Status == AccountStatus.Approved, a.IsOwner, a.StatusReason);
     }
 
     /// <summary>
