@@ -12,32 +12,47 @@ public record TopicQuery(
 
 public class TopicService(
     AppDbContext db, LearningStateLoader stateLoader, TrackContext tracks, ProjectService projects, ResourceService resources,
-    IOptions<ProgressOptions> options, TimeProvider clock)
+    IOptions<ProgressOptions> options, TimeProvider clock, ContentCache cache)
 {
+    private record TopicSummaryRow(int Id, string SummaryEn, string SummaryAr);
+    private record GuidedRow(int Id, SkillArea Skill, Difficulty Level, string TitleEn, string TitleAr, int Steps, int PhaseOrder);
+    private record TrackPhaseRow(int PhaseId, string Slug, bool IsPublished);
+
     public async Task<RoadmapDto> GetRoadmapAsync(CancellationToken ct)
     {
         var state = await stateLoader.LoadAsync(ct);
-        var topicExtras = await db.Topics.AsNoTracking()
-            .Select(t => new { t.Id, t.SummaryEn, t.SummaryAr, InReview = t.ReviewRows.Any() })
-            .ToDictionaryAsync(t => t.Id, ct);
-        var phaseInfo = await db.Phases.AsNoTracking().ToDictionaryAsync(p => p.Id, ct);
+        // Catalogue content comes from the in-memory cache; only the learner's own rows are queried (reviews,
+        // guided-project steps done, and the progress inside the state and project summaries).
+        var summaries = await cache.GetAsync("roadmap-topic-summaries", db.ShowDrafts, () => db.Topics.AsNoTracking()
+            .Select(t => new TopicSummaryRow(t.Id, t.SummaryEn, t.SummaryAr))
+            .ToDictionaryAsync(t => t.Id, CancellationToken.None));
+        var inReview = (await db.ReviewSchedules.AsNoTracking().Select(r => r.TopicId).ToListAsync(ct)).ToHashSet();
+        var phaseInfo = await cache.GetAsync("roadmap-phases", db.ShowDrafts, () => db.Phases.AsNoTracking()
+            .ToDictionaryAsync(p => p.Id, CancellationToken.None));
         var projectSummaries = await projects.GetSummariesAsync(ct);
-        // A library project belongs to the latest phase among its topics: by the end of that phase it is all within reach.
-        var guidedLinks = await db.GuidedProjectTopics.AsNoTracking()
-            .Select(l => new { l.ProjectId, PhaseOrder = l.Topic.Phase.Order })
-            .ToListAsync(ct);
-        var guidedPhase = guidedLinks.GroupBy(l => l.ProjectId).ToDictionary(g => g.Key, g => g.Max(l => l.PhaseOrder));
-        var guidedRefs = (await db.GuidedProjects.AsNoTracking()
-            .Select(g => new GuidedProjectRefDto(g.Id, g.Skill, g.Level, g.TitleEn, g.TitleAr,
-                g.Steps.Count, g.Steps.Count(st => st.ProgressRows.Any())))
-            .ToListAsync(ct))
-            .Where(g => guidedPhase.ContainsKey(g.Id))
-            .ToLookup(g => guidedPhase[g.Id]);
+        var guided = await cache.GetAsync("roadmap-guided", db.ShowDrafts, async () =>
+        {
+            // A library project belongs to the latest phase among its topics: by the end of that phase it is all within reach.
+            var links = await db.GuidedProjectTopics.AsNoTracking()
+                .Select(l => new { l.ProjectId, PhaseOrder = l.Topic.Phase.Order })
+                .ToListAsync(CancellationToken.None);
+            var phaseOf = links.GroupBy(l => l.ProjectId).ToDictionary(g => g.Key, g => g.Max(l => l.PhaseOrder));
+            return (await db.GuidedProjects.AsNoTracking()
+                    .Select(g => new GuidedRow(g.Id, g.Skill, g.Level, g.TitleEn, g.TitleAr, g.Steps.Count, 0))
+                    .ToListAsync(CancellationToken.None))
+                .Where(g => phaseOf.ContainsKey(g.Id))
+                .Select(g => g with { PhaseOrder = phaseOf[g.Id] })
+                .ToList();
+        });
+        var stepsDone = (await db.GuidedStepProgress.AsNoTracking().Select(p => p.Step.ProjectId).ToListAsync(ct))
+            .GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+        var guidedRefs = guided.ToLookup(g => g.PhaseOrder,
+            g => new GuidedProjectRefDto(g.Id, g.Skill, g.Level, g.TitleEn, g.TitleAr, g.Steps, stepsDone.GetValueOrDefault(g.Id)));
 
         var track = await tracks.GetAsync(ct);
         // Other visible roadmaps that hold each phase (a shared phase counts in each of them).
-        var otherTracks = (await db.TrackPhases.AsNoTracking()
-                .Select(tp => new { tp.PhaseId, tp.Track.Slug, tp.Track.IsPublished }).ToListAsync(ct))
+        var otherTracks = (await cache.GetAsync("roadmap-track-phases", false, () => db.TrackPhases.AsNoTracking()
+                .Select(tp => new TrackPhaseRow(tp.PhaseId, tp.Track.Slug, tp.Track.IsPublished)).ToListAsync(CancellationToken.None)))
             .Where(x => x.Slug != track?.Slug && (x.IsPublished || db.ShowDrafts))
             .ToLookup(x => x.PhaseId, x => x.Slug);
         var byPhase = state.Topics.ToLookup(t => t.PhaseId);
@@ -60,7 +75,7 @@ public class TopicService(
                     ? ProgressCalculator.WeightedPercent(topics, options.Value)
                     : projectSummaries.Count == 0 ? 0 : Math.Round(projectSummaries.Average(s => s.Percent), 1),
                 topics.Where(t => !t.IsDone).Sum(t => t.Minutes),
-                topics.Select(t => ToSummary(t, state, topicExtras[t.Id].SummaryEn, topicExtras[t.Id].SummaryAr, topicExtras[t.Id].InReview)).ToList(),
+                topics.Select(t => ToSummary(t, state, summaries[t.Id].SummaryEn, summaries[t.Id].SummaryAr, inReview.Contains(t.Id))).ToList(),
                 phaseProjects, phaseGuided, p.Position, otherTracks[p.Id].ToList());
         }).ToList();
 

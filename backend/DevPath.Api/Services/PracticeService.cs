@@ -15,8 +15,11 @@ namespace DevPath.Api.Services;
 /// runs them and reports how many passed; that score is the learner's own record, not a
 /// verified grade.
 /// </summary>
-public class PracticeService(AppDbContext db, TimeProvider clock)
+public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache cache)
 {
+    private record ExerciseRow(int Id, string Key, ExerciseType Type, int TopicId, string TopicTitleEn, string TopicTitleAr,
+        Difficulty Difficulty, int EstimatedMinutes, string TitleEn, string TitleAr, SkillArea Skill, ExerciseRunner Runner, string? Technologies);
+
     /// <summary>Share of a level's exercises to complete before the next level becomes "current".</summary>
     private const double LevelUpShare = 0.7;
     /// <summary>Submissions kept per exercise and learner.</summary>
@@ -24,20 +27,27 @@ public class PracticeService(AppDbContext db, TimeProvider clock)
 
     public async Task<PracticeOverviewDto> ListAsync(PracticeFilter filter, CancellationToken ct, IReadOnlySet<int>? roadmapTopics = null)
     {
-        var all = await db.PracticeExercises.AsNoTracking()
-            .Where(e => roadmapTopics == null || roadmapTopics.Contains(e.TopicId))
+        // The exercises are catalogue content, read once and kept in memory in roadmap order; the learner's progress is
+        // one small query. One combined query (roadmap filter, joins for the order, a subquery per exercise for the
+        // progress) usually took ~50 ms but sometimes ~9 s while SQL Server compiled or granted memory for it.
+        var rows = await cache.GetAsync("practice-exercises", db.ShowDrafts, () => db.PracticeExercises.AsNoTracking()
             .OrderBy(e => e.Topic.Phase.Order).ThenBy(e => e.Topic.Order).ThenBy(e => e.Difficulty).ThenBy(e => e.Id)
-            .Select(e => new
-            {
-                e.Id, e.Key, e.Type, e.TopicId, TopicTitleEn = e.Topic.TitleEn, TopicTitleAr = e.Topic.TitleAr,
-                e.Difficulty, e.EstimatedMinutes, e.TitleEn, e.TitleAr, e.Topic.Skill, e.Runner, e.Technologies,
-                Status = e.ProgressRows.Select(p => (PracticeStatus?)p.Status).FirstOrDefault() ?? PracticeStatus.NotStarted,
-                BestScore = e.ProgressRows.Select(p => p.BestScore).FirstOrDefault(),
-            })
-            .ToListAsync(ct);
+            .Select(e => new ExerciseRow(e.Id, e.Key, e.Type, e.TopicId, e.Topic.TitleEn, e.Topic.TitleAr,
+                e.Difficulty, e.EstimatedMinutes, e.TitleEn, e.TitleAr, e.Topic.Skill, e.Runner, e.Technologies))
+            .ToListAsync(CancellationToken.None));
+        var progress = await db.PracticeProgress.AsNoTracking()
+            .Select(p => new { p.ExerciseId, p.Status, p.BestScore })
+            .ToDictionaryAsync(p => p.ExerciseId, ct);
 
-        var exercises = all.Select(e => new ExerciseSummaryDto(e.Id, e.Key, e.Type, e.TopicId, e.TopicTitleEn, e.TopicTitleAr,
-                e.Difficulty, e.EstimatedMinutes, e.TitleEn, e.TitleAr, e.Status, e.Skill, e.Runner, ParseSkills(e.Technologies), e.BestScore))
+        var exercises = rows
+            .Where(e => roadmapTopics == null || roadmapTopics.Contains(e.TopicId))
+            .Select(e =>
+            {
+                var p = progress.GetValueOrDefault(e.Id);
+                return new ExerciseSummaryDto(e.Id, e.Key, e.Type, e.TopicId, e.TopicTitleEn, e.TopicTitleAr,
+                    e.Difficulty, e.EstimatedMinutes, e.TitleEn, e.TitleAr, p?.Status ?? PracticeStatus.NotStarted, e.Skill, e.Runner,
+                    ParseSkills(e.Technologies), p?.BestScore);
+            })
             .ToList();
 
         var stats = Enum.GetValues<ExerciseType>()

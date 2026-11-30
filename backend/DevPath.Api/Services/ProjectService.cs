@@ -5,18 +5,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DevPath.Api.Services;
 
-public class ProjectService(AppDbContext db, TimeProvider clock)
+public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache cache)
 {
     /// <summary>
-    /// Every project with the learner's progress, loaded once per request (seven round trips), since a page such as
-    /// the dashboard or the weekly review asks for summaries, needs and the next task several times. Any save in this
-    /// service clears it, so a request that changes progress and then reads it sees the change.
+    /// Every project with the learner's progress, built once per request, since a page such as the dashboard or the
+    /// weekly review asks for summaries, needs and the next task several times. Any save in this service clears it, so
+    /// a request that changes progress and then reads it sees the change.
     /// </summary>
     private Task<List<Project>>? _all;
-    private Task<int>? _checklistTotal;
 
-    private Task<List<Project>> LoadProjectsAsync(CancellationToken ct, int? projectId = null) =>
-        projectId is null ? _all ??= QueryProjectsAsync(null, ct) : QueryProjectsAsync(projectId, ct);
+    private async Task<List<Project>> LoadProjectsAsync(CancellationToken ct, int? projectId = null)
+    {
+        var all = await (_all ??= QueryProjectsAsync(ct));
+        return projectId is null ? all : all.Where(p => p.Id == projectId).ToList();
+    }
 
     private async Task SaveAsync(CancellationToken ct)
     {
@@ -24,30 +26,64 @@ public class ProjectService(AppDbContext db, TimeProvider clock)
         _all = null;
     }
 
-    // Four projects with ~100 tasks is tiny.
-    private async Task<List<Project>> QueryProjectsAsync(int? projectId, CancellationToken ct) =>
-        await db.Projects.AsNoTracking()
-            .Where(p => projectId == null || p.Id == projectId)
+    /// <summary>
+    /// The projects' content (projects, milestones, tasks and their topic links) is the same for everyone and changes
+    /// only when the seeder runs, so it is read once per process (<see cref="ContentCache"/>); this request's progress
+    /// (portfolio checks, repository, task progress) takes three small queries instead of seven. The cached entities
+    /// are never handed out: each request gets shallow copies carrying its own progress.
+    /// </summary>
+    private async Task<List<Project>> QueryProjectsAsync(CancellationToken ct)
+    {
+        var content = await cache.GetAsync("project-content", db.ShowDrafts, () => db.Projects.AsNoTracking()
             .Include(p => p.StartAfterPhase)
-            .Include(p => p.PortfolioChecks)
-            .Include(p => p.Repositories)
-            .Include(p => p.Milestones.OrderBy(m => m.Order))
-                .ThenInclude(m => m.Tasks.OrderBy(t => t.Order))
-                    .ThenInclude(t => t.ProgressRows)
             // Only the link rows: the linked topics are loaded separately as small references (see TopicRefsAsync).
             // Including whole Topic rows made SQL Server sort their long text columns, and the memory grant
             // for that sort could wait ~25 s on a busy or memory-limited server.
-            .Include(p => p.Milestones)
-                .ThenInclude(m => m.Tasks)
+            .Include(p => p.Milestones.OrderBy(m => m.Order))
+                .ThenInclude(m => m.Tasks.OrderBy(t => t.Order))
                     .ThenInclude(t => t.TopicLinks)
             .AsSplitQuery()
             .OrderBy(p => p.Order)
-            .ToListAsync(ct);
+            .ToListAsync(CancellationToken.None));
+
+        // The signed-in learner's rows only (the per-user query filter).
+        var checks = (await db.PortfolioChecks.AsNoTracking().ToListAsync(ct)).ToLookup(c => c.ProjectId);
+        var repositories = (await db.ProjectRepositories.AsNoTracking().ToListAsync(ct)).ToLookup(r => r.ProjectId);
+        var progress = (await db.ProjectTaskProgress.AsNoTracking().ToListAsync(ct)).ToLookup(r => r.ProjectTaskId);
+
+        return content.Select(source =>
+        {
+            var project = ShallowCopy(source);
+            project.PortfolioChecks = checks[source.Id].ToList();
+            project.Repositories = repositories[source.Id].ToList();
+            project.Milestones = source.Milestones.Select(m =>
+            {
+                var milestone = ShallowCopy(m);
+                milestone.Project = project;
+                milestone.Tasks = m.Tasks.Select(t =>
+                {
+                    var task = ShallowCopy(t);
+                    task.Milestone = milestone;
+                    task.ProgressRows = progress[t.Id].ToList();
+                    return task;
+                }).ToList();
+                return milestone;
+            }).ToList();
+            return project;
+        }).ToList();
+    }
+
+    private static readonly System.Reflection.MethodInfo MemberwiseCloneMethod =
+        typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+    /// <summary>A copy of an entity's own values (collections still point at the cached ones until replaced).</summary>
+    private static T ShallowCopy<T>(T source) where T : class => (T)MemberwiseCloneMethod.Invoke(source, null)!;
 
     public async Task<IReadOnlyList<ProjectSummaryDto>> GetSummariesAsync(CancellationToken ct)
     {
         var projects = await LoadProjectsAsync(ct);
-        var checklistTotal = await (_checklistTotal ??= db.PortfolioChecklistItems.CountAsync(ct));
+        var checklistTotal = (await cache.GetAsync("portfolio-checklist-count", false,
+            async () => (object)await db.PortfolioChecklistItems.CountAsync(CancellationToken.None)) as int?) ?? 0;
         return projects.Select(p => Summarize(p, checklistTotal)).ToList();
     }
 
