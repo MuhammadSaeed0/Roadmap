@@ -36,6 +36,49 @@ describe('Glossary terms in lessons', () => {
     expect(capped.filter(s => s.term).length).toBe(MAX_TERMS_PER_LESSON);
   });
 
+  it('finds terms by their Arabic name, after Arabic prefixes and whatever diacritics either side uses', () => {
+    const arabicGlossary = [
+      { ...term('variable', 60), arabic: 'المتغيّر (Variable)' },
+      { ...term('function', 61), arabic: 'الدالة' },
+      { ...term('solution', 62), arabic: 'الحل (Solution)' },
+      term('index', 51),
+    ];
+    const matcher = termMatcher(arabicGlossary);
+    const marked = (text: string) => markTerms(inlineSpans(text), matcher, new Set()).filter(s => s.term).map(s => [s.text, s.term!.term]);
+    // Diacritics in the glossary but not in the text, and a prefix that stays outside the marked word.
+    expect(marked('نخزن القيمة في المتغير ثم نقرأها.')).toEqual([['المتغير', 'variable']]);
+    expect(marked('ونمرر القيمة بالمتغير.')).toEqual([['المتغير', 'variable']]);
+    // ل + ال is written لل, and diacritics in the text stay part of the marked word.
+    expect(marked('نرسلها للدالة ثم نعيد الدَّالة.')).toEqual([['للدالة', 'function']]);
+    // An Arabic and an English name of the same term count once; another term in English still matches.
+    expect(marked('الحل (solution) يجمع المشاريع، والفهرس (index) يسرّع البحث.')).toEqual([['الحل', 'solution'], ['index', 'index']]);
+    // Never inside a longer word.
+    expect(marked('المتغيرات كثيرة.')).toEqual([]);
+    // The text is never changed.
+    const spans = markTerms(inlineSpans('ونمرر القيمة بالمتغيّر.'), matcher, new Set());
+    expect(spans.map(s => s.text).join('')).toBe('ونمرر القيمة بالمتغيّر.');
+  });
+
+  it('marks terms in an Arabic lesson when the site is in Arabic', async () => {
+    const lesson: Lesson = { id: 2, key: 'l2', order: 1, titleEn: 'Variables', titleAr: 'المتغيرات', bodyEn: 'A variable stores a value.',
+      bodyAr: 'المتغير مكان له اسم يحفظ قيمة، ونستخدم LINQ للاستعلام.', code: null, codeLanguage: null, output: null };
+    const terms = [{ ...term('variable', 60), arabic: 'المتغيّر (Variable)' }, term('LINQ', 7)];
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { lessons: () => Promise.resolve([lesson]), glossary: () => Promise.resolve(terms) } }],
+    });
+    TestBed.inject(I18nService).lang.set('ar');
+    const fixture = TestBed.createComponent(TopicTutorialComponent);
+    fixture.componentRef.setInput('topicId', 7);
+    fixture.detectChanges();
+    for (let i = 0; i < 3; i++) { await fixture.whenStable(); await new Promise(r => setTimeout(r, 0)); fixture.detectChanges(); }
+    const el = fixture.nativeElement as HTMLElement;
+    const refs = [...el.querySelectorAll<HTMLButtonElement>('button.gl-ref')];
+    expect(refs.map(r => r.textContent)).toEqual(['المتغير', 'LINQ']);
+    refs[0].click();
+    fixture.detectChanges();
+    expect(el.querySelector('.gl-card')?.textContent).toContain('معنى variable.');
+  });
+
   it('opens a card from the keyboard, and Escape closes it and returns focus to the term', async () => {
     const lesson: Lesson = { id: 1, key: 'l1', order: 1, titleEn: 'Indexes', titleAr: 'الفهارس', bodyEn: 'A clustered index orders the rows.\n\nUse LINQ to query.',
       bodyAr: '', code: null, codeLanguage: null, output: null };
