@@ -2,8 +2,8 @@
  * Marketing kit for the site owner: the Facebook post and the real screenshots it uses. Everything here ships with the
  * app (the images live in public/marketing), so the kit is the same on every device and survives restarts.
  *
- * Every claim matches the app as of 2026-11-25: 14 phases and 166 topics with lessons, 700+ Arabic and English videos,
- * 253 exercises (every topic has at least one), phase certificates,, 97 challenges, 66 Project library projects, 4 main projects, 905 interview questions, the CV builder
+ * Every claim matches the app as of 2026-11-30: 14 phases and 166 topics with lessons, 700+ Arabic and English videos,
+ * 253 exercises (every topic has at least one), phase certificates, 120 auto-checked challenges, 66 Project library projects, 4 main projects, 905 interview questions, the CV builder
  * (PDF or Word), the in-browser code runner and the Developer Level page. Update the numbers if the content changes.
  *
  * Arabic lines put U+200E (left-to-right mark) next to ".NET" and "C#" so Facebook does not flip the dot or the "#".
@@ -38,7 +38,7 @@ export const POST_AR = `مش عارف تبدأ برمجة منين؟ ولا تا
 🗺️ خارطة طريق مترتبة: 14 مرحلة و166 موضوع، وكل موضوع ليه شرح مكتوب بالعربي وأمثلة واختبار قصير.
 🎥 أكتر من 700 فيديو عربي وإنجليزي متقسمين على المواضيع، وتختار اللغة اللي تريحك.
 💻 محرر كود جوه الموقع: تكتب ${CS} و SQL وتشغّله في المتصفح من غير ما تنزّل أي برنامج.
-🧩 أكتر من 250 تمرين (لكل موضوع تمرين على الأقل) و97 تحدي بيتصححوا لوحدهم.
+🧩 أكتر من 250 تمرين (لكل موضوع تمرين على الأقل) وأكتر من 100 تحدي بيتصححوا لوحدهم.
 🏅 شهادة لكل مرحلة تخلّصها، ليها رابط تحقق وتقدر تضيفها لـ LinkedIn بضغطة.
 🛠️ مكتبة فيها 66 مشروع بخطوات وتلميحات، و4 مشاريع رئيسية تحطها في الـ Portfolio بتاعك.
 🎯 أكتر من 900 سؤال مقابلات عمل بإجاباتهم.
@@ -67,7 +67,7 @@ What's inside 👇
 🗺️ A clear roadmap: 14 phases and 166 topics, each with a written lesson, examples and a short quiz.
 🎥 700+ Arabic and English videos, sorted by topic, with a language filter.
 💻 A code editor in the browser: write C# and SQL and run it, nothing to install.
-🧩 250+ exercises (at least one per topic) and 97 challenges that check themselves.
+🧩 250+ exercises (at least one per topic) and 100+ challenges that check themselves.
 🏅 A certificate for every phase you finish, with a verify link and a one-click "Add to LinkedIn".
 🛠️ A library of 66 projects with steps and hints, plus 4 main projects for your portfolio.
 🎯 900+ interview questions with answers.
