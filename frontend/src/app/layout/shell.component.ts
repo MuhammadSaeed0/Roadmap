@@ -34,9 +34,13 @@ const NARROW_MAX = 960;
   template: `
     <a class="skip-link" href="#main">{{ 'common.skipToContent' | t }}</a>
 
-    @if (!deciding()) {
+    <!--
+      One router outlet that is never re-created: while the router decides whether "/" is the landing page or the
+      dashboard, only the bars are hidden. (A second outlet for that moment made the dashboard load everything twice.)
+    -->
     <div class="shell" [class.auth-layout]="authLayout()">
       <div class="main-col">
+        @if (!deciding()) {
         @if (authLayout()) {
           <header class="topbar auth-topbar">
             <span class="brand auth-brand">
@@ -146,6 +150,7 @@ const NARROW_MAX = 960;
           </button>
           </div>
         </ng-template>
+        }
 
         @if (apiOffline()) {
           <div class="offline-banner" role="alert">
@@ -160,10 +165,6 @@ const NARROW_MAX = 960;
         </main>
       </div>
     </div>
-    } @else {
-      <!-- "/" is the landing page or the dashboard depending on the session: wait for the router instead of flashing a layout. -->
-      <router-outlet />
-    }
 
     <app-toast-host />
     <app-confirm-dialog />
