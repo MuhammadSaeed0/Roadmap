@@ -8,8 +8,8 @@ import { IconComponent } from '../../shared/icon.component';
 
 /** Which roadmap each answer points to. Answers for roadmaps that aren't published are simply ignored. */
 const QUESTIONS = [
-  { key: 'build', options: [{ key: 'apps', track: 'dotnet-fullstack' }, { key: 'mobile', track: 'android-developer' }, { key: 'ai', track: 'ai-app-developer' }] },
-  { key: 'enjoy', options: [{ key: 'systems', track: 'dotnet-fullstack' }, { key: 'devices', track: 'android-developer' }, { key: 'language', track: 'ai-app-developer' }] },
+  { key: 'build', options: [{ key: 'apps', track: 'dotnet-fullstack' }, { key: 'mobile', track: 'android-developer' }] },
+  { key: 'enjoy', options: [{ key: 'systems', track: 'dotnet-fullstack' }, { key: 'devices', track: 'android-developer' }] },
 ] as const;
 
 /**

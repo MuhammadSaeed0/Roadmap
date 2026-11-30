@@ -62,14 +62,14 @@ describe('AdminUsageComponent', () => {
   it('lists accounts per roadmap, with those who have not chosen yet', async () => {
     usage.roadmaps = [
       { slug: 'dotnet-fullstack', titleEn: '.NET full-stack developer', titleAr: 'مطوّر Full-Stack بـ .NET', learners: 30 },
-      { slug: 'ai-app-developer', titleEn: 'AI application developer', titleAr: 'مطوّر تطبيقات الذكاء الاصطناعي', learners: 4 },
+      { slug: 'android-developer', titleEn: 'Android app developer', titleAr: 'مطوّر تطبيقات Android', learners: 4 },
       { slug: '', titleEn: '', titleAr: '', learners: 2 },
     ];
     try {
       const el = await render('en');
       const rows = [...el.querySelectorAll('section[aria-labelledby="usage-roadmaps-h"] tbody tr')]
         .map(r => [...r.querySelectorAll('td')].map(td => td.textContent?.trim()));
-      expect(rows).toEqual([['.NET full-stack developer', '30'], ['AI application developer', '4'], ['Not chosen yet', '2']]);
+      expect(rows).toEqual([['.NET full-stack developer', '30'], ['Android app developer', '4'], ['Not chosen yet', '2']]);
     } finally {
       usage.roadmaps = undefined;
     }

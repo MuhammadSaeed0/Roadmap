@@ -18,23 +18,9 @@
     ]
   },
   {
-    "slug": "ai-app-developer",
-    "order": 2,
-    "published": false,
-    "icon": "sparkle",
-    "titleEn": "AI application developer",
-    "titleAr": "مطوّر تطبيقات الذكاء الاصطناعي",
-    "summaryEn": "Build apps on top of large language models with C# and .NET: prompts, RAG, tools and agents, with some Python.",
-    "summaryAr": "ابنِ تطبيقات فوق النماذج اللغوية الكبيرة بـ C# و .NET: الأوامر و RAG والأدوات والوكلاء، مع لمسة Python.",
-    "outcomeEn": "You can build, evaluate and deploy a chat assistant that answers from your own documents and uses tools.",
-    "outcomeAr": "تبني مساعد محادثة يجيب من مستنداتك ويستخدم الأدوات، وتقيّمه وتنشره.",
-    "technologies": ["C#", "ASP.NET Core", "Microsoft.Extensions.AI", "Semantic Kernel", "RAG", "Python"],
-    "phases": ["csharp-fundamentals", "object-oriented-programming", "modern-csharp", "aspnet-core", "ai-llm-foundations", "ai-python-for-devs", "ai-dotnet-models", "ai-prompt-engineering"]
-  },
-  {
     "slug": "android-developer",
     "order": 3,
-    "published": true,
+    "published": false,
     "icon": "smartphone",
     "titleEn": "Android app developer",
     "titleAr": "مطوّر تطبيقات Android",

@@ -1,7 +1,7 @@
 namespace DevPath.Api.Models;
 
 /// <summary>
-/// A roadmap a learner can follow, such as ".NET full-stack" or "AI application developer". It is an ordered list of
+/// A roadmap a learner can follow, such as ".NET full-stack" or "Android app developer". It is an ordered list of
 /// phases; a phase can belong to several roadmaps (the C# phases are shared), so progress on it counts in each one.
 /// An unpublished roadmap is a draft: only administrators see it and the phases that belong to it alone.
 /// </summary>

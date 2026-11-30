@@ -1,21 +1,37 @@
 :host { display: block; width: min(1120px, 100%); container-type: inline-size; padding-bottom: 48px; }
 
-h1 { font-size: clamp(1.7rem, 4.2cqi, 2.6rem); line-height: 1.25; margin: 0 0 12px; }
-h2 { font-size: 1.3rem; margin: 0 0 16px; }
-h3 { font-size: 1rem; margin: 0 0 4px; }
+h1 { font-size: clamp(1.8rem, 4.4cqi, 2.8rem); line-height: 1.2; margin: 0 0 14px; letter-spacing: -0.01em; }
+h2 { font-size: clamp(1.25rem, 2.6cqi, 1.6rem); margin: 0 0 20px; }
+h3 { font-size: 1rem; margin: 0 0 6px; }
 
-.ld-hero { text-align: center; padding: 24px 0 32px; max-width: 760px; margin-inline: auto; }
-.ld-kicker { color: var(--accent); font-weight: 600; margin: 0 0 8px; }
-.ld-lead { font-size: 1.08rem; color: var(--text-2); line-height: 1.8; margin: 0 0 24px; }
-.ld-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-.ld-cta { padding-inline: 24px; min-height: 48px; font-size: 1rem; gap: 8px; }
-.ld-note { margin: 12px 0 0; }
-.ld-pre { margin: 8px 0 0; }
-.ld-feature-link { display: inline-block; margin-top: 6px; font-weight: 600; }
-
-.ld-facts dl {
-  margin: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
+/* Hero: text beside an original drawing of the roadmap. */
+.ld-hero {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 32px; align-items: center;
+  padding: 28px 0 36px;
 }
+.ld-kicker {
+  display: inline-block; margin: 0 0 12px; padding: 4px 12px; border-radius: 999px;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; font-size: 0.9rem;
+}
+.ld-lead { font-size: 1.08rem; color: var(--text-2); line-height: 1.8; margin: 0 0 24px; max-width: 60ch; }
+.ld-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.ld-cta { padding-inline: 22px; min-height: 48px; font-size: 1rem; gap: 8px; }
+.ld-note { margin: 14px 0 0; }
+.ld-pre { margin: 6px 0 0; }
+
+.ld-art { width: 100%; height: auto; max-width: 440px; justify-self: center; overflow: visible; }
+.ld-art-road { fill: none; stroke: var(--border); stroke-width: 10; stroke-linecap: round; stroke-dasharray: 2 16; }
+.ld-art-road-done { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; }
+.ld-art-stop circle { fill: var(--surface); stroke: var(--border); stroke-width: 3; }
+.ld-art-stop.done circle { fill: var(--accent); stroke: var(--accent); }
+.ld-art-check { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ld-art-stop text, .ld-art-goal-label { fill: var(--text); font-size: 15px; font-weight: 600; font-family: inherit; }
+.ld-art-goal circle { fill: color-mix(in srgb, var(--accent) 16%, var(--surface)); stroke: var(--accent); stroke-width: 3; }
+.ld-art-goal path { fill: var(--accent); stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.ld-art-goal-label { fill: var(--accent); }
+
+/* Numbers */
+.ld-facts dl { margin: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .ld-fact {
   display: grid; justify-items: center; gap: 4px; padding: 16px 8px; text-align: center;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -24,35 +40,67 @@ h3 { font-size: 1rem; margin: 0 0 4px; }
 .ld-fact dt { order: 2; font-size: 0.85rem; color: var(--muted); }
 .ld-fact dd { order: 1; margin: 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.ld-section { margin-top: 48px; }
-.ld-shots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.ld-shots figure { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-.ld-shots img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
-.ld-shots figcaption { padding: 10px 14px; font-size: 0.92rem; }
+.ld-section { display: block; margin-top: 56px; }
 
-.ld-features { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.ld-features li {
-  display: flex; gap: 12px; align-items: flex-start; padding: 16px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+/* How it works */
+.ld-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: step; }
+.ld-steps li {
+  position: relative; padding: 20px 18px 18px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--border);
 }
-.ld-features .icon { color: var(--accent); flex: none; margin-top: 2px; }
+.ld-step-num {
+  position: absolute; inset-block-start: 14px; inset-inline-end: 16px; font-size: 1.6rem; font-weight: 800;
+  color: color-mix(in srgb, var(--accent) 22%, transparent); font-variant-numeric: tabular-nums;
+}
+.ld-step-icon { color: var(--accent); margin-bottom: 10px; }
+.ld-steps p { margin: 0; color: var(--text-2); font-size: 0.92rem; line-height: 1.7; }
+
+/* Features */
+.ld-features { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.ld-features li {
+  display: flex; flex-direction: column; gap: 10px; padding: 18px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  transition: border-color .15s ease, transform .15s ease;
+}
+.ld-features li:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); transform: translateY(-2px); }
+.ld-feature-icon {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
 .ld-features p { margin: 0; color: var(--text-2); font-size: 0.92rem; line-height: 1.7; }
+.ld-feature-link { display: inline-block; margin-top: 6px; font-weight: 600; }
 
-.ld-audience ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.ld-audience li { display: flex; gap: 8px; align-items: baseline; }
-.ld-audience .icon { color: var(--success); flex: none; }
+/* Who it's for */
+.ld-audience ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.ld-audience li {
+  display: flex; gap: 12px; align-items: flex-start; padding: 18px; line-height: 1.7;
+  border-radius: var(--radius); background: var(--surface-2);
+}
+.ld-audience .icon { color: var(--accent); flex: none; margin-top: 3px; }
 
-.ld-final { margin-top: 48px; text-align: center; padding: 32px 16px; background: var(--surface-2); border-radius: var(--radius); }
-.ld-final h2 { margin-bottom: 16px; }
-.ld-final p { margin: 12px 0 0; }
+/* Final call to action */
+.ld-final {
+  margin-top: 56px; text-align: center; padding: 40px 20px; border-radius: calc(var(--radius) * 1.5);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), color-mix(in srgb, var(--accent-2, var(--accent)) 10%, var(--surface)));
+  border: 1px solid var(--border);
+}
+.ld-final h2 { margin-bottom: 8px; }
+.ld-final-lead { margin: 0 auto 20px; max-width: 56ch; color: var(--text-2); line-height: 1.8; }
+.ld-final p.small { margin: 14px 0 0; }
 
-@container (max-width: 860px) {
+@media (prefers-reduced-motion: reduce) { .ld-features li { transition: none; } .ld-features li:hover { transform: none; } }
+
+@container (max-width: 900px) {
+  .ld-hero { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .ld-art { max-width: 360px; order: -1; }
   .ld-facts dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ld-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ld-steps, .ld-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ld-audience ul { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 560px) {
   .ld-hero { padding-top: 8px; }
+  .ld-art { max-width: 280px; }
   .ld-actions .btn { flex: 1 1 100%; justify-content: center; }
   .ld-facts dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ld-shots, .ld-features { grid-template-columns: minmax(0, 1fr); }
+  .ld-steps, .ld-features { grid-template-columns: minmax(0, 1fr); }
 }

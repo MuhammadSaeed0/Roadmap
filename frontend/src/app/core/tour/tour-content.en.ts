@@ -22,15 +22,6 @@ export const content: TourContent = {
           'Progress tracking and regular review to make it stick, plus interview practice for Android roles',
         ],
       },
-      'ai-app-developer': {
-        title: 'Build real applications powered by AI',
-        body: 'This roadmap starts with the basics of C# and ASP.NET Core, then teaches you to call language models safely, ground them in your own data and ship AI features that people can trust, always showing you what to learn next and how to practise it.',
-        points: [
-          'Phases that build on each other, from C# to production AI features',
-          'Every topic explained, with videos, short quizzes and practice exercises',
-          'Progress tracking and regular review to make it stick, plus a view of how ready you are for your first job',
-        ],
-      },
     },
     startTour: 'Take the tour', skipIntro: 'Skip for now', tourLength: 'About 2 minutes. You can stop at any time.',
     next: 'Next', back: 'Back', skip: 'Skip tour', close: 'Close', done: 'Done', stepOf: 'Step {n} of {total}',

@@ -35,13 +35,16 @@ public class SeederTests : IAsyncLifetime
     {
         await Seeder().SeedAsync();
 
-        // The .NET roadmap and the published Android roadmap; the AI draft (seen here because the seeder's context
-        // shows drafts) comes on top.
+        // The published .NET roadmap, and the Android roadmap as a draft that only the main administrator sees (seen
+        // here because the seeder's context shows drafts).
         Assert.Equal(14, await _db.TrackPhases.CountAsync(tp => tp.Track.Slug == "dotnet-fullstack"));
         Assert.Equal(166, await _db.Topics.CountAsync(t => _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "dotnet-fullstack")));
         Assert.Equal(14, await _db.TrackPhases.CountAsync(tp => tp.Track.Slug == "android-developer"));
-        Assert.Equal(28, await _db.Phases.CountAsync(p => !p.IsDraft));
-        Assert.True(await _db.Topics.CountAsync(t => t.IsDraft) >= 6, "the AI roadmap's draft phases are seeded");
+        Assert.Equal(14, await _db.Phases.CountAsync(p => !p.IsDraft));
+        Assert.Equal(166, await _db.Topics.CountAsync(t => !t.IsDraft));
+        Assert.Equal(99, await _db.Topics.CountAsync(t => t.IsDraft && _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "android-developer")));
+        // The AI roadmap was removed: none of its phases are left.
+        Assert.False(await _db.Phases.AnyAsync(p => DbSeeder.RetiredPhaseSlugs.Contains(p.Slug)));
         Assert.Equal(4, await _db.Projects.CountAsync());
         Assert.True(await _db.Resources.CountAsync() > 100);
         Assert.True(await _db.PracticeExercises.CountAsync() >= 250);
@@ -77,14 +80,14 @@ public class SeederTests : IAsyncLifetime
             English = _db.CuratedVideos.Count(v => v.TopicId == t.Id && v.Language == VideoLanguage.English),
             Arabic = _db.CuratedVideos.Count(v => v.TopicId == t.Id && v.Language == VideoLanguage.Arabic),
         }).ToListAsync();
-        Assert.True(draftVideos.Count(n => n.English > 0) >= 25, "the first four AI phases have their videos (Android is published, so its topics are checked above)");
+        Assert.Equal(99, draftVideos.Count(n => n.English > 0)); // every Android topic has its videos
         Assert.All(draftVideos.Where(n => n.English + n.Arabic > 0), n => { Assert.InRange(n.English, 2, 4); Assert.InRange(n.Arabic, 0, 2); });
+        // Few genuine Arabic Android videos exist: 60 of the 99 Android topics had one when it was finished (2026-11-28).
+        Assert.True(draftVideos.Count(n => n.Arabic > 0) >= 60, "the Android topics keep their Arabic videos");
         // Removing the channels the owner did not want (2026-11-20) left 82 of 166 topics with an Arabic video; Arabic videos
         // for phases 1-5 (2026-11-23) raised that to 105. Each later batch should raise this floor again.
         var dotnetVideos = videosPerTopic.Where(n => n.DotNet).ToList();
         Assert.True(dotnetVideos.Count(n => n.Arabic > 0) >= dotnetVideos.Count * 63 / 100, "at least 63% of the .NET topics should have an Arabic video");
-        // Few genuine Arabic Android videos exist: 60 of the 99 Android topics had one when it was published (2026-11-28).
-        Assert.True(videosPerTopic.Count(n => !n.DotNet && n.Arabic > 0) >= 60, "the Android topics keep their Arabic videos");
         Assert.All(await _db.CuratedVideos.Select(v => v.VideoId).ToListAsync(), id => Assert.True(DevPath.Api.Services.YouTubeIds.IsValid(id)));
         // Every project task has videos, and every topic has a quiz with a valid answer for each question.
         Assert.False(await _db.ProjectTasks.AnyAsync(t => !_db.ProjectTaskVideos.Any(v => v.ProjectTaskId == t.Id)));
@@ -366,14 +369,57 @@ public class SeederTests : IAsyncLifetime
     }
 
     [Fact]
-    public void The_seeded_roadmaps_are_valid_and_the_ai_roadmap_stays_a_draft_until_it_is_complete()
+    public void The_seeded_roadmaps_are_valid_and_android_stays_a_draft_for_the_main_administrator()
     {
         var content = SeedContent.Load(DbSeeder.DefaultSeedDirectory, new JsonSerializerOptions { PropertyNameCaseInsensitive = true, Converters = { new JsonStringEnumConverter() } });
         var dotnet = content.Tracks.Single(t => t.Slug == "dotnet-fullstack");
         Assert.True(dotnet.Published);
         Assert.Equal(content.Phases.Where(p => p.Order <= 14).Select(p => p.Slug), dotnet.Phases);
-        var ai = content.Tracks.Single(t => t.Slug == "ai-app-developer");
-        Assert.Equal(["csharp-fundamentals", "object-oriented-programming", "modern-csharp", "aspnet-core"], ai.Phases.Take(4));
+        Assert.False(content.Tracks.Single(t => t.Slug == "android-developer").Published);
+        Assert.Equal(["dotnet-fullstack", "android-developer"], content.Tracks.Select(t => t.Slug));
+        Assert.DoesNotContain(content.Phases, p => DbSeeder.RetiredPhaseSlugs.Contains(p.Slug));
+    }
+
+    [Fact]
+    public async Task Seeding_removes_the_retired_ai_phases_with_their_content_and_keeps_learners_notes()
+    {
+        // A database from before the AI roadmap was removed: one of its phases with a topic, an exercise, an interview
+        // question, a prerequisite pointing at it, and a learner's progress, note and study session.
+        await Seeder().SeedAsync();
+        var user = new AppUser { Id = "u-ai", UserName = "ai@example.com", Email = "ai@example.com", NormalizedEmail = "AI@EXAMPLE.COM", NormalizedUserName = "AI@EXAMPLE.COM", FullName = "AI learner" };
+        _db.Users.Add(user);
+        var phase = new Phase { Slug = DbSeeder.RetiredPhaseSlugs[0], Order = 15, TitleEn = "LLM foundations", TitleAr = "أساسيات النماذج" };
+        var topic = new Topic { Slug = "ai-what-is-llm", Phase = phase, Order = 1, TitleEn = "What is an LLM", TitleAr = "ما النموذج اللغوي", SummaryEn = "s" };
+        var exercise = new PracticeExercise { Key = "ai-ex-llm", Topic = topic, TitleEn = "x", TitleAr = "x" };
+        var question = new InterviewQuestion { Key = "iq-ai-llm", Topic = topic, QuestionEn = "q", QuestionAr = "q" };
+        _db.AddRange(topic, exercise, question);
+        await _db.SaveChangesAsync();
+        var dependent = await _db.Topics.FirstAsync(t => t.Slug != topic.Slug);
+        _db.TopicPrerequisites.Add(new TopicPrerequisite { TopicId = dependent.Id, PrerequisiteTopicId = topic.Id });
+        _db.TopicProgress.Add(new TopicProgress { UserId = user.Id, TopicId = topic.Id, Status = TopicStatus.InProgress, UpdatedAt = DateTime.UtcNow });
+        var note = new Note { UserId = user.Id, Title = "My LLM note", TopicId = topic.Id, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+        var questionNote = new Note { UserId = user.Id, Title = "Interview note", InterviewQuestionId = question.Id, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+        _db.Notes.AddRange(note, questionNote);
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        await Seeder().SeedAsync();
+        _db.ChangeTracker.Clear();
+
+        Assert.False(await _db.Phases.IgnoreQueryFilters().AnyAsync(p => p.Slug == phase.Slug));
+        Assert.False(await _db.Topics.IgnoreQueryFilters().AnyAsync(t => t.Id == topic.Id));
+        Assert.False(await _db.PracticeExercises.IgnoreQueryFilters().AnyAsync(e => e.Id == exercise.Id));
+        Assert.False(await _db.InterviewQuestions.IgnoreQueryFilters().AnyAsync(q => q.Id == question.Id));
+        Assert.False(await _db.TopicPrerequisites.AnyAsync(p => p.PrerequisiteTopicId == topic.Id));
+        Assert.False(await _db.TopicProgress.IgnoreQueryFilters().AnyAsync(p => p.TopicId == topic.Id));
+        // The learner's notes stay, no longer attached to the removed topic or question.
+        var notes = await _db.Notes.IgnoreQueryFilters().Where(n => n.UserId == user.Id).OrderBy(n => n.Id).ToListAsync();
+        Assert.Equal(2, notes.Count);
+        Assert.All(notes, n => { Assert.Null(n.TopicId); Assert.Null(n.InterviewQuestionId); });
+
+        // Seeding again changes nothing.
+        await Seeder().SeedAsync();
+        Assert.Equal(2, await _db.Notes.IgnoreQueryFilters().CountAsync(n => n.UserId == user.Id));
     }
 
     private static TopicSeed Topic(string slug, List<string> prerequisites) =>
