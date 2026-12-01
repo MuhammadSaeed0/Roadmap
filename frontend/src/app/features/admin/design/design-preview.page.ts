@@ -99,7 +99,7 @@ export default class DesignPreviewPage {
   protected readonly concepts = CONCEPT_IDS;
   protected readonly pages: PreviewPage[] = ['landing', 'dashboard', 'topic'];
   protected readonly devices: Device[] = ['phone', 'tablet', 'desktop'];
-  protected readonly noteKeys = ['philosophy', 'structure', 'better', 'drawbacks'];
+  protected readonly noteKeys = ['philosophy', 'structure', 'better', 'drawbacks', 'speed'];
 
   protected readonly concept = signal<ConceptId>('journey');
   protected readonly page = signal<PreviewPage>('landing');

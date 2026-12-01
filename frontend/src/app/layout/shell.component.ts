@@ -43,7 +43,8 @@ const NARROW_MAX = 960;
     <div class="shell" [class.auth-layout]="authLayout()">
       @if (design.nav() !== 'topbar' && !authLayout() && !deciding() && auth.account()) {
         <!-- Designs with a side menu (core/design); loaded only when a design asks for one. -->
-        @defer { <app-side-nav class="side-nav" [groups]="groups()" [mode]="design.nav()" /> }
+        @defer (on immediate) { <app-side-nav class="side-nav" [groups]="groups()" [mode]="design.nav()" /> }
+        @placeholder { <div class="side-nav" [attr.data-mode]="design.nav()"></div> }
       }
       <div class="main-col">
         @if (!deciding()) {

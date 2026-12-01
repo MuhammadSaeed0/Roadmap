@@ -37,6 +37,10 @@ export const METRICS: Metric[] = [
   { en: 'Browser cache of compressed scripts and styles', ar: 'مدة حفظ الملفات المضغوطة في المتصفح', before: '1 h', after: '1 year' },
   { en: 'Browser cache of fonts', ar: 'مدة حفظ الخطوط في المتصفح', before: '—', after: '1 year' },
   { en: 'First download (compressed)', ar: 'حجم التحميل الأول مضغوطًا', before: '179.8 KB', after: '182.5 KB' },
+  { en: 'Largest layout shift with concept A published (4 views)', ar: 'أكبر تحرك للصفحة مع نشر الاتجاه أ في 4 عروض', before: '—', after: '0.003' },
+  { en: 'Largest layout shift with concept B published (4 views)', ar: 'أكبر تحرك للصفحة مع نشر الاتجاه ب في 4 عروض', before: '—', after: '0.018' },
+  { en: 'Largest layout shift with concept C published (4 views)', ar: 'أكبر تحرك للصفحة مع نشر الاتجاه ج في 4 عروض', before: '—', after: '0.017' },
+  { en: 'Extra stylesheet of a published concept (compressed)', ar: 'ملف التنسيق الإضافي للتصميم المنشور مضغوطًا', before: '—', after: '2.9 KB' },
   { en: 'Accessibility problems found by axe (24 page views)', ar: 'مشاكل سهولة الوصول التي وجدها axe في 24 عرضًا', before: '0', after: '0' },
 ];
 
@@ -52,6 +56,19 @@ export const FINDINGS: Finding[] = [
       title: 'أول زيارة بعد فترة هدوء تنتظر تشغيل الخادم',
       impact: 'انتظر أحد قياسات Lighthouse لمدة 16.6 ثانية للصفحة نفسها، بينما تستجيب نفس الصفحة في حوالي 0.1 ثانية عندما يكون الخادم يعمل. أول زائر بعد فترة هدوء يرى شاشة فارغة.',
       fix: 'إبقاء الموقع يعمل دائمًا: خيار التشغيل الدائم في خطة الاستضافة، أو خدمة خارجية تفتح الموقع كل بضع دقائق. الاثنان إعدادات خارج الكود وقد تكون لهما تكلفة، فيحتاجان قرارك.',
+    },
+  },
+  {
+    id: 'deploy-lock', area: 'hosting', severity: 'high', status: 'approval', where: 'deploy/publish.ps1 (Web Deploy)',
+    en: {
+      title: 'A deploy can stop halfway and take the site down',
+      impact: 'On 2026-12-01 the host kept DevPath.Api.dll locked; Web Deploy had already removed the old page files, so the site answered 503 until the deploy was run again: about 11 minutes, 15:57 to 16:08 UTC.',
+      fix: 'Take the app offline during the copy (Web Deploy AppOffline rule) so the file is released. It changes the deploy script, so it needs your decision.',
+    },
+    ar: {
+      title: 'النشر قد يتوقف في المنتصف ويوقف الموقع',
+      impact: 'في 2026-12-01 أبقت الاستضافة ملف DevPath.Api.dll مقفولًا، وكانت أداة النشر قد حذفت ملفات الصفحات القديمة، فرد الموقع بالرمز 503 حتى أُعيد تشغيل النشر، لمدة 11 دقيقة تقريبًا من 15:57 إلى 16:08 بتوقيت UTC.',
+      fix: 'إيقاف التطبيق مؤقتًا أثناء النسخ بقاعدة AppOffline في أداة النشر حتى يتحرر الملف. هذا يغيّر سكربت النشر، فيحتاج قرارك.',
     },
   },
   {

@@ -44,7 +44,7 @@
     </svg>
   } @else {
     <!-- Redesign concepts: loaded only when a design asks for them. -->
-    @defer { <app-landing-visual class="ld-visual" [kind]="design.hero()" /> } @placeholder { <div class="ld-visual ld-visual-wait"></div> }
+    @defer (on immediate) { <app-landing-visual class="ld-visual" [kind]="design.hero()" /> } @placeholder { <div class="ld-visual ld-visual-wait" [attr.data-kind]="design.hero()"></div> }
   }
 </section>
 
