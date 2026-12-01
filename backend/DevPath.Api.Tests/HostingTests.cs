@@ -69,10 +69,11 @@ public class HostingTests : IAsyncLifetime
     {
         var response = await _factory.CreateClient().GetAsync("/");
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
-        Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
+        Assert.Equal("SAMEORIGIN", response.Headers.GetValues("X-Frame-Options").Single());
         var csp = response.Headers.GetValues("Content-Security-Policy").Single();
         Assert.Contains("script-src 'self'", csp);
-        Assert.Contains("frame-ancestors 'none'", csp);
+        Assert.Contains("frame-ancestors 'self'", csp);
+        Assert.DoesNotContain("frame-ancestors *", csp);
     }
 
     [Fact]

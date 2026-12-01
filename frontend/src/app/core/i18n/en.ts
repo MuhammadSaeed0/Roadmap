@@ -149,7 +149,7 @@ export const en = {
     allStatuses: 'All statuses', noUsers: 'No accounts found', noUsersHint: 'Try another search or status filter.',
     usersCaption: 'Accounts', pageInfo: '{from}–{to} of {total}', details: 'Details for {name}',
     col: { user: 'Account', status: 'Status', registered: 'Registered', actions: 'Actions' },
-    owner: 'Main administrator', admin: 'Administrator', system: 'System',
+    designStudio: 'Site design', owner: 'Main administrator', admin: 'Administrator', system: 'System',
     actions: { approve: 'Approve', reject: 'Reject', suspend: 'Suspend', reactivate: 'Reactivate', 'resend-verification': 'Resend confirmation' },
     detail: {
       emailVerified: 'Email confirmed', confirmedBefore: 'Before verification existed', approved: 'Approved',

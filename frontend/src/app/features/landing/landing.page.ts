@@ -1,9 +1,11 @@
 import { TrackRecommenderComponent } from '../tracks/track-recommender.component';
 import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { DesignService } from '../../core/design/design.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/pipes';
 import { IconComponent } from '../../shared/icon.component';
+import { LandingVisualComponent } from './landing-visual.component';
 
 /** Loads the Pre-Roadmap page's code; a second call is served from the module cache. */
 export const loadPreRoadmap = () => import('../pre-roadmap/pre-roadmap.page');
@@ -20,12 +22,14 @@ export const loadPreRoadmap = () => import('../pre-roadmap/pre-roadmap.page');
 @Component({
   selector: 'app-landing-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TrackRecommenderComponent, RouterLink, IconComponent, TranslatePipe],
+  imports: [TrackRecommenderComponent, RouterLink, IconComponent, TranslatePipe, LandingVisualComponent],
   templateUrl: './landing.page.html',
   styleUrl: './landing.page.css',
 })
 export default class LandingPage {
   protected readonly i18n = inject(I18nService);
+  /** The site design decides the hero's visual and the order of the sections (the owner edits it in the design studio). */
+  protected readonly design = inject(DesignService);
 
   protected readonly facts = [
     { n: '14', key: 'landing.facts.phases', icon: 'map' },

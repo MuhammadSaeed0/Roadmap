@@ -36,6 +36,8 @@ export class AuthService {
   /** Verified and approved by an administrator: the only state that can use the app. */
   readonly approved = computed(() => this.account()?.status === 'Approved');
   readonly isAdmin = computed(() => this.approved() && !!this.account()?.isAdmin);
+  /** The main administrator: the only account that may change or preview the site's design. */
+  readonly isOwner = computed(() => this.isAdmin() && !!this.account()?.isOwner);
 
   private restoring: Promise<void> | null = null;
 

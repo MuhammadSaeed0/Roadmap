@@ -7,12 +7,14 @@ import { ApiService } from '../core/api.service';
 import { I18nService } from '../core/i18n/i18n.service';
 import { TranslatePipe } from '../core/i18n/pipes';
 import { AuthService } from '../core/auth.service';
+import { DesignService } from '../core/design/design.service';
 import { isHelpId } from '../core/tour/tour.config';
 import { TourService } from '../core/tour/tour.service';
 import { ThemeService, ToastService } from '../core/ui-services';
 import { IconComponent } from '../shared/icon.component';
 import { ConfirmDialogComponent, ToastHostComponent } from '../shared/ui.components';
 import { GlobalSearchComponent } from './global-search.component';
+import { SideNavComponent } from './side-nav.component';
 import { SessionDialogComponent } from './session-dialog.component';
 import { HelpMenuComponent } from './tour/help-menu.component';
 import { NotificationBellComponent } from '../shared/notification-bell.component';
@@ -29,7 +31,7 @@ const NARROW_MAX = 960;
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, TranslatePipe, GlobalSearchComponent,
+  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, TranslatePipe, GlobalSearchComponent, SideNavComponent,
     ToastHostComponent, ConfirmDialogComponent, SessionDialogComponent, HelpMenuComponent, NotificationBellComponent, TourOverlayComponent, TourWelcomeComponent],
   template: `
     <a class="skip-link" href="#main">{{ 'common.skipToContent' | t }}</a>
@@ -39,6 +41,10 @@ const NARROW_MAX = 960;
       dashboard, only the bars are hidden. (A second outlet for that moment made the dashboard load everything twice.)
     -->
     <div class="shell" [class.auth-layout]="authLayout()">
+      @if (design.nav() !== 'topbar' && !authLayout() && !deciding() && auth.account()) {
+        <!-- Designs with a side menu (core/design); loaded only when a design asks for one. -->
+        @defer { <app-side-nav class="side-nav" [groups]="groups()" [mode]="design.nav()" /> }
+      }
       <div class="main-col">
         @if (!deciding()) {
         @if (authLayout()) {
@@ -185,6 +191,8 @@ export class ShellComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly auth = inject(AuthService);
+  /** The site design: menu layout and whether page skins apply (core/design). */
+  protected readonly design = inject(DesignService);
   private readonly toast = inject(ToastService);
   protected readonly tour = inject(TourService);
 
@@ -260,7 +268,14 @@ export class ShellComponent {
     return this.groups().find(g => g.items.some(i => i.path === '/' ? path === '/' : path === i.path || path.startsWith(i.path + '/')))?.key ?? null;
   });
 
+  /** The skin the current route names; a design may turn skins off (one look across the site). */
+  private readonly routeSkin = signal<string | null>(null);
+
   constructor() {
+    effect(() => {
+      const skin = this.design.skins() ? this.routeSkin() : null;
+      if (skin) document.documentElement.dataset['skin'] = skin; else delete document.documentElement.dataset['skin'];
+    });
     inject(UsageTracker).start();
     inject(SourceTracker).start();
     const onWidth = (e: MediaQueryListEvent) => { this.narrow.set(e.matches); if (!e.matches) this.navOpen.set(false); };
@@ -279,7 +294,7 @@ export class ShellComponent {
       this.deciding.set(false);
       // Each page borrows the look of a familiar app; styles in skins.css key off <html data-skin>.
       const skin = r.snapshot.data['skin'] as string | undefined;
-      if (skin) document.documentElement.dataset['skin'] = skin; else delete document.documentElement.dataset['skin'];
+      this.routeSkin.set(skin ?? null);
       // The help menu explains the page the route names; a page guide ends when the page changes.
       const helpId = r.snapshot.data['helpId'];
       if (this.tour.helpId() !== (isHelpId(helpId) ? helpId : null)) this.tour.endIfNotTour();

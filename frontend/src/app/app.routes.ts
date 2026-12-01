@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { progressOverviewRedirect } from './features/progress/progress-redirect';
 import { trackChoiceGuard } from './core/track.guard';
-import { accountStatusGuard, adminGuard, authGuard, guestGuard, guestMatch } from './core/auth.guard';
+import { accountStatusGuard, adminGuard, authGuard, guestGuard, guestMatch, ownerGuard } from './core/auth.guard';
 
 const appRoutes: Routes = [
   { path: '', loadComponent: () => import('./features/dashboard/dashboard.page'), canActivate: [trackChoiceGuard], data: { titleKey: 'nav.dashboard', helpId: 'dashboard', skin: 'snap' } },
@@ -50,6 +50,9 @@ const appRoutes: Routes = [
   { path: 'paths/:id', loadComponent: () => import('./features/paths/path-detail.page'), data: { titleKey: 'nav.paths', helpId: 'path', skin: 'threads' } },
   { path: 'marketing', loadComponent: () => import('./features/marketing/marketing.page'), data: { titleKey: 'nav.invite', helpId: 'marketing', skin: 'bird' } },
   { path: 'admin', loadComponent: () => import('./features/admin/admin.page'), canActivate: [adminGuard], data: { titleKey: 'nav.admin', helpId: 'admin', skin: 'bird' } },
+  // Site design previews: the main administrator only. The front page is mounted here so it can be previewed signed in.
+  { path: 'admin/design', loadComponent: () => import('./features/admin/design/design-preview.page'), canActivate: [ownerGuard], data: { titleKey: 'admin.designStudio', helpId: 'admin', skin: 'bird' } },
+  { path: 'admin/design/landing', loadComponent: () => import('./features/landing/landing.page'), canActivate: [ownerGuard], data: { titleKey: 'landing.tabTitle', layout: 'auth', skin: 'bird' } },
   { path: '**', loadComponent: () => import('./features/not-found.page'), data: { titleKey: 'notFound.title', skin: 'bird' } },
 ];
 

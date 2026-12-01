@@ -6,6 +6,8 @@ import { routes } from '../../app.routes';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { I18nService, browserLang } from '../../core/i18n/i18n.service';
+import { CURRENT_DESIGN, normalizeDesign } from '../../core/design/design.model';
+import { DesignService } from '../../core/design/design.service';
 import LandingPage from './landing.page';
 
 const never = () => new Promise<never>(() => undefined);
@@ -72,6 +74,27 @@ describe('Landing page', () => {
     const hero = [...el.querySelectorAll<HTMLAnchorElement>('.ld-actions a')];
     expect(hero.map(a => a.getAttribute('href'))).toEqual(['/sign-up', '/pre-roadmap', '/sign-in']);
     expect(hero.every(a => a.classList.contains('btn-primary') && a.classList.contains('ld-cta'))).toBe(true);
+  });
+
+  it('follows the site design: section order and visibility, and the hero visual', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.inject(I18nService).lang.set('en');
+    const design = TestBed.inject(DesignService);
+    design.published.set(normalizeDesign({
+      hero: 'map', sections: [{ id: 'final' }, { id: 'steps' }, { id: 'facts', visible: false }],
+    }));
+    const fixture = TestBed.createComponent(LandingPage);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const [hero, first, second] = [...el.children];
+    expect(hero.classList.contains('ld-hero')).toBe(true);
+    expect(first.classList.contains('ld-final')).toBe(true);
+    expect(second.getAttribute('aria-labelledby')).toBe('ld-steps-h');
+    expect(el.querySelector('.ld-facts')).toBeNull();
+    // A concept's visual replaces the drawing (deferred: the default page doesn't carry its code).
+    expect(el.querySelector('svg.ld-art')).toBeNull();
+    expect(el.querySelector('.ld-hero')?.getAttribute('data-hero')).toBe('map');
+    design.published.set(CURRENT_DESIGN);
   });
 
   it('opens in Arabic for a first visit from an Arabic browser', () => {
