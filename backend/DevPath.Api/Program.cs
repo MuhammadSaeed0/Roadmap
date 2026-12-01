@@ -108,6 +108,10 @@ builder.Services.AddScoped<AccountEmails>();
 builder.Services.AddScoped<AccountWorkflow>();
 builder.Services.AddScoped<AdminService>();
 builder.Services.AddScoped<SiteDesignService>();
+builder.Services.AddScoped<WeeklyDigestSender>();
+// The weekly email runs hourly while the site is up; tests drive WeeklyDigestSender directly instead.
+if (!builder.Environment.IsEnvironment("Testing") && builder.Configuration.GetValue("Digest:Enabled", true))
+    builder.Services.AddHostedService<WeeklyDigestService>();
 builder.Services.AddSingleton<PublishedDesignCache>();
 
 // Keys that protect the auth cookie live in the database, so sign-ins survive app restarts and

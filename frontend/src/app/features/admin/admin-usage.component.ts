@@ -24,7 +24,7 @@ const PAGE_NAMES: Record<string, string> = {
   cv: 'nav.cv', 'cv/:id': 'admin.usage.pages.cvEditor', skills: 'nav.skills', tracks: 'nav.tracks', settings: 'nav.settings', search: 'nav.search',
   discussions: 'nav.discussions', 'discussions/:id': 'admin.usage.pages.discussion', reviews: 'nav.reviews',
   paths: 'nav.paths', 'paths/new': 'admin.usage.pages.pathNew', 'paths/:id/edit': 'admin.usage.pages.pathEdit', 'paths/:id': 'admin.usage.pages.path',
-  marketing: 'nav.marketing', admin: 'nav.admin', 'admin/design': 'admin.designStudio', 'admin/design/landing': 'admin.designStudio', 'admin/design/studio': 'admin.designStudio', 'admin/design/report': 'admin.designStudio', 'u/:handle': 'admin.usage.pages.profile', 'c/:code': 'admin.usage.pages.certificate',
+  marketing: 'nav.marketing', admin: 'nav.admin', 'admin/design': 'admin.designStudio', 'admin/design/landing': 'admin.designStudio', unsubscribe: 'unsubscribe.title', 'admin/design/studio': 'admin.designStudio', 'admin/design/report': 'admin.designStudio', 'u/:handle': 'admin.usage.pages.profile', 'c/:code': 'admin.usage.pages.certificate',
   'verify-email': 'verify.title', 'account-status': 'status.title', 'change-password': 'auth.changePassword',
 };
 

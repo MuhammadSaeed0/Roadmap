@@ -788,6 +788,8 @@ export const en = {
     title: 'Settings', appearance: 'Appearance', languageHelp: 'Arabic switches the whole interface to right-to-left.',
     themeHelp: 'System follows your operating system setting.', learning: 'Learning preferences',
     dailyGoal: 'Daily study goal (minutes)', allowSkip: 'Allow recommending topics with unfinished prerequisites',
+    weeklyDigest: 'Send me a weekly summary by email',
+    weeklyDigestHelp: 'Once a week: the topics due for review, your study time and where you left off. Every email has an unsubscribe link.',
     allowSkipHelp: 'Turn on if you prefer to explore freely.', focusSkill: 'Focus skill', focusNone: 'No focus — follow the roadmap',
     focusHelp: 'Recommendations favour this skill.', weekStart: 'Week starts on', saved: 'Preferences saved',
     about: 'About your data', aboutText: 'Your progress, notes, study sessions and videos are stored with your account and only you can see them. The language and theme are saved in this browser.',
@@ -864,6 +866,11 @@ export const en = {
     myPaths: 'My paths', editPath: 'Edit path',
     subtitle: 'Follow a ready-made route through the roadmap, or build your own from the topics you need.',
     noPathsHint: 'Pick the topics you care about and track them as one path.', doneOf: '{done} of {total} done', next: 'Next',
+  },
+  unsubscribe: {
+    title: 'Weekly email', ready: 'Stop the weekly summary email? You can turn it on again any time in Settings.', confirm: 'Unsubscribe',
+    working: 'Unsubscribing…', done: 'Done. You won’t get the weekly email any more.', failed: 'This link isn’t valid. Sign in and turn the weekly email off in Settings.',
+    toSettings: 'Open Settings', home: 'Go to DevPath',
   },
 };
 /** Same shape as `en`, but every leaf is any string (so Arabic can differ). */

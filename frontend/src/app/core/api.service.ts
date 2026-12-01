@@ -121,6 +121,8 @@ export class ApiService {
   search(q: string) { return this.get<M.SearchResult>('/search', { q }); }
   preferences() { return this.get<M.Preferences>('/preferences'); }
   savePreferences(body: M.Preferences) { return this.put<M.Preferences>('/preferences', body); }
+  /** The weekly email's unsubscribe link (works signed out; the token names the account). */
+  unsubscribeDigest(token: string) { return this.post<void>('/digest/unsubscribe', { token }); }
 
   // ----- Topic videos -----
   topicVideos(topicId: number) { return this.get<M.TopicVideos>(`/topics/${topicId}/videos`); }

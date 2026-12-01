@@ -83,6 +83,8 @@ export const routes: Routes = [
   { path: 'c/:code', loadComponent: () => import('./features/certificate/certificate.page'), data: { titleKey: 'certificate.title', layout: 'auth', skin: 'bird' } },
   // Opened from the verification email; works whether or not this browser is signed in.
   { path: 'verify-email', loadComponent: () => import('./features/auth/verify-email.page'), data: { titleKey: 'verify.title', layout: 'auth', skin: 'bird' } },
+  // Opened from the weekly email's unsubscribe link; works whether or not this browser is signed in.
+  { path: 'unsubscribe', loadComponent: () => import('./features/auth/unsubscribe.page'), data: { titleKey: 'unsubscribe.title', layout: 'auth', skin: 'bird' } },
   // Where signed-in accounts wait for verification or approval, or learn that they were rejected or suspended.
   { path: 'account-status', loadComponent: () => import('./features/auth/account-status.page'), canActivate: [accountStatusGuard], data: { titleKey: 'status.title', layout: 'auth', skin: 'bird' } },
   { path: 'change-password', loadComponent: () => import('./features/auth/change-password.page'), canActivate: [authGuard], data: { titleKey: 'auth.changePassword', layout: 'auth', skin: 'bird' } },

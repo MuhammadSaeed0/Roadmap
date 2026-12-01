@@ -35,6 +35,7 @@ Disallow: /sign-in
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /verify-email
+Disallow: /unsubscribe
 Disallow: /account-status
 Disallow: /change-password
 

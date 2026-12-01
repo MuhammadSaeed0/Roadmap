@@ -186,6 +186,10 @@ public class LearningPreference : IUserOwned
     public SkillArea? FocusSkill { get; set; }
     /// <summary>First day of the week for weekly reviews and charts.</summary>
     public DayOfWeek WeekStartsOn { get; set; } = DayOfWeek.Monday;
+    /// <summary>Opt-in weekly email (Services/WeeklyDigestSender.cs); off until the learner turns it on.</summary>
+    public bool WeeklyDigest { get; set; }
+    /// <summary>When the last weekly email went out; the next one waits a week from here.</summary>
+    public DateTime? LastDigestSentAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
 
