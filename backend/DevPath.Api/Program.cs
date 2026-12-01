@@ -259,11 +259,10 @@ if (hasFrontend)
 // browser may keep them for a year without asking again; without a header it re-validated each one with the slow host.
 static void NoCacheForHtml(StaticFileResponseContext ctx)
 {
-    var name = ctx.File.Name;
-    if (name.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
-        ctx.Context.Response.Headers.CacheControl = "no-cache";
-    else if (HashedBundle().IsMatch(name))
-        ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    // The fallback serves index.html for every app route, so the file name decides, not the request path.
+    var path = ctx.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ? ctx.File.Name : ctx.Context.Request.Path.Value ?? ctx.File.Name;
+    var cacheControl = StaticCaching.For(path);
+    if (cacheControl is not null) ctx.Context.Response.Headers.CacheControl = cacheControl;
 }
 
 if (app.Environment.IsDevelopment()) app.UseCors(FrontendCors);
@@ -302,9 +301,3 @@ static Task WriteAuthProblem(RedirectContext<CookieAuthenticationOptions> ctx, i
 
 // Exposes the auto-generated Program class to WebApplicationFactory in the test project.
 public partial class Program;
-
-partial class Program
-{
-    [System.Text.RegularExpressions.GeneratedRegex(@"-[A-Za-z0-9_-]{8}\.(js|css)$")]
-    private static partial System.Text.RegularExpressions.Regex HashedBundle();
-}

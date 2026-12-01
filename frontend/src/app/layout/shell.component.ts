@@ -150,6 +150,9 @@ const NARROW_MAX = 960;
           </button>
           </div>
         </ng-template>
+        } @else {
+          <!-- Holds the top bar's height while "/" decides between the landing page and the dashboard, so the page doesn't jump down. -->
+          <div class="topbar-placeholder" aria-hidden="true"></div>
         }
 
         @if (apiOffline()) {
