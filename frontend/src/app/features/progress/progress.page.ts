@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { ApiError } from '../../core/api-error';
@@ -36,7 +36,13 @@ export default class ProgressPage {
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
 
-  protected readonly tab = signal<Tab>(TABS.find(t => t === this.route.snapshot.queryParamMap.get('tab')) ?? 'weekly');
+  /**
+   * Reviews and study sessions are a tab of the Developer Level page (/skills?tab=reviews); /progress redirects there.
+   * Inside that page this view's own tabs use ?view=, because ?tab= picks the Developer Level tab.
+   */
+  readonly embedded = input(false);
+  private readonly key = () => this.embedded() ? 'view' : 'tab';
+  protected readonly tab = signal<Tab>('weekly');
   protected readonly tabs = TABS;
 
   protected readonly weekOf = signal<string | undefined>(undefined);
@@ -55,21 +61,29 @@ export default class ProgressPage {
   });
   protected readonly isCurrentWeek = computed(() => !this.weekOf() || this.weekOf()! >= isoDate(new Date()));
 
+  constructor() {
+    // The tab comes from the address once it is known whether this view sits inside the Developer Level page.
+    effect(() => {
+      const key = this.key();
+      untracked(() => this.tab.set(TABS.find(t => t === this.route.snapshot.queryParamMap.get(key)) ?? 'weekly'));
+    });
+  }
+
   protected setTab(tab: Tab): void {
     this.tab.set(tab);
     this.quick.set(false);
-    void this.router.navigate([], { queryParams: { tab: tab === 'weekly' ? null : tab, mode: null }, replaceUrl: true });
+    void this.router.navigate([], { queryParams: { [this.key()]: tab === 'weekly' ? null : tab, mode: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   protected startQuick(): void {
     this.quick.set(true);
-    void this.router.navigate([], { queryParams: { tab: 'review', mode: 'quick' }, replaceUrl: true });
+    void this.router.navigate([], { queryParams: { [this.key()]: 'review', mode: 'quick' }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   /** Leaves the flashcards and shows the queue with the new dates. */
   protected endQuick(): void {
     this.quick.set(false);
-    void this.router.navigate([], { queryParams: { tab: 'review', mode: null }, replaceUrl: true });
+    void this.router.navigate([], { queryParams: { [this.key()]: 'review', mode: null }, queryParamsHandling: 'merge', replaceUrl: true });
     void this.reviews.reload();
   }
 
@@ -93,7 +107,7 @@ export default class ProgressPage {
     switch (s.code) {
       case 'nextTopic': return { link: ['/topics', s.params?.['topicId']] };
       case 'projectTask': return { link: ['/projects', s.params?.['projectId']] };
-      case 'clearReviews': case 'reviewWeak': return { link: ['/progress'], query: { tab: 'review' } };
+      case 'clearReviews': case 'reviewWeak': return { link: ['/skills'], query: { tab: 'reviews', view: 'review' } };
       case 'unblockTasks': return { link: ['/projects'] };
       case 'interviewReview': return { link: ['/interviews'], query: { mode: 'practice' } };
       default: return null;

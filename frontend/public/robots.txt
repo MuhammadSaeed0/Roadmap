@@ -15,7 +15,6 @@ Disallow: /project-library
 Disallow: /challenges
 Disallow: /practice
 Disallow: /playground
-Disallow: /media
 Disallow: /videos
 Disallow: /interviews
 Disallow: /resources

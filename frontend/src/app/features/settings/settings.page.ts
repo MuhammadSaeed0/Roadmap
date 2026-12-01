@@ -1,3 +1,4 @@
+import { TrackStore } from '../../core/track.service';
 import { ProfileSettingsComponent } from './profile-settings.component';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -42,7 +43,10 @@ import { ErrorStateComponent, PageHeaderComponent, SkeletonComponent } from '../
 
       <section class="card" aria-labelledby="lp-h" data-tour="settings-learning">
         <h2 id="lp-h" class="card-title"><app-icon name="target" /> {{ 'settings.learning' | t }}</h2>
-        <p class="small settings-track"><app-icon name="map" [size]="15" /> {{ 'tracks.settingsHint' | t }} <a routerLink="/tracks">{{ 'tracks.change' | t }}</a></p>
+        <!-- Only when there is a roadmap to switch to (approved 2026-12-01): with one published roadmap the picker offers no choice. -->
+        @if (tracks.tracks().length > 1) {
+          <p class="small settings-track"><app-icon name="map" [size]="15" /> {{ 'tracks.settingsHint' | t }} <a routerLink="/tracks">{{ 'tracks.change' | t }}</a></p>
+        }
         @if (loading()) {
           <app-skeleton [rows]="4" />
         } @else if (error()) {
@@ -122,9 +126,10 @@ export default class SettingsPage {
   });
 
   protected readonly auth = inject(AuthService);
+  protected readonly tracks = inject(TrackStore);
   private readonly router = inject(Router);
 
-  constructor() { void this.load(); }
+  constructor() { void this.load(); void this.tracks.load(); }
 
   protected async signOut(): Promise<void> {
     try {

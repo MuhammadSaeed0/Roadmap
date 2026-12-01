@@ -57,7 +57,7 @@ export type SectionId = (typeof SECTION_IDS)[number];
 /** Pages with a guide. Routes name theirs in `data.helpId` (see app.routes.ts), so /topics/:id etc. work. */
 export const HELP_IDS = [
   'dashboard', 'roadmap', 'topic', 'projects', 'project', 'practice', 'exercise', 'interviews',
-  'resources', 'notes', 'progress', 'skills', 'settings', 'search', 'admin', 'marketing', 'tracks', 'playground', 'workspace', 'videos', 'cv', 'cv-editor',
+  'resources', 'notes', 'skills', 'settings', 'search', 'admin', 'marketing', 'tracks', 'playground', 'workspace', 'videos', 'cv', 'cv-editor',
   'discussions', 'discussion', 'paths', 'path', 'path-create', 'reviews', 'guides', 'guide', 'pre-roadmap', 'glossary', 'placement',
 ] as const;
 export type HelpId = (typeof HELP_IDS)[number];
@@ -78,8 +78,7 @@ export const PAGE_HELP: Record<HelpId, readonly SectionId[]> = {
   interviews: ['interviews-modes', 'interviews-categories', 'interviews-filters', 'interviews-list'],
   resources: ['resources-verify', 'resources-filters', 'resources-list'],
   notes: ['notes-new', 'notes-list', 'notes-editor'],
-  progress: ['progress-tabs', 'progress-panel', 'progress-quick-review'],
-  skills: ['skills-level', 'skills-progress', 'skills-next', 'skills-categories', 'skills-weak', 'skills-checks', 'skills-profile', 'skills-history', 'career-gaps', 'career-areas', 'career-portfolio', 'skills-certificates'],
+  skills: ['skills-level', 'skills-progress', 'progress-tabs', 'progress-panel', 'progress-quick-review', 'skills-next', 'skills-categories', 'skills-weak', 'skills-checks', 'skills-profile', 'skills-history', 'career-gaps', 'career-areas', 'career-portfolio', 'skills-certificates'],
   cv: ['cv-new', 'cv-list', 'cv-templates'],
   'cv-editor': ['cv-download', 'cv-editor', 'cv-suggestions', 'cv-tools', 'cv-preview'],
   settings: ['settings-appearance', 'settings-learning', 'settings-account', 'settings-about'],
@@ -129,7 +128,7 @@ export const MAIN_TOUR: readonly MainStep[] = [
   { id: 'interviews-modes', route: '/interviews', targets: ['interviews-modes'] },
   { id: 'resources-filters', route: '/resources', targets: ['resources-filters'] },
   { id: 'notes-list', route: '/notes', targets: ['notes-list'] },
-  { id: 'progress-tabs', route: '/progress', targets: ['progress-tabs'] },
+  { id: 'progress-tabs', route: '/skills?tab=reviews', targets: ['progress-tabs'] },
   { id: 'skills-level', route: '/skills', targets: ['skills-level'] },
   { id: 'career-gaps', route: '/skills?tab=career', targets: ['career-gaps'] },
   { id: 'cv-templates', route: '/cv', targets: ['cv-templates', 'cv-new'] },

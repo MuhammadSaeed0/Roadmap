@@ -110,7 +110,7 @@ export default class DashboardPage {
       case 'exercise': return { link: ['/practice', item.exerciseId] };
       case 'practice': return { link: ['/topics', item.topicId], fragment: 'practice' };
       case 'challenge': return { link: ['/topics', item.topicId], fragment: 'practice' };
-      case 'review': return { link: ['/progress'], query: { tab: 'review' } };
+      case 'review': return { link: ['/skills'], query: { tab: 'reviews', view: 'review' } };
       case 'project': return { link: ['/projects', item.projectId], fragment: `task-${item.projectTaskId}` };
       case 'interview': return { link: ['/interviews'], query: { category: item.interviewCategory, mode: 'practice' } };
       default: return { link: ['/topics', item.topicId] };

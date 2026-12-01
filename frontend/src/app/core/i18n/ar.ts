@@ -703,7 +703,7 @@ export const ar: Translations = {
     portfolio: 'قائمة تحقق معرض الأعمال', portfolioIntro: 'علّم كل بند عندما يحتوي مستودعك عليه. لا حاجة للاتصال بـ GitHub.',
   },
   devLevel: {
-    tabs: { level: 'مستواك', progress: 'التقدم', career: 'الجاهزية للعمل', certificates: 'الشهادات' },
+    tabs: { level: 'مستواك', progress: 'التقدم', reviews: 'المراجعات والجلسات', career: 'الجاهزية للعمل', certificates: 'الشهادات' },
     title: 'مستوى المطوّر', subtitle: 'مستواك مما أثبتّه فعلًا من اختبارات وتمارين ومشاريع ومراجعات، لا من الوقت الذي قضيته.',
     currentLevel: 'المستوى الحالي', overall: 'الكفاءة الإجمالية', overallLine: 'الكفاءة الإجمالية {score} من 100', xpLine: '{xp} نقطة خبرة',
     progressTo: 'التقدم نحو {level}', topLevel: 'وصلت إلى أعلى مستوى. حافظ على مهاراتك بفحوص المهارات أدناه.',

@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { progressOverviewRedirect } from './features/progress/progress-redirect';
+import { progressRedirect } from './features/progress/progress-redirect';
 import { trackChoiceGuard } from './core/track.guard';
 import { accountStatusGuard, adminGuard, authGuard, guestGuard, guestMatch, ownerGuard } from './core/auth.guard';
 
@@ -31,9 +31,8 @@ const appRoutes: Routes = [
   { path: 'interviews', loadComponent: () => import('./features/interviews/interviews.page'), data: { titleKey: 'nav.interviews', helpId: 'interviews', skin: 'chatgreen' } },
   { path: 'resources', loadComponent: () => import('./features/resources/resources.page'), data: { titleKey: 'nav.resources', helpId: 'resources', skin: 'tube' } },
   { path: 'notes', loadComponent: () => import('./features/notes/notes.page'), data: { titleKey: 'nav.notes', helpId: 'notes', skin: 'chatgreen' } },
-  // The old Overview tab is the Progress tab of the Developer Level page now; old links open that tab.
-  { path: 'progress', canActivate: [progressOverviewRedirect],
-    loadComponent: () => import('./features/progress/progress.page'), data: { titleKey: 'nav.progress', helpId: 'progress', skin: 'snap' } },
+  // Reviews and study sessions are a tab of the Developer Level page now (approved 2026-12-01); old links keep their view.
+  { path: 'progress', redirectTo: ({ queryParams }) => progressRedirect(queryParams) },
   { path: 'cv', loadComponent: () => import('./features/cv/cv-dashboard.page'), data: { titleKey: 'nav.cv', helpId: 'cv', skin: 'snap' } },
   { path: 'cv/:id', loadComponent: () => import('./features/cv/cv-editor.page'), data: { titleKey: 'nav.cv', helpId: 'cv-editor', skin: 'snap' } },
   // Job readiness is a tab of the Developer Level page now; old links open that tab.

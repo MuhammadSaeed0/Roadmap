@@ -701,7 +701,7 @@ export const en = {
     portfolio: 'Portfolio checklist', portfolioIntro: 'Tick each item when your repository has it. No GitHub connection needed.',
   },
   devLevel: {
-    tabs: { level: 'Your level', progress: 'Progress', career: 'Job readiness', certificates: 'Certificates' },
+    tabs: { level: 'Your level', progress: 'Progress', reviews: 'Reviews & sessions', career: 'Job readiness', certificates: 'Certificates' },
     title: 'Developer Level', subtitle: 'Your level from what you have actually demonstrated: quizzes, exercises, projects and reviews, not time spent.',
     currentLevel: 'Current level', overall: 'Overall competency', overallLine: 'Overall competency {score}/100', xpLine: '{xp} XP',
     progressTo: 'Progress to {level}', topLevel: 'You have reached the top level. Keep your skills fresh with the skill checks below.',
