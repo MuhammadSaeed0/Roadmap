@@ -1,0 +1,186 @@
+<app-design-tabs />
+
+<header class="ds-top">
+  <div class="ds-name">
+    <label for="ds-name" class="ds-label">{{ 'design.studio.name' | t }}</label>
+    <input id="ds-name" type="text" class="input" maxlength="80" [value]="name()" (input)="name.set(value($event))"
+           [placeholder]="'design.studio.untitled' | t" />
+  </div>
+  <div class="ds-actions">
+    <button type="button" class="btn btn-secondary btn-sm" (click)="undo()" [disabled]="!canUndo()" [title]="'design.studio.undoHint' | t">
+      <app-icon name="arrow-left" [size]="16" /> {{ 'design.studio.undo' | t }}</button>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="redo()" [disabled]="!canRedo()" [title]="'design.studio.redoHint' | t">
+      {{ 'design.studio.redo' | t }} <app-icon name="arrow-right" [size]="16" /></button>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="save()" [disabled]="busy() || (!dirty() && !!editing())">
+      <app-icon name="check" [size]="16" /> {{ (editing() ? 'design.studio.save' : 'design.studio.saveNew') | t }}</button>
+    @if (editing()) {
+      <button type="button" class="btn btn-secondary btn-sm" (click)="save(true)" [disabled]="busy()">
+        <app-icon name="copy" [size]="16" /> {{ 'design.studio.saveCopy' | t }}</button>
+    }
+    <button type="button" class="btn btn-primary btn-sm" (click)="publishCurrent()" [disabled]="busy()">
+      <app-icon name="upload" [size]="16" /> {{ 'design.studio.publish' | t }}</button>
+  </div>
+  <p class="ds-status small muted" role="status">
+    @if (dirty()) { {{ 'design.studio.unsaved' | t }} · } @else if (editing()) { {{ 'design.studio.savedDraft' | t }} · }
+    {{ live() ? ('design.studio.liveIs' | t: { name: live()!.name }) : ('design.studio.liveDefault' | t) }}
+  </p>
+</header>
+
+<div class="ds-grid">
+  <aside class="ds-panel" [attr.aria-label]="'design.studio.controls' | t">
+    <section class="ds-group">
+      <h2>{{ 'design.studio.startFrom' | t }}</h2>
+      <div class="ds-chips">
+        @for (c of concepts; track c) {
+          <button type="button" class="chip" [class.active]="draft().concept === c" (click)="startFrom(c)">{{ 'design.concepts.' + c + '.name' | t }}</button>
+        }
+      </div>
+    </section>
+
+    <section class="ds-group">
+      <h2>{{ 'design.studio.layout' | t }}</h2>
+      <label class="ds-row"><span>{{ 'design.studio.nav' | t }}</span>
+        <select class="input" [value]="draft().nav" (change)="change({ nav: $any(value($event)) })">
+          @for (o of ['topbar', 'sidebar', 'rail']; track o) { <option [value]="o">{{ 'design.studio.navs.' + o | t }}</option> }
+        </select></label>
+      <label class="ds-row"><span>{{ 'design.studio.hero' | t }}</span>
+        <select class="input" [value]="draft().hero" (change)="change({ hero: $any(value($event)) })">
+          @for (o of ['art', 'editorial', 'code', 'map']; track o) { <option [value]="o">{{ 'design.studio.heroes.' + o | t }}</option> }
+        </select></label>
+      <label class="ds-row"><span>{{ 'design.studio.dashboard' | t }}</span>
+        <select class="input" [value]="draft().dashboard" (change)="change({ dashboard: $any(value($event)) })">
+          @for (o of ['standard', 'focus', 'grid', 'timeline']; track o) { <option [value]="o">{{ 'design.studio.dashboards.' + o | t }}</option> }
+        </select></label>
+      <label class="ds-row"><span>{{ 'design.studio.topic' | t }}</span>
+        <select class="input" [value]="draft().topic" (change)="change({ topic: $any(value($event)) })">
+          @for (o of ['standard', 'reading', 'split']; track o) { <option [value]="o">{{ 'design.studio.topics.' + o | t }}</option> }
+        </select></label>
+    </section>
+
+    <section class="ds-group">
+      <h2>{{ 'design.studio.sections' | t }}</h2>
+      <p class="small muted">{{ 'design.studio.sectionsHint' | t }}</p>
+      <ol class="ds-sections" role="list">
+        @for (s of draft().sections; track s.id; let first = $first; let last = $last) {
+          <li draggable="true" (dragstart)="dragStart(s.id)" (dragover)="$event.preventDefault()" (drop)="drop(s.id, $event)" [class.off]="!s.visible">
+            <app-icon name="selector" [size]="16" class="ds-grip" />
+            <label class="ds-check"><input type="checkbox" [checked]="s.visible" (change)="toggleSection(s.id)" />
+              {{ 'design.studio.sectionNames.' + s.id | t }}</label>
+            <button type="button" class="icon-btn" (click)="moveSection(s.id, -1)" [disabled]="first"
+                    [attr.aria-label]="'design.studio.moveUp' | t: { name: ('design.studio.sectionNames.' + s.id | t) }"><app-icon name="arrow-up" [size]="15" /></button>
+            <button type="button" class="icon-btn ds-down" (click)="moveSection(s.id, 1)" [disabled]="last"
+                    [attr.aria-label]="'design.studio.moveDown' | t: { name: ('design.studio.sectionNames.' + s.id | t) }"><app-icon name="arrow-up" [size]="15" /></button>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <section class="ds-group">
+      <h2>{{ 'design.studio.colours' | t }}</h2>
+      <div class="segmented" role="radiogroup" [attr.aria-label]="'design.studio.colours' | t">
+        @for (t of ['light', 'dark']; track t) {
+          <button type="button" role="radio" [attr.aria-checked]="theme() === t" [class.active]="theme() === t" (click)="theme.set($any(t))">
+            {{ 'design.studio.themes.' + t | t }}</button>
+        }
+      </div>
+      <ul class="ds-tokens" role="list">
+        @for (k of tokenKeys; track k) {
+          <li>
+            <input type="color" [id]="'tok-' + k" [value]="tokenValue(theme(), k)" (change)="setToken(theme(), k, value($event))" />
+            <label [for]="'tok-' + k">{{ 'design.studio.tokens.' + k | t }}</label>
+            <code dir="ltr">{{ tokenValue(theme(), k) }}</code>
+            @if (draft()[theme()][k]) {
+              <button type="button" class="icon-btn" (click)="clearToken(theme(), k)" [attr.aria-label]="'design.studio.clearToken' | t"
+                      [title]="'design.studio.clearToken' | t"><app-icon name="x" [size]="14" /></button>
+            }
+          </li>
+        }
+      </ul>
+      @if (lowContrast().length) {
+        <div class="callout callout-warn small" role="alert">
+          <p>{{ 'design.studio.contrastWarn' | t }}</p>
+          <ul>
+            @for (c of lowContrast(); track c.theme + c.fg + c.bg) {
+              <li>{{ 'design.studio.themes.' + c.theme | t }}: {{ 'design.studio.tokens.' + c.fg | t }} / {{ 'design.studio.tokens.' + c.bg | t }}
+                <bdi dir="ltr">{{ c.ratio }}:1</bdi></li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+
+    <section class="ds-group">
+      <h2>{{ 'design.studio.typeShape' | t }}</h2>
+      <label class="ds-row"><span>{{ 'design.studio.font' | t }}</span>
+        <select class="input" [value]="draft().font" (change)="change({ font: $any(value($event)) })">
+          @for (o of ['default', 'serif-headings', 'mono-figures']; track o) { <option [value]="o">{{ 'design.studio.fonts.' + o | t }}</option> }
+        </select></label>
+      <label class="ds-row"><span>{{ 'design.studio.scale' | t }} <bdi dir="ltr">{{ draft().scale }}%</bdi></span>
+        <input type="range" min="90" max="115" step="1" [value]="draft().scale" (change)="change({ scale: num($event) })" /></label>
+      <label class="ds-row"><span>{{ 'design.studio.radius' | t }} <bdi dir="ltr">{{ draft().radius }}px</bdi></span>
+        <input type="range" min="0" max="24" step="1" [value]="draft().radius" (change)="change({ radius: num($event) })" /></label>
+      <label class="ds-row"><span>{{ 'design.studio.density' | t }}</span>
+        <select class="input" [value]="draft().density" (change)="change({ density: $any(value($event)) })">
+          @for (o of ['compact', 'regular', 'airy']; track o) { <option [value]="o">{{ 'design.studio.densities.' + o | t }}</option> }
+        </select></label>
+      <label class="ds-row"><span>{{ 'design.studio.shadow' | t }}</span>
+        <select class="input" [value]="draft().shadow" (change)="change({ shadow: $any(value($event)) })">
+          @for (o of ['none', 'soft', 'raised']; track o) { <option [value]="o">{{ 'design.studio.shadows.' + o | t }}</option> }
+        </select></label>
+      <label class="ds-check"><input type="checkbox" [checked]="draft().motion" (change)="change({ motion: checked($event) })" /> {{ 'design.studio.motion' | t }}</label>
+      <label class="ds-check"><input type="checkbox" [checked]="draft().skins" (change)="change({ skins: checked($event) })" /> {{ 'design.studio.skins' | t }}</label>
+    </section>
+  </aside>
+
+  <section class="ds-preview" [attr.aria-label]="'design.studio.preview' | t">
+    <div class="ds-preview-bar">
+      <div class="segmented" role="radiogroup" [attr.aria-label]="'design.page' | t">
+        @for (p of pages; track p) {
+          <button type="button" role="radio" [attr.aria-checked]="page() === p" [class.active]="page() === p" (click)="page.set(p)">{{ 'design.pages.' + p | t }}</button>
+        }
+      </div>
+      <div class="segmented" role="radiogroup" [attr.aria-label]="'design.device' | t">
+        @for (d of devices; track d) {
+          <button type="button" role="radio" [attr.aria-checked]="device() === d" [class.active]="device() === d" (click)="device.set(d)">
+            <app-icon [name]="d === 'phone' ? 'smartphone' : d === 'tablet' ? 'app-window' : 'monitor'" [size]="16" /> {{ 'design.devices.' + d | t }}</button>
+        }
+      </div>
+    </div>
+    <div class="ds-frame-box" #frameBox>
+      <div class="ds-viewport" [style.width.px]="width() * scale()" [style.height.px]="900 * scale()">
+        <iframe #frame [src]="frameSrc()" [title]="'design.studio.preview' | t" [style.width.px]="width()" [style.height.px]="900"
+                [style.transform]="'scale(' + scale() + ')'"></iframe>
+      </div>
+    </div>
+
+    <section class="ds-versions" aria-labelledby="ds-versions-h">
+      <div class="ds-versions-head">
+        <h2 id="ds-versions-h">{{ 'design.studio.versions' | t }}</h2>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="resetSite()" [disabled]="busy() || !live()">
+          <app-icon name="refresh" [size]="15" /> {{ 'design.studio.reset' | t }}</button>
+      </div>
+      @if (versions.value(); as list) {
+        @if (list.length === 0) { <p class="muted small">{{ 'design.studio.noVersions' | t }}</p> }
+        <ul class="ds-version-list" role="list">
+          @for (v of list; track v.id) {
+            <li [class.current]="editing()?.id === v.id">
+              <div class="ds-version-main">
+                <strong>{{ v.name }}</strong>
+                <span class="chip chip-sm" [attr.data-status]="v.status">{{ 'design.studio.status.' + v.status | t }}</span>
+                <span class="small muted">{{ v.updatedAt | fmtDate }}</span>
+              </div>
+              <div class="ds-version-actions">
+                <button type="button" class="btn btn-ghost btn-sm" (click)="open(v)">{{ 'design.studio.open' | t }}</button>
+                @if (v.status !== 'Published') {
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="publish(v)" [disabled]="busy()">
+                    {{ (v.status === 'Archived' ? 'design.studio.restore' : 'design.studio.publish') | t }}</button>
+                  <button type="button" class="btn btn-ghost btn-sm danger" (click)="remove(v)" [disabled]="busy()">{{ 'common.delete' | t }}</button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </section>
+</div>

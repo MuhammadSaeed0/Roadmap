@@ -22,7 +22,7 @@
 .dp-frame figcaption { display: flex; justify-content: space-between; gap: 12px; font-size: 0.85rem; color: var(--text-2); }
 .dp-frame figcaption a { display: inline-flex; align-items: center; gap: 4px; }
 .dp-viewport { position: relative; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); }
-.dp-viewport iframe { position: absolute; inset-block-start: 0; inset-inline-start: 0; border: 0; transform-origin: top left; }
-:host-context([dir='rtl']) .dp-viewport iframe { inset-inline-start: auto; inset-inline-end: 0; transform-origin: top right; }
+/* Physical sides on purpose: the frame is scaled from its top-left corner whatever the page direction. */
+.dp-viewport iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; }
 
 @media (max-width: 760px) { .dp-stage.dp-two { grid-template-columns: minmax(0, 1fr); } }

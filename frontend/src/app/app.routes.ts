@@ -52,6 +52,8 @@ const appRoutes: Routes = [
   { path: 'admin', loadComponent: () => import('./features/admin/admin.page'), canActivate: [adminGuard], data: { titleKey: 'nav.admin', helpId: 'admin', skin: 'bird' } },
   // Site design previews: the main administrator only. The front page is mounted here so it can be previewed signed in.
   { path: 'admin/design', loadComponent: () => import('./features/admin/design/design-preview.page'), canActivate: [ownerGuard], data: { titleKey: 'admin.designStudio', helpId: 'admin', skin: 'bird' } },
+  { path: 'admin/design/studio', loadComponent: () => import('./features/admin/design/design-studio.page'), canActivate: [ownerGuard], data: { titleKey: 'admin.designStudio', helpId: 'admin', skin: 'bird' } },
+  { path: 'admin/design/report', loadComponent: () => import('./features/admin/design/design-report.page'), canActivate: [ownerGuard], data: { titleKey: 'admin.designStudio', helpId: 'admin', skin: 'bird' } },
   { path: 'admin/design/landing', loadComponent: () => import('./features/landing/landing.page'), canActivate: [ownerGuard], data: { titleKey: 'landing.tabTitle', layout: 'auth', skin: 'bird' } },
   { path: '**', loadComponent: () => import('./features/not-found.page'), data: { titleKey: 'notFound.title', skin: 'bird' } },
 ];

@@ -49,6 +49,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
     public DbSet<GuidedProjectRepository> GuidedProjectRepositories => Set<GuidedProjectRepository>();
     public DbSet<Certificate> Certificates => Set<Certificate>();
     public DbSet<PageViewDaily> PageViews => Set<PageViewDaily>();
+    public DbSet<SiteDesign> SiteDesigns => Set<SiteDesign>();
     public DbSet<SourceVisitDaily> SourceVisits => Set<SourceVisitDaily>();
 
     // User data
@@ -497,6 +498,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
             e.Property(x => x.TitleAr).HasMaxLength(200);
             e.Property(x => x.CodeLanguage).HasMaxLength(20);
             e.HasOne(x => x.Project).WithMany(p => p.Steps).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<SiteDesign>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(80);
+            e.Property(x => x.ConfigJson).HasMaxLength(DesignConfigValidator.MaxJsonLength);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.CreatedById).HasMaxLength(450);
+            e.HasIndex(x => x.Status);
         });
 
         b.Entity<PageViewDaily>(e =>
