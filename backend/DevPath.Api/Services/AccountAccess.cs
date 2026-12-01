@@ -22,6 +22,8 @@ public static class Policies
     public const string SignedIn = "signed-in";
     /// <summary>An approved administrator (checked against the database on every request).</summary>
     public const string Admin = "admin";
+    /// <summary>The main administrator only (an approved admin with IsOwner): the site design studio.</summary>
+    public const string Owner = "owner";
 }
 
 /// <summary>The signed-in account's status and role, read from the database once per request (never from cookie claims, which go stale).</summary>
@@ -88,6 +90,9 @@ public class ApprovedAccountRequirement : IAuthorizationRequirement;
 /// <summary>Required by the admin policy: an approved account with the Admin role.</summary>
 public class AdminRequirement : IAuthorizationRequirement;
 
+/// <summary>Required by the owner policy: the main administrator (IsOwner), not any other administrator.</summary>
+public class OwnerRequirement : IAuthorizationRequirement;
+
 /// <summary>Carries the API error code to <see cref="ProblemAuthorizationResultHandler"/>.</summary>
 public class CodedFailure(IAuthorizationHandler handler, int status, string code, string title) : AuthorizationFailureReason(handler, title)
 {
@@ -99,7 +104,7 @@ public class AccountRequirementsHandler(AccountAccess access) : IAuthorizationHa
 {
     public async Task HandleAsync(AuthorizationHandlerContext context)
     {
-        var pending = context.PendingRequirements.Where(r => r is ActiveSessionRequirement or ApprovedAccountRequirement or AdminRequirement).ToList();
+        var pending = context.PendingRequirements.Where(r => r is ActiveSessionRequirement or ApprovedAccountRequirement or AdminRequirement or OwnerRequirement).ToList();
         if (pending.Count == 0 || context.User.Identity?.IsAuthenticated != true) return;
 
         var account = await access.GetAsync();
@@ -123,6 +128,11 @@ public class AccountRequirementsHandler(AccountAccess access) : IAuthorizationHa
             if (requirement is AdminRequirement && !account.IsAdmin)
             {
                 context.Fail(new CodedFailure(this, 403, "admin_required", "Only administrators can do that."));
+                return;
+            }
+            if (requirement is OwnerRequirement && !(account.IsAdmin && account.IsOwner))
+            {
+                context.Fail(new CodedFailure(this, 403, "owner_required", "Only the main administrator can do that."));
                 return;
             }
             context.Succeed(requirement);

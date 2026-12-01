@@ -1,3 +1,4 @@
+import type { DesignConfig, SiteDesignVersion } from './design/design.model';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, InjectionToken, inject, isDevMode } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
@@ -222,6 +223,14 @@ export class ApiService {
   issueCertificate(phaseId: number) { return this.post<M.Certificate>('/certificates', { phaseId }); }
   myCertificates() { return this.get<M.MyCertificate[]>('/certificates'); }
   certificate(code: string) { return this.get<M.PublicCertificate>(`/certificates/${encodeURIComponent(code)}`); }
+
+  // ----- site design (main administrator only) -----
+  designVersions() { return this.get<SiteDesignVersion[]>('/design/versions'); }
+  createDesign(body: { name: string; config: DesignConfig }) { return this.post<SiteDesignVersion>('/design/versions', body); }
+  updateDesign(id: number, body: { name: string; config: DesignConfig }) { return this.put<SiteDesignVersion>(`/design/versions/${id}`, body); }
+  publishDesign(id: number) { return this.post<SiteDesignVersion>(`/design/versions/${id}/publish`, {}); }
+  deleteDesign(id: number) { return this.delete(`/design/versions/${id}`); }
+  resetDesign() { return this.post<void>('/design/reset', {}); }
 
   // ----- plumbing -----
   /**

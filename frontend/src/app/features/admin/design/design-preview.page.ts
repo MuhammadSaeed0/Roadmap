@@ -5,6 +5,7 @@ import { ConceptId, CONCEPT_IDS } from '../../../core/design/design.model';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/pipes';
 import { IconComponent } from '../../../shared/icon.component';
+import { DesignTabsComponent } from './design-tabs.component';
 
 type PreviewPage = 'landing' | 'dashboard' | 'topic';
 type Device = 'phone' | 'tablet' | 'desktop';
@@ -24,9 +25,10 @@ const HEIGHTS: Record<Device, number> = { phone: 844, tablet: 1024, desktop: 900
 @Component({
   selector: 'app-design-preview-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, TranslatePipe],
+  imports: [IconComponent, TranslatePipe, DesignTabsComponent],
   styleUrl: './design-preview.page.css',
   template: `
+    <app-design-tabs />
     <header class="dp-head">
       <h1>{{ 'design.title' | t }}</h1>
       <p class="muted">{{ 'design.lead' | t }}</p>

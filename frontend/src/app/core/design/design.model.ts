@@ -115,3 +115,9 @@ export function designCss(c: DesignConfig): string {
   return `:root[data-design]{font-size:${c.scale}%;${shape}}` +
     `:root[data-design]:not([data-theme='dark']){${vars(c.light)}}:root[data-design][data-theme='dark']{${vars(c.dark)}}`;
 }
+
+/** A saved design version (GET /api/design/versions, main administrator only). */
+export interface SiteDesignVersion {
+  id: number; name: string; config: DesignConfig; status: 'Draft' | 'Published' | 'Archived';
+  createdAt: string; updatedAt: string; publishedAt: string | null;
+}

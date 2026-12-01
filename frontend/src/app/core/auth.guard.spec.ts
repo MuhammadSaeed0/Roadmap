@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
-import { accountStatusGuard, adminGuard, authGuard, guestGuard } from './auth.guard';
+import { accountStatusGuard, adminGuard, authGuard, guestGuard, ownerGuard } from './auth.guard';
 import { Account, AccountStatus, AuthService } from './auth.service';
 import { ar } from './i18n/ar';
 import { en } from './i18n/en';
@@ -13,7 +13,8 @@ function fakeAuth(account: Partial<Account> | null) {
     isAdmin: false, isOwner: false, statusReason: null, ...account,
   });
   const approved = computed(() => value()?.status === 'Approved');
-  return { account: value, approved, isAdmin: computed(() => approved() && !!value()?.isAdmin), restore: () => Promise.resolve() };
+  const isAdmin = computed(() => approved() && !!value()?.isAdmin);
+  return { account: value, approved, isAdmin, isOwner: computed(() => isAdmin() && !!value()?.isOwner), restore: () => Promise.resolve() };
 }
 
 async function run(guard: typeof authGuard, account: Partial<Account> | null, url = '/roadmap'): Promise<string | true> {
@@ -73,5 +74,15 @@ describe('translations', () => {
     }
     expect(keys(ar.auth.errors).sort()).toEqual(keys(en.auth.errors).sort());
     expect(keys(ar.errors.codes).sort()).toEqual(keys(en.errors.codes).sort());
+  });
+});
+
+describe('ownerGuard', () => {
+  it('lets only the main administrator open the site design pages', async () => {
+    expect(await run(ownerGuard, { isAdmin: true, isOwner: true }, '/admin/design')).toBe(true);
+    expect(await run(ownerGuard, { isAdmin: true }, '/admin/design')).toBe('/');
+    expect(await run(ownerGuard, {}, '/admin/design')).toBe('/');
+    expect(await run(ownerGuard, { isAdmin: true, isOwner: true, status: 'Suspended' }, '/admin/design')).toBe('/');
+    expect(await run(ownerGuard, null, '/admin/design')).toBe('/');
   });
 });

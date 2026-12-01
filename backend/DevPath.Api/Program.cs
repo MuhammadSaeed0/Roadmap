@@ -98,7 +98,8 @@ builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser()
         .AddRequirements(new ActiveSessionRequirement(), new ApprovedAccountRequirement()).Build())
     .AddPolicy(Policies.SignedIn, p => p.RequireAuthenticatedUser().AddRequirements(new ActiveSessionRequirement()))
-    .AddPolicy(Policies.Admin, p => p.RequireAuthenticatedUser().AddRequirements(new ActiveSessionRequirement(), new AdminRequirement()));
+    .AddPolicy(Policies.Admin, p => p.RequireAuthenticatedUser().AddRequirements(new ActiveSessionRequirement(), new AdminRequirement()))
+    .AddPolicy(Policies.Owner, p => p.RequireAuthenticatedUser().AddRequirements(new ActiveSessionRequirement(), new OwnerRequirement()));
 builder.Services.AddScoped<IAuthorizationHandler, AccountRequirementsHandler>();
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, ProblemAuthorizationResultHandler>();
 builder.Services.AddScoped<AccountAccess>();
@@ -106,6 +107,8 @@ builder.Services.AddScoped<AccountTokenService>();
 builder.Services.AddScoped<AccountEmails>();
 builder.Services.AddScoped<AccountWorkflow>();
 builder.Services.AddScoped<AdminService>();
+builder.Services.AddScoped<SiteDesignService>();
+builder.Services.AddSingleton<PublishedDesignCache>();
 
 // Keys that protect the auth cookie live in the database, so sign-ins survive app restarts and
 // redeploys on hosts where the app can't keep files between deployments.
@@ -283,7 +286,24 @@ if (hasFrontend)
 {
     // Unknown /api paths stay JSON 404s; every other path is an Angular route, so it gets index.html.
     app.MapFallback("api/{**rest}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.")).AllowAnonymous();
-    app.MapFallbackToFile("index.html", new StaticFileOptions { OnPrepareResponse = NoCacheForHtml }).AllowAnonymous();
+    // Every app route gets index.html, with the published site design written into it (Services/SiteDesignService.cs).
+    app.MapFallback(async (HttpContext http, PublishedDesignCache published, CancellationToken ct) =>
+    {
+        var files = app.Environment.WebRootFileProvider;
+        var index = files.GetFileInfo("index.html");
+        string html;
+        await using (var stream = index.CreateReadStream())
+        using (var reader = new StreamReader(stream)) html = await reader.ReadToEndAsync(ct);
+        var design = await published.GetAsync(ct);
+        if (design is not null)
+        {
+            // The concept stylesheet has no hash in its name; its date makes the address change when it does.
+            var css = files.GetFileInfo("design-concepts.css");
+            html = SiteIndexHtml.Render(html, design, $"design-concepts.css?v={css.LastModified.ToUnixTimeSeconds()}");
+        }
+        http.Response.Headers.CacheControl = "no-cache";
+        return Results.Content(html, "text/html; charset=utf-8");
+    }).AllowAnonymous();
 }
 
 if (!app.Configuration.GetValue("Database:SkipInitialization", false))
