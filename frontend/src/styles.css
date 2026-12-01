@@ -165,6 +165,7 @@ code, kbd, pre { font-family: var(--font-mono); }
   padding-inline: 28px; background: color-mix(in srgb, var(--bg) 96%, transparent);
   border-bottom: 1px solid var(--border);
 }
+.topbar-placeholder { height: var(--topbar-h); flex: none; }
 .topbar-search { flex: 1 1 auto; max-width: 520px; margin-inline: auto; }
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
 .menu-wrap { position: relative; }

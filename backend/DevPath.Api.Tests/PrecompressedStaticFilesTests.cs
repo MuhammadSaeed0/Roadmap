@@ -62,6 +62,30 @@ public sealed class PrecompressedStaticFilesTests : IDisposable
         Assert.Equal(40, changed.Body.Length);
     }
 
+    [Fact]
+    public async Task Hashed_bundles_keep_their_one_year_cache_when_sent_compressed()
+    {
+        // The Brotli path used to send max-age=3600 for main-XXXXXXXX.js, so browsers asked the slow host again every hour.
+        File.WriteAllBytes(Path.Combine(_root, "main-CHVXQ6UD.js"), new byte[100]);
+        File.WriteAllBytes(Path.Combine(_root, "main-CHVXQ6UD.js.br"), new byte[40]);
+        var response = (await Get(r => r.Path = "/main-CHVXQ6UD.js")).Response;
+        Assert.Equal("br", response.Headers.ContentEncoding);
+        Assert.Equal(StaticCaching.Immutable, response.Headers.CacheControl);
+        Assert.Equal("public, max-age=3600", (await Get()).Response.Headers.CacheControl.ToString());
+    }
+
+    [Theory]
+    [InlineData("/main-CHVXQ6UD.js", StaticCaching.Immutable)]
+    [InlineData("/styles-UZVQQLHO.css", StaticCaching.Immutable)]
+    [InlineData("/media/inter-latin-wght-normal-NRMW37G5.woff2", StaticCaching.Immutable)]
+    [InlineData("/monaco/vs/assets/ts.worker-g3pjEjl4.js", StaticCaching.Immutable)]
+    [InlineData("/runners/csharp/_framework/System.Runtime.dll", StaticCaching.Immutable)]
+    [InlineData("index.html", "no-cache")]
+    [InlineData("/boot.js", null)]
+    [InlineData("/og-image.jpg", null)]
+    [InlineData("/runners/sql/sql-wasm.wasm", null)]
+    public void Cache_rule_follows_the_file_name(string path, string? expected) => Assert.Equal(expected, StaticCaching.For(path));
+
     private sealed class Environment(string root) : IWebHostEnvironment
     {
         public string WebRootPath { get; set; } = root;
