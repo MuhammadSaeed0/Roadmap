@@ -75,7 +75,7 @@ describe('DashboardPage', () => {
     const due = await render('Mohamed', null, { ...dashboard, reviewsDue: 3 });
     const banner = due.querySelector('.due-banner')!;
     expect(banner.textContent).toContain('3 topics are due for review today');
-    expect(banner.querySelector('a')?.getAttribute('href')).toBe('/progress?tab=review');
+    expect(banner.querySelector('a')?.getAttribute('href')).toBe('/skills?tab=reviews&view=review');
     expect(due.querySelector('.dash-main')?.firstElementChild).toBe(banner);
     TestBed.resetTestingModule();
     const none = await render('Mohamed');

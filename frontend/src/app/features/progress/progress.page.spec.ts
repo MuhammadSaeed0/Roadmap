@@ -1,11 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, convertToParamMap, provideRouter, Router, UrlTree } from '@angular/router';
+import { Params, provideRouter, Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { StudySession } from '../../core/models';
 import { ConfirmService } from '../../core/ui-services';
 import ProgressPage from './progress.page';
-import { progressOverviewRedirect } from './progress-redirect';
+import { progressRedirect } from './progress-redirect';
 
 const never = () => new Promise<never>(() => undefined);
 const session = (id: number, topic: string | null): StudySession => ({
@@ -67,12 +67,14 @@ describe('ProgressPage', () => {
     expect(el.querySelectorAll('#panel-sessions .review-item').length).toBe(1);
   });
 
-  it('sends old overview links to the Progress tab of the Developer Level page', () => {
+  it('sends every old /progress link to the matching place on the Developer Level page', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const snapshot = (tab: string | null) => ({ queryParamMap: convertToParamMap(tab ? { tab } : {}) }) as ActivatedRouteSnapshot;
-    const run = (tab: string | null) => TestBed.runInInjectionContext(() => progressOverviewRedirect(snapshot(tab), {} as never));
-    expect(TestBed.inject(Router).serializeUrl(run('overview') as UrlTree)).toBe('/skills?tab=progress');
-    expect(run('review')).toBe(true);
-    expect(run(null)).toBe(true);
+    const run = (q: Params) => TestBed.inject(Router).serializeUrl(TestBed.runInInjectionContext(() => progressRedirect(q)));
+    expect(run({ tab: 'overview' })).toBe('/skills?tab=progress');
+    expect(run({})).toBe('/skills?tab=reviews');
+    expect(run({ tab: 'review' })).toBe('/skills?tab=reviews&view=review');
+    expect(run({ tab: 'review', mode: 'quick' })).toBe('/skills?tab=reviews&view=review&mode=quick');
+    expect(run({ tab: 'sessions' })).toBe('/skills?tab=reviews&view=sessions');
+    expect(run({ tab: 'nonsense' })).toBe('/skills?tab=reviews');
   });
 });

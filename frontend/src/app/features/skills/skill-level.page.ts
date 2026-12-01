@@ -10,6 +10,7 @@ import { EvidenceScore, ItemRef, SkillAction, SkillRequirement, XpTransaction } 
 import { ToastService } from '../../core/ui-services';
 import { CareerReadinessComponent } from '../career/career-readiness.component';
 import { ProgressOverviewComponent } from '../progress/progress-overview.component';
+import ProgressPage from '../progress/progress.page';
 import { MyCertificatesComponent } from './my-certificates.component';
 import { IconComponent } from '../../shared/icon.component';
 import { ErrorStateComponent, PageHeaderComponent, ProgressBarComponent, ProgressRingComponent, SkeletonComponent } from '../../shared/ui.components';
@@ -21,12 +22,12 @@ type Tone = 'danger' | 'warning' | 'accent' | 'success';
  * exactly what the next level needs, adaptive skill checks and the points history. All numbers come from
  * GET /api/skill-level; the page only presents them.
  */
-type SkillsTab = 'level' | 'progress' | 'career' | 'certificates';
+type SkillsTab = 'level' | 'progress' | 'reviews' | 'career' | 'certificates';
 
 @Component({
   selector: 'app-skill-level-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, IconComponent, CareerReadinessComponent, ProgressOverviewComponent, MyCertificatesComponent, TranslatePipe, LocalizePipe, FormatNumberPipe, FormatDatePipe, PageHeaderComponent,
+  imports: [RouterLink, IconComponent, CareerReadinessComponent, ProgressOverviewComponent, ProgressPage, MyCertificatesComponent, TranslatePipe, LocalizePipe, FormatNumberPipe, FormatDatePipe, PageHeaderComponent,
     ProgressBarComponent, ProgressRingComponent, SkeletonComponent, ErrorStateComponent],
   styles: `
     /* One even gap between every block of the page (the global .card + .card rule misses a card followed by a grid). */
@@ -88,6 +89,9 @@ type SkillsTab = 'level' | 'progress' | 'career' | 'certificates';
       <div role="tabpanel" id="skills-panel-career" aria-labelledby="skills-tab-career"><app-career-readiness /></div>
     } @else if (tab() === 'certificates') {
       <div role="tabpanel" id="skills-panel-certificates" aria-labelledby="skills-tab-certificates"><app-my-certificates /></div>
+    } @else if (tab() === 'reviews') {
+      <!-- Reviews and study sessions (the former /progress page, which redirects here). -->
+      <div role="tabpanel" id="skills-panel-reviews" aria-labelledby="skills-tab-reviews"><app-progress-page [embedded]="true" /></div>
     } @else if (tab() === 'progress') {
       <div role="tabpanel" id="skills-panel-progress" aria-labelledby="skills-tab-progress" data-tour="skills-progress"><app-progress-overview /></div>
     } @else {
@@ -329,7 +333,7 @@ type SkillsTab = 'level' | 'progress' | 'career' | 'certificates';
 export default class SkillLevelPage {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
-  protected readonly tabs = ['level', 'progress', 'career', 'certificates'] as const;
+  protected readonly tabs = ['level', 'progress', 'reviews', 'career', 'certificates'] as const;
   protected readonly tab = signal<SkillsTab>('level');
 
   constructor() {

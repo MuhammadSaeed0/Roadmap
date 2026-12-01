@@ -224,7 +224,6 @@ export class ShellComponent {
   private readonly baseGroups: { key: string; items: NavItem[] }[] = [
     { key: 'nav.track', items: [
       { path: '/', key: 'nav.dashboard', icon: 'dashboard' },
-      { path: '/progress', key: 'nav.progress', icon: 'chart' },
       { path: '/skills', key: 'nav.skills', icon: 'award' },
       { path: '/cv', key: 'nav.cv', icon: 'file' },
     ] },

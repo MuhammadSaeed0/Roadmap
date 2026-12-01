@@ -252,7 +252,7 @@
           </span>
           @if (t.review; as r) {
             <span class="side-actions">
-              @if (r.isDue) { <a routerLink="/progress" [queryParams]="{ tab: 'review' }" class="btn btn-secondary btn-xs">{{ 'review.reviewNow' | t }}</a> }
+              @if (r.isDue) { <a routerLink="/skills" [queryParams]="{ tab: 'reviews', view: 'review' }" class="btn btn-secondary btn-xs">{{ 'review.reviewNow' | t }}</a> }
               <button type="button" class="btn btn-ghost btn-xs" (click)="toggleReview(t)">{{ 'topic.removeFromReview' | t }}</button>
             </span>
           } @else {

@@ -1,4 +1,4 @@
-<app-page-header [title]="'progress.title' | t" />
+@if (!embedded()) { <app-page-header [title]="'progress.title' | t" /> }
 
 <div class="tabs" data-tour="progress-tabs" role="tablist" [attr.aria-label]="'progress.title' | t">
   @for (t of tabs; track t) {
