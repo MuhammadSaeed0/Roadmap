@@ -1,0 +1,255 @@
+/* =====================================================================
+   Site designs (core/design). Loaded only when the site's design differs from
+   the default, or when the owner previews a concept, so the default site never
+   downloads this file. Every rule keys off attributes the DesignService puts on
+   <html>: data-design, data-concept, data-nav, data-dash, data-topic-layout,
+   data-density, data-shadow, data-motion, data-font. Colour tokens come from the
+   inline <style id="site-design"> written from the design's values.
+   ===================================================================== */
+
+/* ---------- Dials every design can use ---------- */
+html[data-shadow='none'] { --shadow-sm: none; --shadow: none; }
+html[data-shadow='raised'] { --shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 12px 32px -12px rgb(15 23 42 / 0.22); }
+html[data-shadow='none'] .card, html[data-shadow='none'] .ld-fact, html[data-shadow='none'] .ld-steps li { box-shadow: none; }
+
+html[data-density='compact'] .content { padding: 20px 24px; }
+html[data-density='compact'] .card { padding: 16px; }
+html[data-density='compact'] .card + .card { margin-top: 12px; }
+html[data-density='airy'] .content { padding: 40px 40px 56px; }
+html[data-density='airy'] .card { padding: 28px; }
+html[data-density='airy'] .card + .card { margin-top: 24px; }
+
+html[data-motion='off'] *, html[data-motion='off'] *::before, html[data-motion='off'] *::after {
+  transition: none !important; animation: none !important; scroll-behavior: auto !important;
+}
+
+html[data-font='serif-headings'] { --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif; }
+html[data-font='serif-headings'][lang='en'] :is(h1, h2, h3, .card-title, .section-title, .brand-name) {
+  font-family: var(--font-display); font-weight: 600; letter-spacing: -0.005em;
+}
+html[data-font='mono-figures'] :is(.stat-value, .ld-fact dd, .proj-pct, .plan-time, .nav-count, .chip, kbd, .lv-stop-num) {
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0;
+}
+
+/* Hero actions: one primary action, the others quieter (all designs other than the default). */
+html[data-design] .ld-actions .ld-cta:not(:first-child) {
+  background: transparent; color: var(--text); border: 1px solid var(--border-strong); box-shadow: none;
+}
+html[data-design] .ld-actions .ld-cta:not(:first-child):hover { background: var(--surface-2); }
+
+/* ---------- Menu beside the page: sidebar (names) or rail (icons) ---------- */
+@media (min-width: 961px) {
+  html[data-nav='sidebar'] .shell:has(> .side-nav), html[data-nav='rail'] .shell:has(> .side-nav) {
+    display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); align-items: start;
+  }
+  html[data-nav='sidebar'] { --side-w: 236px; }
+  html[data-nav='rail'] { --side-w: 64px; }
+  html[data-nav]:not([data-nav='topbar']) .shell:has(> .side-nav) :is(.topnav, .menu-btn) { display: none; }
+}
+@media (max-width: 960px) { .side-nav { display: none; } }
+
+.side-nav {
+  position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
+  border-inline-end: 1px solid var(--border); background: var(--surface); padding: calc(var(--topbar-h) + 8px) 12px 24px;
+}
+.side-nav[data-mode='rail'] { padding-inline: 8px; }
+.sn { display: flex; flex-direction: column; gap: 20px; }
+.sn ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.sn-label { margin: 0 0 6px; padding-inline: 10px; font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+.sn-link {
+  display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 6px 10px; border-radius: var(--radius-xs);
+  color: var(--text-2); font-size: 0.92rem; text-decoration: none;
+}
+.sn-link .icon { flex: none; color: var(--muted); }
+.sn-link:hover { background: var(--surface-2); color: var(--text); }
+.sn-link.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 500; }
+.sn-link.active .icon { color: var(--accent-text); }
+.side-nav[data-mode='rail'] .sn { gap: 12px; }
+.side-nav[data-mode='rail'] .sn-link { justify-content: center; padding: 0; width: 44px; height: 40px; margin-inline: auto; }
+
+/* ---------- Dashboard layouts ---------- */
+/* focus: one reading column, the side cards follow the main ones. */
+html[data-dash='focus'] .dash { grid-template-columns: minmax(0, 760px); justify-content: center; }
+html[data-dash='focus'] .dash-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+
+/* grid: dense, two columns of cards beside a narrow side column. */
+@media (min-width: 1100px) {
+  html[data-dash='grid'] .dash { grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; }
+  html[data-dash='grid'] .dash-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  html[data-dash='grid'] .dash-main > :is(.hero, .accent-card, :not(.card)) { grid-column: 1 / -1; }
+  html[data-dash='grid'] .dash-side { gap: 12px; }
+}
+
+/* timeline: the day's cards as stops along one route line. */
+html[data-dash='timeline'] .dash { grid-template-columns: minmax(0, 820px); justify-content: center; }
+html[data-dash='timeline'] .dash-main { position: relative; padding-inline-start: 32px; }
+html[data-dash='timeline'] .dash-main::before {
+  content: ''; position: absolute; inset-block: 12px; inset-inline-start: 11px; width: 2px; border-radius: 2px;
+  background: linear-gradient(var(--accent) 0 30%, var(--border-strong) 30%);
+}
+html[data-dash='timeline'] .dash-main > .card { position: relative; }
+html[data-dash='timeline'] .dash-main > .card::before {
+  content: ''; position: absolute; inset-block-start: 24px; inset-inline-start: -27px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--border-strong);
+}
+html[data-dash='timeline'] .dash-main > .card:is(.hero, .accent-card)::before { background: var(--accent); border-color: var(--accent); }
+html[data-dash='timeline'] .dash-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; padding-inline-start: 32px; }
+
+/* ---------- Topic page layouts (repeated class: beats the page's own :host-context direction rules) ---------- */
+/* reading: one column at a comfortable measure; the side panels follow the lesson. */
+html[data-topic-layout='reading'] body .topic-page.topic-page.topic-page.topic-page {
+  grid-template-columns: minmax(0, 760px); grid-template-areas: 'top' 'main' 'side'; grid-template-rows: auto; justify-content: center;
+}
+html[data-topic-layout='reading'] body .topic-side.topic-side.topic-side.topic-side {
+  position: static; max-height: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start;
+}
+html[data-topic-layout='reading'] .topic-main :is(p, li) { font-size: 1.04rem; line-height: 1.9; }
+
+/* split: the lesson beside a wide working column that stays in view. */
+@media (min-width: 1100px) {
+  html[data-topic-layout='split'] body .topic-page.topic-page.topic-page.topic-page {
+    grid-template-columns: minmax(0, 1fr) 400px; grid-template-areas: 'top side' 'main side';
+  }
+  html[data-topic-layout='split'] body .topic-side.topic-side.topic-side.topic-side { max-height: calc(100vh - var(--topbar-h) - 24px); overflow-y: auto; }
+}
+
+/* ---------- Landing hero visuals (features/landing/landing-visual.component.ts) ---------- */
+html[data-design] .ld-hero:not([data-hero='art']) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+html[data-design] .ld-hero[data-hero='map'] { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+html[data-design] .ld-hero[data-hero='map'] .ld-hero-text { max-width: 720px; }
+.ld-visual { display: block; min-width: 0; }
+.ld-visual-wait { min-height: 320px; }
+@container (max-width: 900px) {
+  html[data-design] .ld-hero:not([data-hero='art']) { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
+
+.lv-code { margin: 0; padding: 14px 16px; overflow-x: auto; font: 0.86rem/1.65 var(--font-mono); text-align: left; }
+
+/* Editorial: a printed lesson page. */
+.lv-page {
+  margin: 0; padding: 32px 32px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  box-shadow: 0 1px 0 var(--border), 0 24px 48px -32px rgb(30 25 15 / 0.35);
+}
+.lv-page-kicker { margin: 0 0 10px; color: var(--muted); font-size: 0.82rem; }
+.lv-page-title { margin: 0 0 12px; font-size: 1.5rem; line-height: 1.3; }
+.lv-page-title::after { content: ''; display: block; width: 40px; height: 2px; margin-top: 10px; background: var(--accent); }
+.lv-page-body { margin: 0 0 18px; color: var(--text-2); line-height: 1.9; }
+.lv-page .lv-code { background: var(--surface-2); color: var(--text); border-radius: var(--radius-xs); border-inline-start: 3px solid var(--accent); }
+.lv-out { margin-top: 10px; font: 0.84rem var(--font-mono); color: var(--muted); }
+.lv-out span { margin-inline-end: 8px; color: var(--text-2); }
+
+/* Instrument: the code editor and test runner. */
+.lv-ide { margin: 0; border-radius: var(--radius-sm); overflow: hidden; background: var(--code-bg); color: var(--code-text); border: 1px solid #252a30; }
+.lv-ide-bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; background: var(--code-head); font: 0.8rem var(--font-mono); color: #9aa3ad; }
+.lv-dot { width: 9px; height: 9px; border-radius: 50%; background: #3a4048; }
+.lv-file { margin-inline: 8px auto; color: #d7dce2; }
+.lv-key { padding: 1px 6px; border: 1px solid #3a4048; border-bottom-width: 2px; border-radius: 5px; font: 0.72rem var(--font-mono); color: #c8ced6; background: #1a1e22; }
+.lv-ide-code { color: #dde3ea; background: none; }
+.lv-tests { list-style: none; margin: 0; padding: 10px 16px; border-top: 1px solid #252a30; display: grid; gap: 4px; font: 0.82rem var(--font-mono); color: #b9c1ca; }
+.lv-tests .icon { color: #3ddc97; vertical-align: -2px; }
+.lv-ide-status { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #0f2a20; color: #6be5b0; font: 0.8rem var(--font-mono); }
+.lv-pass { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 0 3px rgb(61 220 151 / 0.18); }
+
+/* Journey: the published phases as stops on one line. */
+.lv-map { margin: 0; padding: 8px 0; }
+.lv-stops { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); row-gap: 28px; }
+.lv-stop { position: relative; display: grid; gap: 10px; padding-inline-end: 12px; min-width: 0; }
+.lv-stop::before { content: ''; position: absolute; inset-block-start: 13px; inset-inline: 0; height: 3px; background: var(--border-strong); }
+.lv-stop-done::before { background: var(--accent); }
+.lv-stop-num {
+  position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--surface); border: 3px solid var(--border-strong); font-size: 0.75rem; font-weight: 600; color: var(--text-2);
+}
+.lv-stop-done .lv-stop-num { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.lv-stop-goal::before { inset-inline-end: 50%; }
+.lv-stop-goal .lv-stop-num { border-color: var(--accent); color: var(--accent); }
+.lv-stop-name { font-size: 0.88rem; line-height: 1.5; color: var(--text); }
+.lv-stop-wait .lv-stop-name { height: 14px; width: 70%; border-radius: 4px; background: var(--surface-2); }
+
+/* =====================================================================
+   A. Editorial study notebook: paper, ink, a reading column, quiet chrome.
+   ===================================================================== */
+html[data-concept='editorial'] body { background: var(--bg); }
+html[data-concept='editorial'] .topbar { background: var(--bg); border-bottom: 1px solid var(--border); backdrop-filter: none; }
+html[data-concept='editorial'] .card { border-color: var(--border); }
+html[data-concept='editorial'] .btn-primary { border-radius: var(--radius-xs); }
+html[data-concept='editorial'] :is(.card-title, .section-title) { font-size: 1.08rem; }
+/* Signature: a short ink rule under section titles. */
+html[data-concept='editorial'] :is(.card-title, .section-title) { flex-wrap: wrap; }
+html[data-concept='editorial'] :is(.card-title, .section-title, .ld-section > h2)::after {
+  content: ''; display: block; flex: 0 0 100%; height: 2px; margin-top: 8px;
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat left / 28px 2px;
+}
+html[data-concept='editorial'][dir='rtl'] :is(.card-title, .section-title, .ld-section > h2)::after { background-position: right; }
+html[data-concept='editorial'] .ld-kicker { background: none; padding: 0; color: var(--muted); font-weight: 500; }
+html[data-concept='editorial'] .ld-hero h1 { font-weight: 600; }
+html[data-concept='editorial'] .ld-facts dl { gap: 0; border-block: 1px solid var(--border); }
+html[data-concept='editorial'] .ld-fact { background: none; border: 0; border-radius: 0; padding: 20px 8px; }
+html[data-concept='editorial'] .ld-fact + .ld-fact { border-inline-start: 1px solid var(--border); }
+html[data-concept='editorial'] .ld-fact .icon { display: none; }
+html[data-concept='editorial'] .ld-fact dd { font-weight: 600; font-size: 1.7rem; }
+html[data-concept='editorial'] .ld-steps li, html[data-concept='editorial'] .ld-features li { background: none; border: 0; border-top: 1px solid var(--border-strong); border-radius: 0; padding: 18px 0 0; }
+html[data-concept='editorial'] .ld-features li:hover { transform: none; }
+html[data-concept='editorial'] .ld-feature-icon { width: auto; height: auto; background: none; justify-content: start; }
+html[data-concept='editorial'] .ld-step-num { position: static; display: block; margin-bottom: 6px; color: var(--accent); font-size: 0.9rem; font-weight: 600; }
+html[data-concept='editorial'] .ld-step-icon { display: none; }
+html[data-concept='editorial'] .ld-audience li { background: none; border-inline-start: 2px solid var(--accent); border-radius: 0; padding-block: 4px; }
+html[data-concept='editorial'] .ld-final { background: var(--surface); border-radius: var(--radius-sm); }
+html[data-concept='editorial'] .topic-main .card { box-shadow: none; }
+
+/* =====================================================================
+   B. Developer instrument: graphite, one signal green, mono figures, a rail.
+   ===================================================================== */
+html[data-concept='instrument'] { --topbar-h: 56px; }
+html[data-concept='instrument'] .topbar { background: var(--surface); border-bottom: 1px solid var(--border); backdrop-filter: none; }
+html[data-concept='instrument'] .card { border-color: var(--border); }
+html[data-concept='instrument'] :is(.card-title, .section-title) { font-size: 0.98rem; font-weight: 600; }
+html[data-concept='instrument'] .card-title .icon, html[data-concept='instrument'] .section-title .icon { color: var(--muted); }
+html[data-concept='instrument'] .btn { border-radius: var(--radius-xs); }
+html[data-concept='instrument'] .chip { border-radius: 4px; }
+/* Signature: keycaps. */
+html[data-concept='instrument'] kbd {
+  padding: 1px 6px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px;
+  background: var(--surface-2); color: var(--text-2); font-size: 0.75rem;
+}
+html[data-concept='instrument'], html[data-concept='instrument'][data-theme='dark'] { --code-bg: #111417; --code-head: #181c20; }
+html[data-concept='instrument'] .ld-kicker { border-radius: 4px; font-size: 0.85rem; font-weight: 500; }
+html[data-concept='instrument'][lang='en'] .ld-kicker { font-family: var(--font-mono); font-size: 0.8rem; }
+html[data-concept='instrument'] .ld-hero h1 { letter-spacing: -0.02em; }
+html[data-concept='instrument'] .ld-fact { align-items: start; justify-items: start; text-align: start; padding: 14px 16px; }
+html[data-concept='instrument'] .ld-fact .icon { display: none; }
+html[data-concept='instrument'] .ld-fact dd { font-size: 1.6rem; font-weight: 500; }
+html[data-concept='instrument'] .ld-steps li, html[data-concept='instrument'] .ld-features li { padding: 16px; }
+html[data-concept='instrument'] .ld-step-num { font-family: var(--font-mono); font-weight: 500; font-size: 0.85rem; color: var(--muted); }
+html[data-concept='instrument'] .ld-feature-icon { border-radius: 6px; background: var(--surface-2); color: var(--text-2); }
+html[data-concept='instrument'] .ld-features li:hover { transform: none; border-color: var(--border-strong); }
+html[data-concept='instrument'] .ld-final { background: var(--surface); border-radius: var(--radius-sm); text-align: start; }
+html[data-concept='instrument'] .ld-final-lead { margin-inline: 0; }
+
+/* =====================================================================
+   C. The journey: a route line through the pages, stops for phases.
+   ===================================================================== */
+html[data-concept='journey'] .topbar { background: var(--surface); border-bottom: 1px solid var(--border); backdrop-filter: none; }
+html[data-concept='journey'] .ld-kicker { color: var(--accent-text); background: var(--accent-soft); }
+html[data-concept='journey'] .ld-hero h1 { font-size: clamp(2rem, 5cqi, 3.2rem); }
+html[data-concept='journey'] .ld-fact { background: var(--surface); }
+html[data-concept='journey'] .ld-fact .icon { color: var(--accent); }
+/* Signature: the steps are stops on a line. */
+html[data-concept='journey'] .ld-steps { gap: 0; }
+html[data-concept='journey'] .ld-steps li { background: none; border: 0; border-radius: 0; padding: 44px 16px 0 0; }
+html[data-concept='journey'] .ld-steps li::before {
+  content: ''; position: absolute; inset-block-start: 14px; inset-inline: 0; height: 3px; background: var(--border-strong);
+}
+html[data-concept='journey'] .ld-steps li:first-child::before { background: var(--accent); }
+html[data-concept='journey'] .ld-step-num {
+  inset-block-start: 0; inset-inline-start: 0; inset-inline-end: auto; display: grid; place-items: center; width: 30px; height: 30px;
+  border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); color: var(--accent-text); font-size: 0.85rem; font-weight: 700;
+}
+html[data-concept='journey'] .ld-step-icon { display: none; }
+html[data-concept='journey'] .ld-final { background: var(--surface); border-top: 3px solid var(--accent); }
+html[data-concept='journey'] .toc-list { position: relative; }
+html[data-concept='journey'] .toc-list a.active { box-shadow: inset 3px 0 0 var(--accent); }
+html[data-concept='journey'][dir='rtl'] .toc-list a.active { box-shadow: inset -3px 0 0 var(--accent); }
+@container (max-width: 900px) {
+  html[data-concept='journey'] .ld-steps li { padding: 40px 0 0 0; }
+}

@@ -1,4 +1,4 @@
-<section class="ld-hero" aria-labelledby="ld-title">
+<section class="ld-hero" [attr.data-hero]="design.hero()" aria-labelledby="ld-title">
   <div class="ld-hero-text">
     <p class="ld-kicker">{{ 'landing.kicker' | t }}</p>
     <h1 id="ld-title" tabindex="-1">{{ 'landing.headline' | t }}</h1>
@@ -13,92 +13,109 @@
     <p class="ld-pre muted small">{{ 'landing.newToCoding' | t }} {{ 'landing.preRoadmapHint' | t }}</p>
   </div>
 
-  <!-- An original drawing of the roadmap: phases along a path that ends at a first job. -->
-  <svg class="ld-art" viewBox="0 0 420 380" role="img" [attr.aria-label]="'landing.artLabel' | t">
-    <defs>
-      <linearGradient id="ld-glow" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="var(--accent)" stop-opacity=".18" />
-        <stop offset="1" stop-color="var(--accent-2, var(--accent))" stop-opacity=".06" />
-      </linearGradient>
-    </defs>
-    <rect x="8" y="8" width="404" height="364" rx="28" fill="url(#ld-glow)" />
-    <path class="ld-art-road" d="M60 330 C 60 260, 180 280, 190 220 S 90 150, 150 100 S 300 120, 330 70" />
-    <path class="ld-art-road-done" d="M60 330 C 60 260, 180 280, 190 220" />
-    @for (m of milestones; track m.label) {
-      <g class="ld-art-stop" [class.done]="m.done" [attr.transform]="'translate(' + m.x + ' ' + m.y + ')'">
-        <circle r="17" />
-        @if (m.done) { <path class="ld-art-check" d="M-6 0 l4 4 l8 -9" /> }
-        @if (m.translated) {
-          <text [attr.x]="m.dx" [attr.y]="m.dy" [attr.text-anchor]="m.anchor">{{ m.label | t }}</text>
-        } @else {
-          <text [attr.x]="m.dx" [attr.y]="m.dy" [attr.text-anchor]="m.anchor" direction="ltr" unicode-bidi="embed">{{ m.label }}</text>
-        }
+  @if (design.hero() === 'art') {
+    <!-- An original drawing of the roadmap: phases along a path that ends at a first job. -->
+    <svg class="ld-art" viewBox="0 0 420 380" role="img" [attr.aria-label]="'landing.artLabel' | t">
+      <defs>
+        <linearGradient id="ld-glow" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="var(--accent)" stop-opacity=".18" />
+          <stop offset="1" stop-color="var(--accent-2, var(--accent))" stop-opacity=".06" />
+        </linearGradient>
+      </defs>
+      <rect x="8" y="8" width="404" height="364" rx="28" fill="url(#ld-glow)" />
+      <path class="ld-art-road" d="M60 330 C 60 260, 180 280, 190 220 S 90 150, 150 100 S 300 120, 330 70" />
+      <path class="ld-art-road-done" d="M60 330 C 60 260, 180 280, 190 220" />
+      @for (m of milestones; track m.label) {
+        <g class="ld-art-stop" [class.done]="m.done" [attr.transform]="'translate(' + m.x + ' ' + m.y + ')'">
+          <circle r="17" />
+          @if (m.done) { <path class="ld-art-check" d="M-6 0 l4 4 l8 -9" /> }
+          @if (m.translated) {
+            <text [attr.x]="m.dx" [attr.y]="m.dy" [attr.text-anchor]="m.anchor">{{ m.label | t }}</text>
+          } @else {
+            <text [attr.x]="m.dx" [attr.y]="m.dy" [attr.text-anchor]="m.anchor" direction="ltr" unicode-bidi="embed">{{ m.label }}</text>
+          }
+        </g>
+      }
+      <g class="ld-art-goal" transform="translate(330 70)">
+        <circle r="24" />
+        <path d="M-7 10 V-12 l14 6 l-14 6" />
       </g>
+      <text class="ld-art-goal-label" x="330" y="122" text-anchor="middle">{{ 'landing.artGoal' | t }}</text>
+    </svg>
+  } @else {
+    <!-- Redesign concepts: loaded only when a design asks for them. -->
+    @defer { <app-landing-visual class="ld-visual" [kind]="design.hero()" /> } @placeholder { <div class="ld-visual ld-visual-wait"></div> }
+  }
+</section>
+
+<!-- The sections below the hero, in the order and with the visibility the site design sets (core/design). -->
+@for (id of design.sections(); track id) {
+  @switch (id) {
+    @case ('facts') {
+      <section class="ld-facts" [attr.aria-label]="'landing.factsLabel' | t">
+        <dl>
+          @for (f of facts; track f.key) {
+            <div class="ld-fact">
+              <app-icon [name]="f.icon" [size]="18" />
+              <dt>{{ f.key | t }}</dt>
+              <dd><bdi dir="ltr">{{ f.n }}</bdi></dd>
+            </div>
+          }
+        </dl>
+      </section>
     }
-    <g class="ld-art-goal" transform="translate(330 70)">
-      <circle r="24" />
-      <path d="M-7 10 V-12 l14 6 l-14 6" />
-    </g>
-    <text class="ld-art-goal-label" x="330" y="122" text-anchor="middle">{{ 'landing.artGoal' | t }}</text>
-  </svg>
-</section>
-
-<section class="ld-facts" [attr.aria-label]="'landing.factsLabel' | t">
-  <dl>
-    @for (f of facts; track f.key) {
-      <div class="ld-fact">
-        <app-icon [name]="f.icon" [size]="18" />
-        <dt>{{ f.key | t }}</dt>
-        <dd><bdi dir="ltr">{{ f.n }}</bdi></dd>
-      </div>
+    @case ('steps') {
+      <section class="ld-section" aria-labelledby="ld-steps-h">
+        <h2 id="ld-steps-h">{{ 'landing.stepsTitle' | t }}</h2>
+        <ol class="ld-steps" role="list">
+          @for (s of steps; track s.key; let i = $index) {
+            <li>
+              <span class="ld-step-num" aria-hidden="true">{{ i + 1 }}</span>
+              <app-icon [name]="s.icon" [size]="22" class="ld-step-icon" />
+              <h3>{{ 'landing.steps.' + s.key + '.title' | t }}</h3>
+              <p>{{ 'landing.steps.' + s.key + '.body' | t }}</p>
+            </li>
+          }
+        </ol>
+      </section>
     }
-  </dl>
-</section>
-
-<section class="ld-section" aria-labelledby="ld-steps-h">
-  <h2 id="ld-steps-h">{{ 'landing.stepsTitle' | t }}</h2>
-  <ol class="ld-steps" role="list">
-    @for (s of steps; track s.key; let i = $index) {
-      <li>
-        <span class="ld-step-num" aria-hidden="true">{{ i + 1 }}</span>
-        <app-icon [name]="s.icon" [size]="22" class="ld-step-icon" />
-        <h3>{{ 'landing.steps.' + s.key + '.title' | t }}</h3>
-        <p>{{ 'landing.steps.' + s.key + '.body' | t }}</p>
-      </li>
+    @case ('features') {
+      <section class="ld-section" aria-labelledby="ld-feat-h">
+        <h2 id="ld-feat-h">{{ 'landing.featuresTitle' | t }}</h2>
+        <ul class="ld-features" role="list">
+          @for (f of features; track f.key) {
+            <li>
+              <span class="ld-feature-icon" aria-hidden="true"><app-icon [name]="f.icon" [size]="20" /></span>
+              <div>
+                <h3>{{ 'landing.features.' + f.key + '.title' | t }}</h3>
+                <p>{{ 'landing.features.' + f.key + '.body' | t }}</p>
+                @if (f.key === 'preRoadmap') { <a class="ld-feature-link small" routerLink="/pre-roadmap" (pointerenter)="warmPreRoadmap()" (focus)="warmPreRoadmap()">{{ 'landing.readFree' | t }}</a> }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
     }
-  </ol>
-</section>
-
-<section class="ld-section" aria-labelledby="ld-feat-h">
-  <h2 id="ld-feat-h">{{ 'landing.featuresTitle' | t }}</h2>
-  <ul class="ld-features" role="list">
-    @for (f of features; track f.key) {
-      <li>
-        <span class="ld-feature-icon" aria-hidden="true"><app-icon [name]="f.icon" [size]="20" /></span>
-        <div>
-          <h3>{{ 'landing.features.' + f.key + '.title' | t }}</h3>
-          <p>{{ 'landing.features.' + f.key + '.body' | t }}</p>
-          @if (f.key === 'preRoadmap') { <a class="ld-feature-link small" routerLink="/pre-roadmap" (pointerenter)="warmPreRoadmap()" (focus)="warmPreRoadmap()">{{ 'landing.readFree' | t }}</a> }
-        </div>
-      </li>
+    @case ('tracks') {
+      <app-track-recommender class="ld-section" />
     }
-  </ul>
-</section>
-
-<app-track-recommender class="ld-section" />
-
-<section class="ld-section ld-audience" aria-labelledby="ld-who-h">
-  <h2 id="ld-who-h">{{ 'landing.whoTitle' | t }}</h2>
-  <ul role="list">
-    @for (a of audience; track a.key) {
-      <li><app-icon [name]="a.icon" [size]="20" /> <span>{{ 'landing.who.' + a.key | t }}</span></li>
+    @case ('audience') {
+      <section class="ld-section ld-audience" aria-labelledby="ld-who-h">
+        <h2 id="ld-who-h">{{ 'landing.whoTitle' | t }}</h2>
+        <ul role="list">
+          @for (a of audience; track a.key) {
+            <li><app-icon [name]="a.icon" [size]="20" /> <span>{{ 'landing.who.' + a.key | t }}</span></li>
+          }
+        </ul>
+      </section>
     }
-  </ul>
-</section>
-
-<section class="ld-final">
-  <h2>{{ 'landing.finalTitle' | t }}</h2>
-  <p class="ld-final-lead">{{ 'landing.finalLead' | t }}</p>
-  <a class="btn btn-primary ld-cta" routerLink="/sign-up">{{ 'landing.cta' | t }}</a>
-  <p class="muted small">{{ 'landing.haveAccount' | t }} <a routerLink="/sign-in">{{ 'landing.signIn' | t }}</a></p>
-</section>
+    @case ('final') {
+      <section class="ld-final">
+        <h2>{{ 'landing.finalTitle' | t }}</h2>
+        <p class="ld-final-lead">{{ 'landing.finalLead' | t }}</p>
+        <a class="btn btn-primary ld-cta" routerLink="/sign-up">{{ 'landing.cta' | t }}</a>
+        <p class="muted small">{{ 'landing.haveAccount' | t }} <a routerLink="/sign-in">{{ 'landing.signIn' | t }}</a></p>
+      </section>
+    }
+  }
+}

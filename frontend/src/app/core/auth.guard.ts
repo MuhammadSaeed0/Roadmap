@@ -34,6 +34,14 @@ export const adminGuard: CanActivateFn = async () => {
   return auth.isAdmin() ? true : router.createUrlTree(['/']);
 };
 
+/** The design studio and its previews: the main administrator only. */
+export const ownerGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.restore();
+  return auth.isOwner() ? true : router.createUrlTree(['/']);
+};
+
 /** Sign-in, sign-up and password recovery: a signed-in user goes straight to the app. */
 export const guestGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);

@@ -151,7 +151,7 @@ export const ar: Translations = {
     allStatuses: 'كل الحالات', noUsers: 'لا توجد حسابات', noUsersHint: 'جرّب بحثًا أو تصفية مختلفة.',
     usersCaption: 'الحسابات', pageInfo: '{from}–{to} من {total}', details: 'تفاصيل {name}',
     col: { user: 'الحساب', status: 'الحالة', registered: 'تاريخ التسجيل', actions: 'الإجراءات' },
-    owner: 'المسؤول الرئيسي', admin: 'مسؤول', system: 'النظام',
+    designStudio: 'تصميم الموقع', owner: 'المسؤول الرئيسي', admin: 'مسؤول', system: 'النظام',
     actions: { approve: 'موافقة', reject: 'رفض', suspend: 'إيقاف', reactivate: 'إعادة تفعيل', 'resend-verification': 'إعادة إرسال التأكيد' },
     detail: {
       emailVerified: 'تأكيد البريد', confirmedBefore: 'قبل تفعيل خاصية التأكيد', approved: 'الموافقة',

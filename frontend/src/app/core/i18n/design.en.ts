@@ -1,0 +1,35 @@
+// English strings of the site design page and the redesign concepts. They load with those pages (not with the
+// app's first download) through registerTranslations(); design.ar.ts must match these keys.
+export const designEn = {
+  design: {
+    title: 'Site design', lead: 'Redesign concepts drawn with the real pages and content. Only you can see this page and these previews; visitors keep the current design until you publish one.',
+    concept: 'Concept', page: 'Page', device: 'Screen', compare: 'Compare with the current design', openTab: 'Open in a new tab',
+    current: 'Current design', previewOf: 'Preview of {name} on {page}',
+    pages: { landing: 'Front page', dashboard: 'Dashboard', topic: 'Lesson page' },
+    devices: { phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop' },
+    notes: { philosophy: 'Idea', structure: 'What changes in the layout', better: 'What it improves', drawbacks: 'Drawbacks' },
+    concepts: {
+      current: { name: 'Current', tagline: 'The site as visitors see it today',
+        philosophy: 'Each group of pages borrows the colours of a familiar app, so the top bar changes colour as you move around.',
+        structure: 'Top bar with grouped menus, two-column dashboard, lesson with a side column.',
+        better: 'Nothing to change: it is the reference for the comparison.',
+        drawbacks: 'Six bar colours make the site feel like several products; three equal buttons in the front page hero compete for attention.' },
+      editorial: { name: 'A · Study notebook', tagline: 'Calm, exact, warm',
+        philosophy: 'A study desk: paper, ink and a reading column. The content carries the page and the chrome stays quiet.',
+        structure: 'Front page: the headline beside a real lesson page. Dashboard: one column for today. Lesson: one reading column, side panels after the lesson. One look on every page.',
+        better: 'Long lessons are easier to read, the front page shows what a lesson really looks like, and one primary action leads to sign-up.',
+        drawbacks: 'Arabic headings keep the sans font until an Arabic serif font is added (a 40 KB download that needs your approval). The one-column dashboard needs more scrolling.' },
+      instrument: { name: 'B · Developer instrument', tagline: 'Fast, technical, exact',
+        philosophy: 'An editor at night: graphite surfaces, one signal green, figures in a monospace font, keycaps.',
+        structure: 'Front page: a real exercise with its passing tests. Menu: an icon rail on the side. Dashboard: a dense grid. Lesson: the lesson beside a wide working column that stays in view.',
+        better: 'Speaks to developers directly, shows the in-browser code runner first, and fits more on a wide screen.',
+        drawbacks: 'Feels technical to complete beginners; the icon-only menu needs hovering to read names; looks best in dark mode.' },
+      journey: { name: 'C · The journey', tagline: 'Hopeful, clear, moving forward',
+        philosophy: 'A route map: every phase is a stop on one line that runs through the site, ending at a first job.',
+        structure: 'Front page: the 14 real phases as a route, then the numbers. Menu: a sidebar with names. Dashboard: the day as stops on a line. Steps on the front page drawn as a route.',
+        better: 'Makes progress visible everywhere and turns the roadmap itself into the selling point.',
+        drawbacks: 'The route line repeats on many pages and could feel heavy over time; the sidebar takes width on laptops.' },
+    },
+    visual: { lessonLabel: 'A lesson page from the course', lessonKicker: 'C# fundamentals · Variables and types', exerciseLabel: 'A practice exercise with its tests', mapLabel: 'The phases of the roadmap, in order' },
+  },
+};

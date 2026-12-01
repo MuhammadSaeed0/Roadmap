@@ -17,7 +17,7 @@ public class SecurityHeadersMiddleware(RequestDelegate next, IConfiguration conf
     private const string AppPolicy =
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; " +
         "font-src 'self' data:; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; " +
-        "worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+        "worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 
     private readonly string? _publicOrigin =
         Uri.TryCreate(config["Frontend:BaseUrl"], UriKind.Absolute, out var site) ? site.GetLeftPart(UriPartial.Authority) : null;
@@ -48,7 +48,8 @@ public class SecurityHeadersMiddleware(RequestDelegate next, IConfiguration conf
         }
         else
         {
-            headers.XFrameOptions = "DENY";
+            // Same origin only: the owner's design previews show the site inside its own frames; other sites still can't.
+            headers.XFrameOptions = "SAMEORIGIN";
             headers.ContentSecurityPolicy = AppPolicy;
         }
         return next(context);

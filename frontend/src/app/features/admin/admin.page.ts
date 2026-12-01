@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiError } from '../../core/api-error';
@@ -31,13 +32,16 @@ const PAGE_SIZE = 20;
   selector: 'app-admin-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, AdminUsageComponent, AdminUserPickerComponent, IconComponent, TranslatePipe, FormatDatePipe, FormatNumberPipe, PageHeaderComponent, SkeletonComponent,
-    ErrorStateComponent, EmptyStateComponent],
+    ErrorStateComponent, EmptyStateComponent, RouterLink],
   template: `
     <app-page-header [title]="'admin.title' | t" [subtitle]="'admin.subtitle' | t">
       @if (overview(); as o) {
         <span class="chip" [class.chip-warn]="o.emailProvider === 'Log'" [title]="'admin.emailProviderHelp' | t">
           <app-icon name="mail" [size]="14" /> {{ 'admin.emailProvider' | t: { provider: o.emailProvider } }}
         </span>
+      }
+      @if (auth.isOwner()) {
+        <a class="btn btn-secondary btn-sm" routerLink="/admin/design"><app-icon name="layers" [size]="16" /> {{ 'admin.designStudio' | t }}</a>
       }
     </app-page-header>
 
@@ -291,7 +295,7 @@ const PAGE_SIZE = 20;
 })
 export default class AdminPage implements OnInit {
   private readonly api = inject(AdminApiService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
