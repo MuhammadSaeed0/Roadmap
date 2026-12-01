@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 namespace DevPath.Api.Services;
 
 /// <summary>A ready-to-send email. <see cref="Kind"/> names the template (handy in logs and tests).</summary>
-public record EmailMessage(string Kind, string To, string ToName, string Subject, string Html, string Text, string? Link = null);
+public record EmailMessage(string Kind, string To, string ToName, string Subject, string Html, string Text, string? Link = null, string? Unsubscribe = null);
 
 /// <summary>Sends account emails (verification, password reset, approval decisions…).</summary>
 public interface IAccountEmailSender
@@ -54,17 +54,20 @@ public class BrevoEmailSender(HttpClient http, IOptions<EmailOptions> options, I
     public async Task SendAsync(EmailMessage message, CancellationToken ct)
     {
         var o = options.Value;
+        var payload = new Dictionary<string, object>
+        {
+            ["sender"] = new { email = o.SenderEmail, name = o.SenderName },
+            ["to"] = new[] { new { email = message.To, name = string.IsNullOrWhiteSpace(message.ToName) ? message.To : message.ToName } },
+            ["subject"] = message.Subject,
+            ["htmlContent"] = message.Html,
+            ["textContent"] = message.Text,
+            ["tags"] = new[] { message.Kind },
+        };
+        // Mail apps show their own "Unsubscribe" button for emails that carry this header.
+        if (message.Unsubscribe is not null) payload["headers"] = new Dictionary<string, string> { ["List-Unsubscribe"] = $"<{message.Unsubscribe}>" };
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(o.Brevo.BaseUrl), "smtp/email"))
         {
-            Content = JsonContent.Create(new
-            {
-                sender = new { email = o.SenderEmail, name = o.SenderName },
-                to = new[] { new { email = message.To, name = string.IsNullOrWhiteSpace(message.ToName) ? message.To : message.ToName } },
-                subject = message.Subject,
-                htmlContent = message.Html,
-                textContent = message.Text,
-                tags = new[] { message.Kind },
-            }),
+            Content = JsonContent.Create(payload),
         };
         request.Headers.Add("api-key", o.Brevo.ApiKey);
         request.Headers.Accept.ParseAdd("application/json");
@@ -153,8 +156,15 @@ public class AccountEmails(IConfiguration config)
     private static string[] Reason(string? reason, string label) =>
         string.IsNullOrWhiteSpace(reason) ? [] : [$"{label}: {reason.Trim()}"];
 
+    /// <summary>The opt-in weekly summary (Services/WeeklyDigestSender.cs). Every line arrives ready in both languages.</summary>
+    public EmailMessage WeeklyDigest(string to, string name, string[] ar, string[] en, string buttonAr, string buttonEn, string link, string unsubscribe) =>
+        Build("weekly-digest", to, name, "أسبوعك في مسار المبرمج · Your week on DevPath", ar, en, buttonAr, buttonEn, link,
+            footerAr: "تصلك هذه الرسالة لأنك فعّلت الملخص الأسبوعي من الإعدادات.", footerEn: "You get this email because you turned on the weekly summary in Settings.",
+            unsubscribe: unsubscribe);
+
     private static EmailMessage Build(string kind, string to, string name, string subject, string[] ar, string[] en,
-        string? buttonAr = null, string? buttonEn = null, string? link = null, string? footerAr = null, string? footerEn = null)
+        string? buttonAr = null, string? buttonEn = null, string? link = null, string? footerAr = null, string? footerEn = null,
+        string? unsubscribe = null)
     {
         string E(string s) => WebUtility.HtmlEncode(s);
         string Paragraphs(IEnumerable<string> lines) =>
@@ -163,6 +173,8 @@ public class AccountEmails(IConfiguration config)
             $"<p style=\"margin:20px 0\"><a href=\"{E(link)}\" style=\"display:inline-block;background:#4f46e5;color:#ffffff;" +
             $"text-decoration:none;font-weight:600;font-size:15px;padding:12px 22px;border-radius:10px\">{E(label)}</a></p>";
         string Footer(string? text) => text is null ? "" : $"<p style=\"margin:12px 0 0;font-size:13px;color:#6b7280\">{E(text)}</p>";
+        string Unsubscribe(string label) => unsubscribe is null ? "" :
+            $"<p style=\"margin:6px 0 0;font-size:13px\"><a href=\"{E(unsubscribe)}\" style=\"color:#6b7280\">{E(label)}</a></p>";
         var greetingAr = string.IsNullOrWhiteSpace(name) ? "مرحبًا،" : $"مرحبًا {name}،";
         var greetingEn = string.IsNullOrWhiteSpace(name) ? "Hello," : $"Hello {name},";
         var fallback = link is null ? "" :
@@ -179,12 +191,12 @@ public class AccountEmails(IConfiguration config)
                     <tr><td style="background:linear-gradient(135deg,#4f46e5,#0ea5e9);background-color:#4f46e5;padding:22px 28px;color:#ffffff;font-size:20px;font-weight:700">DevPath</td></tr>
                     <tr><td dir="rtl" style="padding:26px 28px 6px;text-align:right">
                       <p style="margin:0 0 14px;font-size:16px;font-weight:600;color:#111827">{E(greetingAr)}</p>
-                      {Paragraphs(ar)}{Button(buttonAr ?? "")}{Footer(footerAr)}
+                      {Paragraphs(ar)}{Button(buttonAr ?? "")}{Footer(footerAr)}{Unsubscribe("إلغاء الاشتراك")}
                     </td></tr>
                     <tr><td style="padding:0 28px"><hr style="border:0;border-top:1px solid #e5e7eb;margin:18px 0"></td></tr>
                     <tr><td dir="ltr" style="padding:0 28px 26px;text-align:left">
                       <p style="margin:0 0 14px;font-size:16px;font-weight:600;color:#111827">{E(greetingEn)}</p>
-                      {Paragraphs(en)}{Button(buttonEn ?? "")}{Footer(footerEn)}{fallback}
+                      {Paragraphs(en)}{Button(buttonEn ?? "")}{Footer(footerEn)}{Unsubscribe("Unsubscribe")}{fallback}
                     </td></tr>
                   </table>
                   <p style="margin:14px 0 0;font-size:12px;color:#9ca3af">DevPath · مسار المبرمج</p>
@@ -202,6 +214,7 @@ public class AccountEmails(IConfiguration config)
         foreach (var l in en) text.AppendLine(l);
         if (link is not null) text.AppendLine(link);
         if (footerEn is not null) text.AppendLine(footerEn);
-        return new EmailMessage(kind, to, name, subject, html, text.ToString(), link);
+        if (unsubscribe is not null) text.AppendLine().AppendLine("إلغاء الاشتراك · Unsubscribe: " + unsubscribe);
+        return new EmailMessage(kind, to, name, subject, html, text.ToString(), link, unsubscribe);
     }
 }

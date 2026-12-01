@@ -217,7 +217,7 @@ export interface ReviewItem {
 }
 export interface ReviewQueue { due: ReviewItem[]; upcoming: ReviewItem[]; suggested: TopicRef[]; rules: { confidence: number; days: number }[]; }
 
-export interface Preferences { dailyGoalMinutes: number; allowSkippingPrerequisites: boolean; focusSkill: SkillArea | null; weekStartsOn: DayOfWeek; }
+export interface Preferences { dailyGoalMinutes: number; allowSkippingPrerequisites: boolean; focusSkill: SkillArea | null; weekStartsOn: DayOfWeek; weeklyDigest: boolean; }
 
 export interface OverallProgress { percent: number; doneTopics: number; remainingTopics: number; totalTopics: number; remainingMinutes: number; currentPhase: PhaseRef | null; }
 export interface SkillProgress { skill: SkillArea; percent: number; done: number; total: number; averageConfidence: number | null; weight: number; }

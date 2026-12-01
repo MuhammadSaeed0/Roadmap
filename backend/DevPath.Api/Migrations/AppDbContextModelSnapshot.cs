@@ -965,6 +965,9 @@ namespace DevPath.Api.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<DateTime?>("LastDigestSentAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -972,6 +975,9 @@ namespace DevPath.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<bool>("WeeklyDigest")
+                        .HasColumnType("bit");
 
                     b.HasKey("UserId");
 

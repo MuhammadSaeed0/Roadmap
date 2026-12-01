@@ -32,6 +32,7 @@ public class PreferenceService(AppDbContext db, TimeProvider clock)
         pref.AllowSkippingPrerequisites = r.AllowSkippingPrerequisites!.Value;
         pref.FocusSkill = r.FocusSkill;
         pref.WeekStartsOn = r.WeekStartsOn!.Value;
+        if (r.WeeklyDigest is { } digest) pref.WeeklyDigest = digest;
         pref.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
         _entity = null;
@@ -39,7 +40,7 @@ public class PreferenceService(AppDbContext db, TimeProvider clock)
     }
 
     private static PreferencesDto ToDto(LearningPreference p) =>
-        new(p.DailyGoalMinutes, p.AllowSkippingPrerequisites, p.FocusSkill, p.WeekStartsOn);
+        new(p.DailyGoalMinutes, p.AllowSkippingPrerequisites, p.FocusSkill, p.WeekStartsOn, p.WeeklyDigest);
 
     /// <summary>The first day of the week containing <paramref name="date"/>.</summary>
     public static DateOnly WeekStart(DateOnly date, DayOfWeek startsOn)

@@ -79,6 +79,10 @@ import { ErrorStateComponent, PageHeaderComponent, SkeletonComponent } from '../
               <input type="checkbox" formControlName="allowSkippingPrerequisites" />
               <span>{{ 'settings.allowSkip' | t }}<br /><small class="muted">{{ 'settings.allowSkipHelp' | t }}</small></span>
             </label>
+            <label class="checkbox">
+              <input type="checkbox" formControlName="weeklyDigest" />
+              <span>{{ 'settings.weeklyDigest' | t }}<br /><small class="muted">{{ 'settings.weeklyDigestHelp' | t }}</small></span>
+            </label>
             <div><button type="submit" class="btn btn-primary" [disabled]="saving()">{{ (saving() ? 'common.saving' : 'common.save') | t }}</button></div>
           </form>
         }
@@ -123,6 +127,7 @@ export default class SettingsPage {
     focusSkill: [null as SkillArea | null],
     weekStartsOn: ['Monday' as DayOfWeek],
     allowSkippingPrerequisites: [false],
+    weeklyDigest: [false],
   });
 
   protected readonly auth = inject(AuthService);
