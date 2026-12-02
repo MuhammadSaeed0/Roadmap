@@ -11,6 +11,8 @@ export type AccountStatus = 'PendingEmailVerification' | 'PendingApproval' | 'Ap
 export interface Account {
   id: string; email: string; fullName: string; createdAt: string;
   status: AccountStatus; emailVerified: boolean; isAdmin: boolean; isOwner: boolean; statusReason: string | null;
+  /** The welcome tour window has been closed once, on any device: it doesn't open on its own again. */
+  tourSeen?: boolean;
 }
 
 /**
@@ -97,6 +99,18 @@ export class AuthService {
 
   resendVerification(): Promise<void> {
     return this.call<void>('POST', '/auth/resend-verification', {});
+  }
+
+  /** Records on the account that the welcome tour window was closed, so no device opens it on its own again. */
+  async markTourSeen(): Promise<void> {
+    const account = this.account();
+    if (!account || account.tourSeen) return;
+    this.account.set({ ...account, tourSeen: true });
+    try {
+      await this.call<void>('POST', '/auth/tour-seen', {});
+    } catch {
+      // Not saved on the server this time; this browser remembers it, and the next page load tries again.
+    }
   }
 
   changePassword(currentPassword: string, newPassword: string): Promise<void> {

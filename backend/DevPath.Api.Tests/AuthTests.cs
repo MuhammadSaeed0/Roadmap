@@ -206,6 +206,24 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/auth/me")).StatusCode);   // this device stays signed in
         Assert.Equal(HttpStatusCode.OK, (await Login(factory.CreateClient(), email, "Changed123")).StatusCode);
     }
+
+    [Fact]
+    public async Task The_welcome_tour_is_marked_seen_on_the_account_for_every_device()
+    {
+        var email = $"tour.{Guid.NewGuid():N}@example.com";
+        var phone = await factory.CreateUserClientAsync(email);
+        Assert.False((await Json(await phone.GetAsync("/api/auth/me")))["tourSeen"]!.GetValue<bool>());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await phone.PostAsJsonAsync("/api/auth/tour-seen", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await phone.PostAsJsonAsync("/api/auth/tour-seen", new { })).StatusCode);   // idempotent
+
+        // Another device (a fresh sign-in) sees it as seen too.
+        var laptop = factory.CreateClient();
+        (await laptop.PostAsJsonAsync("/api/auth/login", new { email, password = ApiFactory.Password })).EnsureSuccessStatusCode();
+        Assert.True((await Json(await laptop.GetAsync("/api/auth/me")))["tourSeen"]!.GetValue<bool>());
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().PostAsJsonAsync("/api/auth/tour-seen", new { })).StatusCode);
+    }
 }
 
 /// <summary>Uses its own API host so the low attempt limit doesn't affect other tests.</summary>

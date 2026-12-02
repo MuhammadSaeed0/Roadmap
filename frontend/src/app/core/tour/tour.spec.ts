@@ -8,18 +8,29 @@ import { content as en } from './tour-content.en';
 import { HELP_IDS, MAIN_TOUR, PAGE_HELP, SECTION_IDS, isHelpId } from './tour.config';
 import { TourService } from './tour.service';
 
-function fakeAuth(id: string | null, isAdmin = false) {
+/** Calls to the server's "tour seen" endpoint, across the services created in a test. */
+let seenCalls: string[] = [];
+
+function fakeAuth(id: string | null, isAdmin = false, tourSeen = false) {
   const account = signal<Account | null>(id ? {
     id, email: `${id}@example.com`, fullName: 'Test', createdAt: '', status: 'Approved', emailVerified: true,
-    isAdmin, isOwner: false, statusReason: null,
+    isAdmin, isOwner: false, statusReason: null, tourSeen,
   } : null);
   const approved = computed(() => account()?.status === 'Approved');
-  return { account, approved, isAdmin: computed(() => approved() && !!account()?.isAdmin) };
+  return {
+    account, approved, isAdmin: computed(() => approved() && !!account()?.isAdmin),
+    markTourSeen: async () => {
+      const a = account();
+      if (!a || a.tourSeen) return;
+      seenCalls.push(a.id);
+      account.set({ ...a, tourSeen: true });
+    },
+  };
 }
 
-async function createService(id: string | null = 'user-1', isAdmin = false): Promise<TourService> {
+async function createService(id: string | null = 'user-1', isAdmin = false, tourSeen = false): Promise<TourService> {
   TestBed.resetTestingModule();
-  TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: fakeAuth(id, isAdmin) }] });
+  TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: fakeAuth(id, isAdmin, tourSeen) }] });
   const service = TestBed.inject(TourService);
   TestBed.tick();   // runs the effects that read the saved progress
   await service.ensureContent();
@@ -76,6 +87,41 @@ describe('TourService', () => {
 
     tour = await createService();   // a refresh
     expect(tour.progress().status).toBe('skipped');
+    expect(tour.showWelcome()).toBe(false);
+  });
+
+  it('saves every way of closing the welcome on the account', async () => {
+    seenCalls = [];
+    (await createService('a')).dismissWelcome('dismissed');      // the X, Escape or a click outside
+    (await createService('b')).dismissWelcome('skipped');        // Skip
+    await (await createService('c')).startTour();                // Start the tour
+    expect(seenCalls).toEqual(['a', 'b', 'c']);
+  });
+
+  it('never opens on its own for an account that has seen it on another device', async () => {
+    localStorage.clear();                                        // a new phone: nothing in this browser
+    const tour = await createService('user-1', false, true);
+    expect(tour.progress().status).toBe('new');
+    expect(tour.showWelcome()).toBe(false);
+  });
+
+  it('tells the server when this browser closed it before it was saved on the account', async () => {
+    seenCalls = [];
+    (await createService('old-user')).dismissWelcome('skipped');
+    seenCalls = [];
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: fakeAuth('old-user') }] });
+    TestBed.inject(TourService);
+    TestBed.tick();
+    expect(seenCalls).toEqual(['old-user']);
+  });
+
+  it('opens again from Help ("Take the tour") and closes the same way', async () => {
+    const tour = await createService('user-1', false, true);
+    expect(tour.showWelcome()).toBe(false);
+    await tour.openWelcome();
+    expect(tour.showWelcome()).toBe(true);
+    tour.dismissWelcome('dismissed');
     expect(tour.showWelcome()).toBe(false);
   });
 

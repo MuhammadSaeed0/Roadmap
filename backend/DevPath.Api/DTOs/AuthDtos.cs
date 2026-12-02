@@ -34,5 +34,6 @@ public record VerifyEmailRequest([Required, MaxLength(200)] string? Token);
 public record VerifyEmailResultDto(AccountStatus Status);
 
 /// <summary>IsAdmin is only true for approved administrators; the admin area is still checked on the server.</summary>
+/// TourSeen: the account has closed the welcome tour window, so it doesn't open on its own again (any device).
 public record AccountDto(string Id, string Email, string FullName, DateTime CreatedAt, AccountStatus Status, bool EmailVerified,
-    bool IsAdmin, bool IsOwner, string? StatusReason);
+    bool IsAdmin, bool IsOwner, string? StatusReason, bool TourSeen = false);

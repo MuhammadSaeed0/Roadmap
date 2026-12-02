@@ -23,7 +23,7 @@ export const content: TourContent = {
         ],
       },
     },
-    startTour: 'Take the tour', skipIntro: 'Skip for now', tourLength: 'About 2 minutes. You can stop at any time.',
+    startTour: 'Take the tour', skipIntro: 'Skip for now', welcomeAgain: 'Take the tour', tourLength: 'About 2 minutes. You can stop at any time.',
     next: 'Next', back: 'Back', skip: 'Skip tour', close: 'Close', done: 'Done', stepOf: 'Step {n} of {total}',
     notOnScreen: 'This part isn’t on screen right now (it may still be loading, or appear only in some cases).',
     helpButton: 'Help and guided tour', helpMenu: 'Help',

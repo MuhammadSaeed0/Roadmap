@@ -6,17 +6,21 @@ import { TrackStore } from '../../core/track.service';
 import { IconComponent } from '../../shared/icon.component';
 
 /**
- * Greets an account the first time it opens the app and offers the guided tour.
- * Skipping (or closing) is always possible and is remembered, so it appears only once.
+ * Greets an account once, after its first sign-in, and offers the guided tour. Every way of closing it (Skip, Start
+ * the tour, the X, Escape, a click outside) is saved on the account, so it never opens on its own again on any page or
+ * device. "Take the tour" in the Help menu opens it again.
  */
 @Component({
   selector: 'app-tour-welcome',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconComponent, TranslatePipe],
   template: `
-    <dialog #dialog class="dialog tour-welcome" (cancel)="$event.preventDefault(); dismiss()" aria-labelledby="tour-welcome-title"
-            aria-describedby="tour-welcome-body">
+    <dialog #dialog class="dialog tour-welcome" (cancel)="$event.preventDefault(); dismiss()" (click)="backdrop($event)"
+            aria-labelledby="tour-welcome-title" aria-describedby="tour-welcome-body">
       @if (tour.content(); as c) {
+        <button type="button" class="icon-btn tour-welcome-close" (click)="dismiss()" [attr.aria-label]="c.ui.close" [title]="c.ui.close">
+          <app-icon name="x" [size]="18" />
+        </button>
         <div class="tour-welcome-art" aria-hidden="true">
           <span class="brand-mark">
             <svg viewBox="0 0 32 32" width="44" height="44"><defs><linearGradient id="tw-bg" x1="0" y1="0" x2="1" y2="1">
@@ -93,5 +97,14 @@ export class TourWelcomeComponent {
   protected dismiss(): void {
     this.dialog().nativeElement.close();
     this.tour.dismissWelcome('dismissed');
+  }
+
+  /** A click on the dimmed area around the window (the dialog's own box, outside its content) closes it. */
+  protected backdrop(event: MouseEvent): void {
+    const el = this.dialog().nativeElement;
+    if (event.target !== el) return;
+    const r = el.getBoundingClientRect();
+    const inside = event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+    if (!inside) this.dismiss();
   }
 }

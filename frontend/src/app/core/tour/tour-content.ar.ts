@@ -22,7 +22,7 @@ export const content: TourContent = {
         ],
       },
     },
-    startTour: 'ابدأ الجولة', skipIntro: 'تخطَّ الآن', tourLength: 'حوالي دقيقتين، ويمكنك التوقف في أي وقت.',
+    startTour: 'ابدأ الجولة', skipIntro: 'تخطَّ الآن', welcomeAgain: 'شاهد الجولة التعريفية', tourLength: 'حوالي دقيقتين، ويمكنك التوقف في أي وقت.',
     next: 'التالي', back: 'السابق', skip: 'تخطي الجولة', close: 'إغلاق', done: 'تم', stepOf: 'الخطوة {n} من {total}',
     notOnScreen: 'هذا الجزء غير ظاهر على الشاشة الآن (ربما ما زال يُحمَّل، أو يظهر في حالات معيّنة فقط).',
     helpButton: 'المساعدة والجولة الإرشادية', helpMenu: 'المساعدة',

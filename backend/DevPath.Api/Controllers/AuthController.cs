@@ -95,7 +95,24 @@ public class AuthController(
         // The authorization policy has already read this account for this request: no further database round trip.
         if (await access.GetAsync(HttpContext.RequestAborted) is not { } a) return Unauthorized();
         return new AccountDto(a.Id, a.Email, a.FullName, a.CreatedAt, a.Status, a.EmailVerifiedAt is not null,
-            a.IsAdmin && a.Status == AccountStatus.Approved, a.IsOwner, a.StatusReason);
+            a.IsAdmin && a.Status == AccountStatus.Approved, a.IsOwner, a.StatusReason, a.TourSeenAt is not null);
+    }
+
+    /// <summary>
+    /// The welcome tour window was closed (Skip, Start the tour, the X, Escape or a click outside): it is seen for this
+    /// account on every device. Idempotent; the first time is kept.
+    /// </summary>
+    [HttpPost("tour-seen")]
+    [Authorize(Policy = Policies.SignedIn)]
+    public async Task<IActionResult> TourSeen()
+    {
+        var user = await CurrentUserAsync();
+        if (user.TourSeenAt is null)
+        {
+            user.TourSeenAt = DateTime.UtcNow;
+            await users.UpdateAsync(user);
+        }
+        return NoContent();
     }
 
     /// <summary>
@@ -183,7 +200,7 @@ public class AuthController(
     {
         var isAdmin = await users.IsInRoleAsync(user, Roles.Admin);
         return new AccountDto(user.Id, user.Email!, user.FullName, user.CreatedAt, user.Status, user.EmailVerifiedAt is not null,
-            isAdmin && user.Status == AccountStatus.Approved, user.IsOwner, user.StatusReason);
+            isAdmin && user.Status == AccountStatus.Approved, user.IsOwner, user.StatusReason, user.TourSeenAt is not null);
     }
 
     private async Task<Exception?> PasswordProblemAsync(string password)
