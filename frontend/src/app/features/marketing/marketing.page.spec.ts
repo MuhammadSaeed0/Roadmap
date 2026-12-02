@@ -40,7 +40,7 @@ describe('Marketing Studio', () => {
     expect(KIT.filter(i => i.kind === 'video').length).toBe(5);
     expect(new Set(KIT.map(i => i.id)).size).toBe(KIT.length);
     for (const item of KIT) {
-      expect(item.text, item.id).toMatch(/\?utm_source=[a-z]+/);
+      expect(item.text, item.id).toMatch(/[?&]utm_source=[a-z]+/);
       // No leaderboard (the app has none), no stale counts, no invented praise.
       expect(item.text, item.id).not.toMatch(/leaderboard|لوحة ترتيب|178|testimonial/i);
       if (item.lang === 'ar') expect(item.text.replace(/‎\.NET|ASP\.NET/g, ''), item.id).not.toContain('.NET');

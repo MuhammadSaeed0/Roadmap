@@ -17,7 +17,11 @@ export const APP_URL = 'https://dotnetfullstackroadmap.runasp.net';
  */
 export const SOURCES = ['facebook', 'whatsapp', 'telegram', 'linkedin', 'reddit', 'tiktok', 'instagram', 'youtube', 'discord', 'friend'] as const;
 export type Source = (typeof SOURCES)[number];
-export const trackedUrl = (source: Source) => `${APP_URL}/?utm_source=${source}`;
+// YouTube descriptions are read by Arabic-speaking viewers on their phones: their links open the site in Arabic
+// whatever the phone's language (?lang=ar, saved like the EN/AR toggle; see core/i18n/i18n.service.ts initialLang).
+export const trackedUrl = (source: Source) => source === 'youtube'
+  ? `${APP_URL}/?lang=ar&utm_source=youtube`
+  : `${APP_URL}/?utm_source=${source}`;
 
 /** The links a learner gets: their shares are counted as "friend" (word of mouth), or by the app they post in. */
 export const LEARNER_SOURCES: readonly Source[] = ['friend', 'whatsapp', 'telegram', 'facebook', 'linkedin'];

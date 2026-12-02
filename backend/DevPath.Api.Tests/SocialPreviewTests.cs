@@ -83,6 +83,55 @@ public class SocialPreviewTests : IAsyncLifetime
         Assert.All(urls, u => Assert.DoesNotContain("/roadmap", u.Replace("/pre-roadmap", "")));
     }
 
+    private static string? Tag(string html, string key) =>
+        Regex.Match(html, $"<meta (?:property|name)=\"{Regex.Escape(key)}\" content=\"([^\"]*)\"") is { Success: true } m ? m.Groups[1].Value : null;
+
+    private async Task<(string Html, HttpResponseMessage Response)> PageAsync(string url, string? acceptLanguage = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        if (acceptLanguage is not null) request.Headers.TryAddWithoutValidation("Accept-Language", acceptLanguage);
+        var response = await _factory.CreateClient().SendAsync(request);
+        return (await response.Content.ReadAsStringAsync(), response);
+    }
+
+    [Theory]
+    [InlineData("/", null, "ar")]                                  // no header: Arabic
+    [InlineData("/", "fr-FR,fr;q=0.9", "ar")]                      // neither Arabic nor English: Arabic
+    [InlineData("/", "en-US,en;q=0.9", "en")]                      // the browser asks for English
+    [InlineData("/", "ar-EG,ar;q=0.9,en;q=0.8", "ar")]
+    [InlineData("/", "fr,en;q=0.4,ar;q=0.6", "ar")]                // by quality, not by order
+    [InlineData("/?lang=ar", "en-US", "ar")]                      // the link wins over the browser
+    [InlineData("/?lang=en", "ar-EG", "en")]
+    [InlineData("/pre-roadmap?lang=en", null, "en")]
+    [InlineData("/?lang=xx", "en-US", "en")]                       // an unknown value is ignored
+    public async Task The_page_and_its_preview_tags_come_in_one_language(string url, string? acceptLanguage, string expected)
+    {
+        var (html, response) = await PageAsync(url, acceptLanguage);
+        Assert.Contains($"<html lang=\"{expected}\" dir=\"{(expected == "ar" ? "rtl" : "ltr")}\">", html);
+        Assert.Contains("Accept-Language", response.Headers.Vary);
+        var arabic = new Regex("[؀-ۿ]");
+        foreach (var key in new[] { "description", "og:title", "og:description", "twitter:title", "twitter:description" })
+        {
+            var value = Tag(html, key);
+            Assert.False(string.IsNullOrEmpty(value), key);
+            Assert.Equal(expected == "ar", arabic.IsMatch(value!));
+        }
+        Assert.Equal(expected == "ar" ? "ar_EG" : "en_US", Tag(html, "og:locale"));
+        Assert.Equal(expected == "ar" ? "en_US" : "ar_EG", Tag(html, "og:locale:alternate"));
+        var title = Regex.Match(html, "<title>([^<]*)</title>").Groups[1].Value;
+        Assert.Equal(expected == "ar", arabic.IsMatch(title));
+    }
+
+    [Fact]
+    public void Accept_language_picks_the_first_of_arabic_or_english()
+    {
+        Assert.Equal("ar", DevPath.Api.Services.PageLanguage.FromAcceptLanguage("ar"));
+        Assert.Equal("en", DevPath.Api.Services.PageLanguage.FromAcceptLanguage("de-DE, en-GB;q=0.8, ar;q=0.7"));
+        Assert.Equal("ar", DevPath.Api.Services.PageLanguage.FromAcceptLanguage("en;q=0, ar-SA"));
+        Assert.Null(DevPath.Api.Services.PageLanguage.FromAcceptLanguage("de, fr"));
+        Assert.Null(DevPath.Api.Services.PageLanguage.FromAcceptLanguage(""));
+    }
+
     /// <summary>Width and height from the first start-of-frame marker of a JPEG.</summary>
     private static (int Width, int Height) JpegSize(byte[] b)
     {

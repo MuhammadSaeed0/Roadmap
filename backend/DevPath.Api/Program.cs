@@ -298,6 +298,12 @@ if (hasFrontend)
         string html;
         await using (var stream = index.CreateReadStream())
         using (var reader = new StreamReader(stream)) html = await reader.ReadToEndAsync(ct);
+        // Arabic unless ?lang= or the browser asks for English; the preview tags follow (Services/PageLanguage.cs).
+        var lang = PageLanguage.Resolve(http.Request);
+        var explicitLang = http.Request.Query.ContainsKey("lang");
+        var baseUrl = (app.Configuration["Frontend:BaseUrl"] ?? "").TrimEnd('/');
+        html = PageLanguage.Apply(html, lang, baseUrl.Length == 0 ? null : $"{baseUrl}{http.Request.Path}{(explicitLang ? $"?lang={lang}" : "")}");
+        http.Response.Headers.Vary = "Accept-Language";
         var design = await published.GetAsync(ct);
         if (design is not null)
         {

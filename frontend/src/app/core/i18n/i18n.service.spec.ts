@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { I18nService } from './i18n.service';
+import { I18nService, initialLang } from './i18n.service';
 
 describe('I18nService', () => {
   beforeEach(() => {
@@ -46,14 +46,27 @@ describe('I18nService', () => {
       expect(localStorage.getItem('devpath.lang')).toBeNull();
     });
 
-    it('finds Arabic anywhere in the browser preference list', () => {
+    it('follows the first of Arabic or English in the browser preference list', () => {
       browserLanguages('en-US', ['en-US', 'ar']);
+      expect(create().lang()).toBe('en');
+      TestBed.resetTestingModule();
+      browserLanguages('fr-FR', ['fr-FR', 'ar-EG', 'en']);
       expect(create().lang()).toBe('ar');
     });
 
-    it('uses English for any other browser language', () => {
+    it('uses Arabic when the browser names neither Arabic nor English', () => {
       browserLanguages('fr-FR');
-      expect(create().lang()).toBe('en');
+      expect(create().lang()).toBe('ar');
+    });
+
+    it('lets a ?lang= link win over the saved choice and the browser, and saves it like the toggle', () => {
+      browserLanguages('en-US');
+      localStorage.setItem('devpath.lang', 'en');
+      expect(initialLang('?lang=ar&utm_source=youtube')).toBe('ar');
+      expect(localStorage.getItem('devpath.lang')).toBe('ar');
+      expect(initialLang('?lang=EN')).toBe('en');
+      // An unknown value is ignored.
+      expect(initialLang('?lang=fr')).toBe('en');
     });
 
     it('keeps a saved choice even when the browser prefers Arabic', () => {
@@ -64,6 +77,21 @@ describe('I18nService', () => {
       expect(document.documentElement.dir).toBe('ltr');
       expect(localStorage.getItem('devpath.lang')).toBe('en');
     });
+  });
+
+  it('switches the link preview tags with the page language', () => {
+    const i18n = create();
+    i18n.setLang('en');
+    TestBed.tick();
+    const tag = (sel: string) => document.head.querySelector<HTMLMetaElement>(`meta[${sel}]`)?.content;
+    expect(tag('property="og:locale"')).toBe('en_US');
+    expect(tag('property="og:title"')).toBe(document.title);
+    i18n.setLang('ar');
+    TestBed.tick();
+    expect(tag('property="og:locale"')).toBe('ar_EG');
+    expect(tag('property="og:locale:alternate"')).toBe('en_US');
+    expect(tag('name="twitter:title"')).toBe(document.title);
+    expect(tag('property="og:description"')).toBe(tag('name="description"'));
   });
 
   it('restores the saved language on the next visit', () => {
