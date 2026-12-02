@@ -25,8 +25,8 @@ const NEW: TourProgress = { status: 'new', step: 0 };
 
 /**
  * State for the onboarding tour and the help menu. The texts load on demand (one small chunk per
- * language). Progress is per account and per browser (localStorage): it only decides whether to
- * greet someone, so it doesn't need a database column, and a new device simply offers the tour again.
+ * language). Whether the welcome window was seen is saved on the account (tourSeen, POST /api/auth/tour-seen), so it
+ * shows once whatever the device; the step a paused tour reached stays per browser (localStorage).
  */
 @Injectable({ providedIn: 'root' })
 export class TourService {
@@ -46,9 +46,14 @@ export class TourService {
     const run = this.run();
     return run ? run.steps[run.index] ?? null : null;
   });
-  /** First visit of an approved account: greet it (never forced; the app stays usable). */
-  readonly showWelcome = computed(() =>
-    this.auth.approved() && this.progress().status === 'new' && !this.run() && !this.picking() && !!this.content());
+  /** Set by "Take the tour" in the Help menu: shows the welcome window again on purpose. */
+  readonly welcomeRequested = signal(false);
+  /**
+   * The welcome window shows once per account, after the first sign-in: until the account has closed it on any device
+   * (tourSeen, saved on the server) and as long as this browser hasn't closed it either. Help can open it again.
+   */
+  readonly showWelcome = computed(() => !this.run() && !this.picking() && !!this.content() && (this.welcomeRequested() ||
+    (this.auth.approved() && !this.auth.account()?.tourSeen && this.progress().status === 'new')));
   readonly canResume = computed(() => this.progress().status === 'paused');
   readonly tourLength = computed(() => this.mainDefs().length);
 
@@ -61,12 +66,25 @@ export class TourService {
       const id = this.auth.account()?.id ?? null;
       untracked(() => this.progress.set(id ? read(this.storageKey(id)) : NEW));
     });
+    // This browser closed the welcome before it was saved on the account: tell the server, so other devices skip it.
+    effect(() => {
+      const account = this.auth.account();
+      if (account && !account.tourSeen && this.progress().status !== 'new') untracked(() => void this.auth.markTourSeen());
+    });
     // New accounts need the welcome text right away; for everyone else it loads when Help is opened.
     effect(() => {
       const lang = this.i18n.lang();
-      const wanted = this.loadedLang !== null || (this.auth.approved() && this.progress().status === 'new');
+      const wanted = this.loadedLang !== null || (this.auth.approved() && !this.auth.account()?.tourSeen && this.progress().status === 'new');
       if (wanted && lang !== this.loadedLang) untracked(() => void this.ensureContent());
     });
+  }
+
+  /** "Take the tour" in the Help menu: the welcome window again, with Start the tour and Skip. */
+  async openWelcome(): Promise<void> {
+    await this.ensureContent();
+    this.run.set(null);
+    this.picking.set(false);
+    this.welcomeRequested.set(true);
   }
 
   /** Loads the texts for the current language (cached per language). */
@@ -108,6 +126,9 @@ export class TourService {
     }));
     const index = Math.min(Math.max(0, from), steps.length - 1);
     this.picking.set(false);
+    // Starting the tour counts as having seen the welcome.
+    this.welcomeRequested.set(false);
+    void this.auth.markTourSeen();
     this.run.set({ kind: 'tour', steps, index });
     this.save({ status: 'paused', step: index });
   }
@@ -116,9 +137,12 @@ export class TourService {
     return this.startTour(this.progress().step);
   }
 
-  /** Closing the welcome without choosing counts as "seen": it isn't shown again. */
+  /** Closing the welcome any way (Skip, the X, Escape, a click outside) counts as "seen" on the account. */
   dismissWelcome(status: 'skipped' | 'dismissed'): void {
-    this.save({ status, step: 0 });
+    this.welcomeRequested.set(false);
+    void this.auth.markTourSeen();
+    // Reopened from Help after the tour was started: keep where it got to.
+    if (this.progress().status === 'new' || this.progress().status === 'dismissed' || this.progress().status === 'skipped') this.save({ status, step: 0 });
     if (status === 'skipped') void this.ensureContent().then(c => this.toast.info(c.ui.tourSkipped));
   }
 

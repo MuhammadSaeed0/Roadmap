@@ -15,6 +15,8 @@ export interface TourContent {
     /** Replaces the title, body and points for a roadmap other than the default .NET one, keyed by track slug. */
     welcomeByTrack: Record<string, WelcomeText>;
     startTour: string; skipIntro: string; tourLength: string;
+    /** The Help menu's small link that opens the welcome window again. */
+    welcomeAgain: string;
     next: string; back: string; skip: string; close: string; done: string; stepOf: string;
     notOnScreen: string;
     helpButton: string; helpMenu: string;

@@ -48,6 +48,8 @@ import { IconComponent } from '../../shared/icon.component';
             <app-icon name="info" [size]="17" />
             <span><strong>{{ c.ui.quick }}</strong><small>{{ c.ui.quickHint }}</small></span>
           </button>
+          <!-- Opens the welcome window again (it only opens on its own once per account). -->
+          <button type="button" role="menuitem" class="help-welcome-link" (click)="welcomeAgain()">{{ c.ui.welcomeAgain }}</button>
         } @else {
           <p class="menu-label"><app-icon name="refresh" class="spin" [size]="14" /></p>
         }
@@ -122,6 +124,7 @@ export class HelpMenuComponent {
 
   protected resume(): void { this.open.set(false); void this.tour.resumeTour(); }
   protected explore(): void { this.closeAll(); void this.tour.startTour(); }
+  protected welcomeAgain(): void { this.closeAll(); void this.tour.openWelcome(); }
   protected thisPage(): void { this.closeAll(); void this.tour.startPage(); }
   protected pick(): void { this.open.set(false); void this.tour.startPicking(); }
 
