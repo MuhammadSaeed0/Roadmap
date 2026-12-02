@@ -37,7 +37,7 @@ export class I18nService {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
 
-  readonly lang = signal<Lang>(readSavedLang());
+  readonly lang = signal<Lang>(initialLang());
   readonly dir = computed(() => (this.lang() === 'ar' ? 'rtl' : 'ltr'));
   readonly isRtl = computed(() => this.lang() === 'ar');
   /** Arabic month/day names with Western digits — easier to read next to code and percentages. */
@@ -57,14 +57,22 @@ export class I18nService {
       const page = this.pageKey();
       const name = page ? this.t(page) : '';
       const description = this.t(this.descriptionKey() ?? 'app.description');
+      const title = !name || name === page ? app : name.includes(app) ? name : `${name} · ${app}`;
       this.meta.updateTag({ name: 'description', content: description });
-      this.title.setTitle(!name || name === page ? app : name.includes(app) ? name : `${name} · ${app}`);
+      this.title.setTitle(title);
+      // The link preview tags follow the page's language too (the server writes them for crawlers; see PageLanguage.cs).
+      this.meta.updateTag({ property: 'og:title', content: title });
+      this.meta.updateTag({ property: 'og:description', content: description });
+      this.meta.updateTag({ property: 'og:locale', content: lang === 'ar' ? 'ar_EG' : 'en_US' });
+      this.meta.updateTag({ property: 'og:locale:alternate', content: lang === 'ar' ? 'en_US' : 'ar_EG' });
+      this.meta.updateTag({ name: 'twitter:title', content: title });
+      this.meta.updateTag({ name: 'twitter:description', content: description });
     });
   }
 
   /**
-   * The visitor's own choice: shown at once and remembered. A language picked from the browser on the first visit is
-   * not saved, so it keeps following the browser until the visitor chooses.
+   * The visitor's own choice (the EN/AR toggle): shown at once and remembered. A language picked from the browser on the
+   * first visit is not saved, so it keeps following the browser until the visitor chooses.
    */
   setLang(lang: Lang): void {
     this.lang.set(lang);
@@ -167,22 +175,39 @@ export class I18nService {
   }
 }
 
-function readSavedLang(): Lang {
+/**
+ * The language a page opens in. Mirrored in public/boot.js (before the app starts) and Services/PageLanguage.cs (the
+ * server, which can't read localStorage):
+ * 1. ?lang=ar|en in the address: a link's choice (YouTube descriptions use ?lang=ar), saved like the toggle;
+ * 2. the saved choice (devpath.lang);
+ * 3. the browser's languages: the first of Arabic or English it lists;
+ * 4. Arabic.
+ */
+export function initialLang(search = typeof location === 'undefined' ? '' : location.search): Lang {
+  const param = new URLSearchParams(search).get('lang')?.toLowerCase();
+  if (param === 'ar' || param === 'en') {
+    try { localStorage.setItem(STORAGE_KEY, param); } catch { /* not saved: this page still opens in it */ }
+    return param;
+  }
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'ar' || saved === 'en') return saved;
   } catch { /* storage unavailable: fall back to the browser's language */ }
-  return browserLang();
+  return browserLang() ?? 'ar';
 }
 
-/** First visit (nothing saved): Arabic when the browser prefers Arabic, otherwise English. Mirrored in public/boot.js. */
-export function browserLang(): Lang {
+/** The first of Arabic or English in the browser's languages (the Accept-Language list); null when it lists neither. */
+export function browserLang(): Lang | null {
   try {
     const tags = typeof navigator === 'undefined' ? [] : [...(navigator.languages ?? []), navigator.language];
-    return tags.some(t => typeof t === 'string' && t.toLowerCase().startsWith('ar')) ? 'ar' : 'en';
-  } catch {
-    return 'en';
-  }
+    for (const t of tags) {
+      if (typeof t !== 'string') continue;
+      const tag = t.toLowerCase();
+      if (tag === 'ar' || tag.startsWith('ar-')) return 'ar';
+      if (tag === 'en' || tag.startsWith('en-')) return 'en';
+    }
+  } catch { /* no navigator: fall through to Arabic */ }
+  return null;
 }
 
 function lookup(dict: unknown, key: string): unknown {
