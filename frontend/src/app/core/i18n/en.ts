@@ -821,6 +821,13 @@ export const en = {
   },
   quickAdd: { title: 'Quick add', note: 'New note', session: 'Log study session', topicLabel: 'Topic', chooseTopic: 'Choose a topic…' },
   notFound: { title: 'Page not found', body: 'The page you’re looking for doesn’t exist.', home: 'Back to dashboard' },
+  legal: {
+    aboutTitle: 'About', aboutDescription: 'Who builds DevPath, the free Arabic and English roadmap from zero to your first .NET and Angular job, and why it is free.',
+    privacyTitle: 'Privacy policy', privacyDescription: 'What DevPath keeps when you use it, why, and who can see it.',
+    termsTitle: 'Terms of use', termsDescription: 'The rules for using DevPath, the free .NET and Angular learning site.',
+    photoAlt: 'Photo of {name}', channel: 'Watch the YouTube channel', start: 'Start learning for free', toRoadmap: 'See the roadmap',
+  },
+  footer: { label: 'Site links', home: 'Home', about: 'About', privacy: 'Privacy', terms: 'Terms', channel: 'YouTube channel', contact: 'Contact us' },
   myCertificates: {
     title: 'My certificates', intro: 'A certificate for every phase you finished (every topic completed or skipped). Each one has a link anyone can open to verify it.',
     issuedOn: 'Issued {date}', notIssued: 'Phase finished: the certificate hasn’t been issued yet.', open: 'Open',

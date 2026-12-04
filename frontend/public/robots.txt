@@ -1,4 +1,4 @@
-# DevPath: public pages are the front page, the Pre-Roadmap guide, the read-only roadmap, public profiles and sign-up.
+# DevPath: public pages are the front page, the Pre-Roadmap guide, the read-only roadmap, public profiles, sign-up, about, privacy and terms.
 # App pages need an account, so crawlers are kept out of them. Scripts and styles stay allowed:
 # crawlers need them to render the public pages.
 User-agent: *
@@ -7,6 +7,9 @@ Allow: /pre-roadmap
 Allow: /roadmap
 Allow: /u/
 Allow: /sign-up
+Allow: /about
+Allow: /privacy
+Allow: /terms
 Disallow: /api/
 Disallow: /library
 Disallow: /topics/

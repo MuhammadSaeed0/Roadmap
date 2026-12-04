@@ -96,6 +96,16 @@ public static partial class PageLanguage
                 "en_US", "ar_EG",
                 "DevPath: a {phases}-phase .NET and Angular roadmap in Arabic and English, free",
                 "See the whole .NET and Angular roadmap before you sign up, with estimated hours and the tools for each phase.")),
+        // About, privacy and terms: legal.*Title and legal.*Description in the app's dictionaries.
+        ["/about"] = (
+            new Texts("من نحن | مسار المبرمج", "مين بيعمل «مسار المبرمج»، خارطة الطريق المجانية بالعربي والإنجليزي من الصفر لحد أول شغل، وليه هو مجاني.", "من نحن | مسار المبرمج", "مين بيعمل «مسار المبرمج»، خارطة الطريق المجانية بالعربي والإنجليزي من الصفر لحد أول شغل، وليه هو مجاني.", "ar_EG", "en_US", "من نحن | مسار المبرمج", "مين بيعمل «مسار المبرمج»، خارطة الطريق المجانية بالعربي والإنجليزي من الصفر لحد أول شغل، وليه هو مجاني."),
+            new Texts("About | DevPath", "Who builds DevPath, the free Arabic and English roadmap from zero to your first .NET and Angular job, and why it is free.", "About | DevPath", "Who builds DevPath, the free Arabic and English roadmap from zero to your first .NET and Angular job, and why it is free.", "en_US", "ar_EG", "About | DevPath", "Who builds DevPath, the free Arabic and English roadmap from zero to your first .NET and Angular job, and why it is free.")),
+        ["/privacy"] = (
+            new Texts("سياسة الخصوصية | مسار المبرمج", "بنحتفظ بإيه لما تستخدم «مسار المبرمج»، وليه، ومين يقدر يشوفه.", "سياسة الخصوصية | مسار المبرمج", "بنحتفظ بإيه لما تستخدم «مسار المبرمج»، وليه، ومين يقدر يشوفه.", "ar_EG", "en_US", "سياسة الخصوصية | مسار المبرمج", "بنحتفظ بإيه لما تستخدم «مسار المبرمج»، وليه، ومين يقدر يشوفه."),
+            new Texts("Privacy policy | DevPath", "What DevPath keeps when you use it, why, and who can see it.", "Privacy policy | DevPath", "What DevPath keeps when you use it, why, and who can see it.", "en_US", "ar_EG", "Privacy policy | DevPath", "What DevPath keeps when you use it, why, and who can see it.")),
+        ["/terms"] = (
+            new Texts("شروط الاستخدام | مسار المبرمج", "قواعد استخدام «مسار المبرمج»، موقع تعلّم البرمجة المجاني.", "شروط الاستخدام | مسار المبرمج", "قواعد استخدام «مسار المبرمج»، موقع تعلّم البرمجة المجاني.", "ar_EG", "en_US", "شروط الاستخدام | مسار المبرمج", "قواعد استخدام «مسار المبرمج»، موقع تعلّم البرمجة المجاني."),
+            new Texts("Terms of use | DevPath", "The rules for using DevPath, the free .NET and Angular learning site.", "Terms of use | DevPath", "The rules for using DevPath, the free .NET and Angular learning site.", "en_US", "ar_EG", "Terms of use | DevPath", "The rules for using DevPath, the free .NET and Angular learning site.")),
     };
 
     /// <summary>Writes the language into index.html: html lang/dir, title, description, and the preview tags.</summary>
