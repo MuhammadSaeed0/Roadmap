@@ -64,6 +64,30 @@ public class HostingTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/dashboard")).StatusCode);
     }
 
+    /// <summary>The host sends about 20 KB/s, so API answers go compressed to browsers that accept it (Program.cs).</summary>
+    [Theory]
+    [InlineData("br")]
+    [InlineData("gzip")]
+    public async Task Api_answers_are_compressed_when_the_browser_accepts_it(string encoding)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/catalog");
+        request.Headers.AcceptEncoding.ParseAdd(encoding);
+        var response = await _factory.CreateClient().SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(encoding, response.Content.Headers.ContentEncoding.Single());
+
+        await using var raw = await response.Content.ReadAsStreamAsync();
+        await using Stream unpacked = encoding == "br"
+            ? new System.IO.Compression.BrotliStream(raw, System.IO.Compression.CompressionMode.Decompress)
+            : new System.IO.Compression.GZipStream(raw, System.IO.Compression.CompressionMode.Decompress);
+        var json = await new StreamReader(unpacked).ReadToEndAsync();
+        Assert.StartsWith("{", json);
+        Assert.Contains("\"phases\"", json);
+
+        var plain = await _factory.CreateClient().GetAsync("/api/catalog");
+        Assert.Empty(plain.Content.Headers.ContentEncoding);
+    }
+
     [Fact]
     public async Task Responses_carry_security_headers()
     {

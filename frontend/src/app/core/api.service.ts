@@ -1,6 +1,6 @@
 import type { DesignConfig, SiteDesignVersion } from './design/design.model';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, InjectionToken, inject, isDevMode } from '@angular/core';
+import { Injectable, InjectionToken, inject, isDevMode, signal } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ApiError } from './api-error';
 import * as M from './models';
@@ -21,6 +21,10 @@ type Query = Record<string, string | number | boolean | null | undefined>;
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
+  /** API requests on their way. Background downloads (IdlePreloading) wait for 0 so they never slow down a page's data. */
+  readonly inFlight = signal(0);
+  /** When the last API request ended (ms since the epoch); 0 before any. */
+  lastSettled = 0;
 
   // ----- Dashboard, roadmap, topics -----
   health() { return this.get<{ status: string; database: string }>('/health'); }
@@ -299,10 +303,14 @@ export class ApiService {
   }
 
   private async run<T>(request: Observable<T>): Promise<T> {
+    this.inFlight.update((n) => n + 1);
     try {
       return await firstValueFrom(request);
     } catch (e) {
       throw ApiError.from(e);
+    } finally {
+      this.inFlight.update((n) => n - 1);
+      this.lastSettled = Date.now();
     }
   }
 }
