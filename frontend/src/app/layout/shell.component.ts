@@ -13,6 +13,7 @@ import { TourService } from '../core/tour/tour.service';
 import { ThemeService, ToastService } from '../core/ui-services';
 import { IconComponent } from '../shared/icon.component';
 import { ConfirmDialogComponent, ToastHostComponent } from '../shared/ui.components';
+import { FeaturesService, SiteFeatures } from '../core/features.service';
 import { GlobalSearchComponent } from './global-search.component';
 import { SideNavComponent } from './side-nav.component';
 import { SessionDialogComponent } from './session-dialog.component';
@@ -23,9 +24,11 @@ import { TourWelcomeComponent } from './tour/tour-welcome.component';
 import { SourceTracker } from '../core/source-tracker.service';
 import { UsageTracker } from '../core/usage-tracker.service';
 
-interface NavItem { path: string; key: string; icon: string; }
+/** A page in the menus. `tab` is the short name in the bar; `feature` hides it until that switch is on. */
+interface NavItem { path: string; key: string; icon: string; tab?: string; feature?: keyof SiteFeatures; }
+interface NavGroup { key: string; items: NavItem[]; }
 
-/** Up to this width the sidebar is a drawer (keep in step with the max-width: 960px rules in styles.css). */
+/** Up to this width the sidebar is a drawer and the tab bar replaces the top menu (keep in step with the max-width: 960px rules in styles.css and skins.css). */
 const NARROW_MAX = 960;
 
 @Component({
@@ -68,42 +71,24 @@ const NARROW_MAX = 960;
             </span>
             <strong class="brand-name">{{ 'app.name' | t }}</strong>
           </a>
-          <!-- Narrow screens: one button opens every group at once. -->
-          <button type="button" class="icon-btn menu-btn" data-tour="menu" (click)="navOpen.set(!navOpen())" aria-controls="topnav"
-                  [attr.aria-expanded]="navOpen()" [attr.aria-label]="'common.menu' | t" [title]="'common.menu' | t">
-            <app-icon [name]="navOpen() ? 'x' : 'menu'" />
-          </button>
-          <nav class="nav topnav" id="topnav" data-tour="nav" [class.open]="navOpen()" [attr.aria-label]="'common.menu' | t">
-            @for (group of groups(); track group.key) {
-              @if (group.items.length === 1) {
-                <a class="nav-trigger nav-link" [class.current]="group.key === activeGroup()" [routerLink]="group.items[0].path" (click)="closeNav()"
-                   [attr.aria-current]="group.key === activeGroup() ? 'page' : null">
-                  <app-icon [name]="group.items[0].icon" [size]="18" />
-                  <span>{{ group.items[0].key | t }}</span>
-                </a>
-              } @else {
-                <div class="menu-wrap nav-menu" [class.current]="group.key === activeGroup()">
-                  <button type="button" class="nav-trigger" (click)="toggleGroup(group.key)" aria-haspopup="true"
-                          [attr.aria-expanded]="openGroup() === group.key">
-                    {{ (group.key === activeGroup() ? activeLabel() : group.key) | t }} <app-icon name="chevron-down" [size]="14" />
-                  </button>
-                  <ul class="menu nav-panel" role="list" [class.show]="openGroup() === group.key">
-                    @for (item of group.items; track item.path) {
-                      <li>
-                        <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.path === '/' }"
-                           (click)="closeNav()" #rla="routerLinkActive" [attr.aria-current]="rla.isActive ? 'page' : null">
-                          <app-icon [name]="item.icon" [size]="18" />
-                          <span>{{ item.key | t }}</span>
-                          @if (item.path === '/reviews' && openReviews() > 0) {
-                            <span class="nav-count" [attr.aria-label]="'reviews.openCount' | t: { n: openReviews() }">{{ openReviews() }}</span>
-                          }
-                        </a>
-                      </li>
-                    }
-                  </ul>
-                </div>
-              }
+          <!-- Wide screens: the five main pages, then "More" with the rest in groups. Phones use the tab bar below. -->
+          <nav class="nav topnav" id="topnav" data-tour="nav" [attr.aria-label]="'common.menu' | t">
+            @for (item of primary; track item.path) {
+              <a class="nav-trigger nav-link" [class.current]="isActive(item)" [routerLink]="item.path" (click)="closeNav()"
+                 [attr.aria-current]="isActive(item) ? 'page' : null">
+                <app-icon [name]="item.icon" [size]="18" />
+                <span>{{ item.tab! | t }}</span>
+              </a>
             }
+            <div class="menu-wrap nav-menu more-menu" [class.current]="moreActive()">
+              <button type="button" class="nav-trigger" (click)="toggleGroup('more')" aria-haspopup="true" aria-controls="more-panel"
+                      [attr.aria-expanded]="openGroup() === 'more'">
+                {{ 'nav.more' | t }} <app-icon name="chevron-down" [size]="14" />
+              </button>
+              <div class="menu nav-panel more-panel" id="more-panel" [class.show]="openGroup() === 'more'">
+                <ng-container *ngTemplateOutlet="moreGroups" />
+              </div>
+            </div>
           </nav>
 
           <app-global-search class="topbar-search" data-tour="search" />
@@ -173,6 +158,58 @@ const NARROW_MAX = 960;
         <main id="main" class="content" tabindex="-1">
           <router-outlet />
         </main>
+
+        @if (!authLayout() && !deciding() && auth.account()) {
+          <!-- Phones and tablets: the same five pages as a tab bar, and "More" opens every other page in a sheet. -->
+          <nav class="tabbar" data-tour="menu" [attr.aria-label]="'common.menu' | t">
+            @for (item of primary; track item.path) {
+              <a class="tab" [class.current]="isActive(item)" [routerLink]="item.path" (click)="closeNav()"
+                 [attr.aria-current]="isActive(item) ? 'page' : null">
+                <app-icon [name]="item.icon" [size]="20" />
+                <span class="tab-label">{{ item.tab! | t }}</span>
+              </a>
+            }
+            <button type="button" class="tab tab-more" [class.current]="moreActive() || navOpen()" (click)="navOpen.set(!navOpen())"
+                    aria-haspopup="dialog" aria-controls="more-sheet" [attr.aria-expanded]="navOpen()">
+              <app-icon name="menu" [size]="20" />
+              <span class="tab-label">{{ 'nav.more' | t }}</span>
+            </button>
+          </nav>
+          @if (navOpen()) {
+            <div class="sheet-backdrop" (click)="closeNav()" aria-hidden="true"></div>
+            <section class="more-sheet" id="more-sheet" role="dialog" aria-modal="true" aria-labelledby="more-sheet-title">
+              <div class="more-sheet-head">
+                <h2 id="more-sheet-title">{{ 'nav.allPages' | t }}</h2>
+                <button type="button" class="icon-btn" (click)="closeNav()" [attr.aria-label]="'common.close' | t" [title]="'common.close' | t">
+                  <app-icon name="x" />
+                </button>
+              </div>
+              <ng-container *ngTemplateOutlet="moreGroups" />
+            </section>
+          }
+        }
+
+        <ng-template #moreGroups>
+          @for (group of moreGroupList(); track group.key) {
+            <div class="more-group">
+              <p class="more-label">{{ group.key | t }}</p>
+              <ul role="list">
+                @for (item of group.items; track item.path) {
+                  <li>
+                    <a [routerLink]="item.path" routerLinkActive="active" (click)="closeNav()"
+                       #rla="routerLinkActive" [attr.aria-current]="rla.isActive ? 'page' : null">
+                      <app-icon [name]="item.icon" [size]="18" />
+                      <span>{{ item.key | t }}</span>
+                      @if (item.path === '/reviews' && openReviews() > 0) {
+                        <span class="nav-count" [attr.aria-label]="'reviews.openCount' | t: { n: openReviews() }">{{ openReviews() }}</span>
+                      }
+                    </a>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </ng-template>
       </div>
     </div>
 
@@ -220,37 +257,45 @@ export class ShellComponent {
   /** Set when the user signs out on purpose (until the next sign-in), so the "session ended" redirect to sign-in stays out of the way. */
   private reviewsCheckedAt = 0;
 
-  /** Pages that belong together share a menu, and a skin (see app.routes.ts and skins.css). */
-  private readonly baseGroups: { key: string; items: NavItem[] }[] = [
-    { key: 'nav.track', items: [
-      { path: '/', key: 'nav.dashboard', icon: 'dashboard' },
-      { path: '/skills', key: 'nav.skills', icon: 'award' },
-      { path: '/cv', key: 'nav.cv', icon: 'file' },
-    ] },
+  private readonly features = inject(FeaturesService).flags;
+
+  /** The five pages a beginner uses most: in the top bar on wide screens and the tab bar on phones. */
+  protected readonly primary: readonly NavItem[] = [
+    { path: '/', key: 'nav.dashboard', tab: 'nav.tab.dashboard', icon: 'dashboard' },
+    { path: '/roadmap', key: 'nav.roadmap', tab: 'nav.tab.roadmap', icon: 'map' },
+    { path: '/practice', key: 'nav.practice', tab: 'nav.tab.practice', icon: 'code' },
+    { path: '/videos', key: 'nav.videos', tab: 'nav.tab.videos', icon: 'video' },
+    { path: '/interviews', key: 'nav.interviews', tab: 'nav.tab.interviews', icon: 'chat' },
+  ];
+
+  /** Every other page, under "More". Pages with a feature switch appear when it is on; an empty group is left out. */
+  private readonly allMoreGroups: readonly NavGroup[] = [
     { key: 'nav.learn', items: [
       { path: '/pre-roadmap', key: 'nav.preRoadmap', icon: 'compass' },
-      { path: '/roadmap', key: 'nav.roadmap', icon: 'map' },
       { path: '/paths', key: 'nav.paths', icon: 'route' },
       { path: '/glossary', key: 'nav.glossary', icon: 'book' },
-    ] },
-    { key: 'nav.watch', items: [
-      { path: '/videos', key: 'nav.videos', icon: 'video' },
       { path: '/resources', key: 'nav.resources', icon: 'link' },
+      { path: '/notes', key: 'nav.notes', icon: 'note' },
     ] },
     { key: 'nav.build', items: [
       { path: '/projects', key: 'nav.projects', icon: 'folder' },
-      { path: '/practice', key: 'nav.practice', icon: 'code' },
       { path: '/project-library', key: 'nav.guides', icon: 'layers' },
       { path: '/playground', key: 'nav.playground', icon: 'terminal' },
-      { path: '/reviews', key: 'nav.reviews', icon: 'check-circle' },
     ] },
-    { key: 'nav.prepare', items: [
-      { path: '/interviews', key: 'nav.interviews', icon: 'chat' },
-      { path: '/discussions', key: 'nav.discussions', icon: 'message-square' },
-      { path: '/notes', key: 'nav.notes', icon: 'note' },
+    { key: 'nav.careerGroup', items: [
+      { path: '/skills', key: 'nav.skills', icon: 'award' },
+      { path: '/cv', key: 'nav.cv', icon: 'file' },
+    ] },
+    { key: 'nav.community', items: [
+      { path: '/reviews', key: 'nav.reviews', icon: 'check-circle', feature: 'reviews' },
+      { path: '/discussions', key: 'nav.discussions', icon: 'message-square', feature: 'discussions' },
     ] },
   ];
-  protected readonly groups = computed(() => this.baseGroups);
+  protected readonly moreGroupList = computed<NavGroup[]>(() => this.allMoreGroups
+    .map(g => ({ ...g, items: g.items.filter(i => !i.feature || this.features[i.feature]) }))
+    .filter(g => g.items.length > 0));
+  /** For designs with a side menu: the main pages first, then the same groups as "More". */
+  protected readonly groups = computed<NavGroup[]>(() => [{ key: 'nav.main', items: [...this.primary] }, ...this.moreGroupList()]);
 
   /** Refreshed on page changes, at most once a minute (and right away on the Peer reviews page, where claims change it). */
   private async refreshOpenReviews(): Promise<void> {
@@ -262,11 +307,14 @@ export class ShellComponent {
   /** The menu that is open (wide screens open one at a time). */
   protected readonly openGroup = signal<string | null>(null);
   private readonly url = signal('/');
-  /** The group of the page being shown, so its menu button is marked. Topic pages belong to the roadmap. */
-  protected readonly activeGroup = computed(() => {
-    const path = this.url().split(/[?#]/)[0].replace(/^\/topics\b/, '/roadmap');
-    return this.groups().find(g => g.items.some(i => i.path === '/' ? path === '/' : path === i.path || path.startsWith(i.path + '/')))?.key ?? null;
-  });
+  /** The page being shown, for marking its menu entry. Topic pages belong to the roadmap. */
+  private readonly path = computed(() => this.url().split(/[?#]/)[0].replace(/^\/topics\b/, '/roadmap'));
+  protected isActive(item: NavItem): boolean {
+    const path = this.path();
+    return item.path === '/' ? path === '/' : path === item.path || path.startsWith(item.path + '/');
+  }
+  /** The page is one of the "More" pages, so "More" is marked. */
+  protected readonly moreActive = computed(() => this.moreGroupList().some(g => g.items.some(i => this.isActive(i))));
 
   /** The skin the current route names; a design may turn skins off (one look across the site). */
   private readonly routeSkin = signal<string | null>(null);
@@ -302,7 +350,7 @@ export class ShellComponent {
       this.accountOpen.set(false);
       this.url.set(this.router.url);
       this.closeNav();
-      if (!this.authLayout()) void this.refreshOpenReviews();
+      if (!this.authLayout() && this.features.reviews) void this.refreshOpenReviews();
     });
 
     void this.checkHealth();
@@ -334,14 +382,6 @@ export class ShellComponent {
       });
     });
   }
-
-  /** While you are on a page, its group's button shows the page's name instead of the group's. */
-  protected readonly activeLabel = computed(() => {
-    const path = this.url().split(/[?#]/)[0].replace(/^\/topics\b/, '/roadmap');
-    const group = this.groups().find(g => g.key === this.activeGroup());
-    const items = [...(group?.items ?? [])].sort((a, b) => b.path.length - a.path.length);
-    return items.find(i => i.path === '/' ? path === '/' : path === i.path || path.startsWith(i.path + '/'))?.key ?? group?.key ?? '';
-  });
 
   protected toggleGroup(key: string): void { this.openGroup.update(open => (open === key ? null : key)); }
 
@@ -384,7 +424,7 @@ export class ShellComponent {
     const target = event.target as HTMLElement;
     if (!target.closest?.('.account-wrap')) this.accountOpen.set(false);
     if (!target.closest?.('.nav-menu')) this.openGroup.set(null);
-    if (!target.closest?.('.topnav, .menu-btn')) this.navOpen.set(false);
+    if (!target.closest?.('.more-sheet, .tab-more')) this.navOpen.set(false);
   }
 
   @HostListener('document:keydown.escape')

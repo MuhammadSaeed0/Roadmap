@@ -44,7 +44,7 @@ html[data-design] .ld-actions .ld-cta:not(:first-child):hover { background: var(
   }
   html[data-nav='sidebar'] { --side-w: 236px; }
   html[data-nav='rail'] { --side-w: 64px; }
-  html[data-nav]:not([data-nav='topbar']) .shell:has(> .side-nav) :is(.topnav, .menu-btn) { display: none; }
+  html[data-nav]:not([data-nav='topbar']) .shell:has(> .side-nav) .topnav { display: none; }
 }
 @media (max-width: 960px) { .side-nav { display: none; } }
 
