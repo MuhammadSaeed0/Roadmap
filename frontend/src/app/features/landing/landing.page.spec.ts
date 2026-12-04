@@ -8,6 +8,7 @@ import { AuthService } from '../../core/auth.service';
 import { I18nService, browserLang } from '../../core/i18n/i18n.service';
 import { CURRENT_DESIGN, normalizeDesign } from '../../core/design/design.model';
 import { DesignService } from '../../core/design/design.service';
+import { SiteStatsService } from '../../core/site-stats.service';
 import LandingPage from './landing.page';
 
 const never = () => new Promise<never>(() => undefined);
@@ -56,10 +57,21 @@ describe('Landing page', () => {
   it('shows the real numbers, the steps and an original drawing instead of screenshots', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     TestBed.inject(I18nService).lang.set('en');
+    // The numbers the server counted (index.html carries them as JSON).
+    TestBed.inject(SiteStatsService).stats.set({ phases: 14, topics: 166, exercises: 253, challenges: 120, projects: 70, interviewQuestions: 966, videos: 734 });
     const fixture = TestBed.createComponent(LandingPage);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect([...el.querySelectorAll('.ld-fact dd')].map(d => d.textContent?.trim())).toEqual(['14', '166', '500+', '250+', '100+', '950+']);
+    expect([...el.querySelectorAll('.ld-fact dd')].map(d => d.textContent?.trim())).toEqual(['14', '166', '734', '253', '120', '70', '966']);
+    // Each number appears once: the feature cards and steps describe what is inside without figures.
+    for (const block of el.querySelectorAll('.ld-features li, .ld-steps li')) expect(block.textContent).not.toMatch(/[0-9]{2,}/);
+    // The page's description is filled from the same numbers.
+    TestBed.inject(I18nService).descriptionKey.set('landing.metaDescription');
+    fixture.detectChanges();
+    const description = document.querySelector('meta[name="description"]')?.getAttribute('content');
+    expect(description).toContain('166 topics');
+    expect(description).toContain('966 interview questions');
+    expect(description).not.toContain('{');
     // No screenshots of the app: an SVG drawing with a text alternative.
     expect(el.querySelectorAll('img').length).toBe(0);
     const art = el.querySelector('svg.ld-art')!;
@@ -76,6 +88,17 @@ describe('Landing page', () => {
     const hero = [...el.querySelectorAll<HTMLAnchorElement>('.ld-actions a')];
     expect(hero.map(a => a.getAttribute('href'))).toEqual(['/sign-up', '/roadmap', '/pre-roadmap', '/sign-in']);
     expect(hero.every(a => a.classList.contains('btn-primary') && a.classList.contains('ld-cta'))).toBe(true);
+  });
+
+  it('shows no figures strip until the numbers are known', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.inject(I18nService).lang.set('en');
+    const fixture = TestBed.createComponent(LandingPage);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.ld-facts')).toBeNull();
+    TestBed.inject(SiteStatsService).stats.set({ phases: 14, topics: 166, exercises: 253, challenges: 120, projects: 70, interviewQuestions: 966, videos: 734 });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.ld-fact').length).toBe(7);
   });
 
   it('follows the site design: section order and visibility, and the hero visual', () => {

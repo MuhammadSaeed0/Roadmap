@@ -152,6 +152,57 @@ public class SocialPreviewTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_numbers_are_counted_from_the_database_and_agree_everywhere()
+    {
+        var client = _factory.CreateClient();
+        var stats = System.Text.Json.Nodes.JsonNode.Parse(await client.GetStringAsync("/api/site-stats"))!;
+        int N(string key) => stats[key]!.GetValue<int>();
+
+        // Phases and topics are those of the published roadmap.
+        var tracks = System.Text.Json.Nodes.JsonNode.Parse(await client.GetStringAsync("/api/tracks"))!["tracks"]!.AsArray();
+        var phaseIds = tracks.First(t => !t!["isDraft"]!.GetValue<bool>())!["phaseIds"]!.AsArray().Select(i => i!.GetValue<int>()).ToHashSet();
+        var catalog = System.Text.Json.Nodes.JsonNode.Parse(await client.GetStringAsync("/api/catalog"))!["phases"]!.AsArray();
+        Assert.Equal(phaseIds.Count, N("phases"));
+        Assert.Equal(catalog.Where(p => phaseIds.Contains(p!["id"]!.GetValue<int>())).Sum(p => p!["topics"]!.AsArray().Count), N("topics"));
+        foreach (var key in new[] { "exercises", "challenges", "projects", "interviewQuestions", "videos" }) Assert.True(N(key) > 0, key);
+        Assert.True(N("challenges") <= N("exercises"));
+
+        foreach (var url in new[] { "/", "/?lang=en" })
+        {
+            var (html, _) = await PageAsync(url);
+            Assert.Contains("id=\"site-stats\"", html);
+            Assert.Contains($"{N("topics")}", Tag(html, "description")!);
+            Assert.Contains($"{N("interviewQuestions")}", Tag(html, "og:description")!);
+            Assert.Contains($"{N("videos")}", Tag(html, "og:description")!);
+            Assert.Contains($"{N("phases")}", Tag(html, "og:image:alt")!);
+            foreach (var key in new[] { "description", "og:description", "twitter:description", "og:image:alt", "og:title" })
+            {
+                Assert.DoesNotContain("{", Tag(html, key)!);
+                Assert.DoesNotContain("500", Tag(html, key)!);
+                Assert.DoesNotContain("+", Tag(html, key)!);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("/", "ar")]
+    [InlineData("/", "en")]
+    [InlineData("/roadmap", "ar")]
+    [InlineData("/roadmap", "en")]
+    public async Task Without_the_numbers_the_texts_carry_none(string path, string lang)
+    {
+        var index = await File.ReadAllTextAsync(Path.Combine(_webRoot, "index.html"));
+        var html = DevPath.Api.Services.PageLanguage.Apply(index, lang, null, path, stats: null);
+        var title = Regex.Match(html, "<title>([^<]*)</title>").Groups[1].Value;
+        foreach (var text in new[] { title, Tag(html, "description")!, Tag(html, "og:description")!, Tag(html, "og:title")!, Tag(html, "og:image:alt")! })
+        {
+            Assert.False(string.IsNullOrWhiteSpace(text));
+            Assert.DoesNotMatch(@"[{}0-9]", text);
+            Assert.DoesNotContain("  ", text);
+        }
+    }
+
+    [Fact]
     public void Accept_language_picks_the_first_of_arabic_or_english()
     {
         Assert.Equal("ar", DevPath.Api.Services.PageLanguage.FromAcceptLanguage("ar"));
