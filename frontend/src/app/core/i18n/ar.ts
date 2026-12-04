@@ -469,6 +469,8 @@ export const ar: Translations = {
     title: 'قاموس المصطلحات', subtitle: 'المصطلحات التقنية المستخدمة في الدروس، بالإنجليزية والعربية، وكل مصطلح مربوط بالموضوع الذي يشرحه.',
     search: 'ابحث عن مصطلح بالإنجليزية أو بالعربية…', order: 'ترتيب العرض', count: 'عدد المصطلحات: {n}', empty: 'لا يوجد مصطلح يطابق هذا البحث.',
     explain: 'ما معنى «{term}»؟', letters: 'انتقل إلى حرف', learnIt: 'يُشرح في',
+    inLetter: 'مصطلحات حرف «{letter}»: {n} من {total}', results: 'مصطلحات تطابق البحث في كل الحروف: {n}',
+    prevLetter: 'الحرف السابق: {letter}', nextLetter: 'الحرف التالي: {letter}',
   },
   publicRoadmap: {
     tabTitle: 'خارطة طريق ‎.NET و Angular: {phases} مرحلة من الصفر لأول شغل',

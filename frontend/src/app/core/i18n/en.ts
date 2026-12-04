@@ -469,6 +469,8 @@ export const en = {
     title: 'Glossary', subtitle: 'The technical terms used in the lessons, in English and Arabic, each linked to the topic that explains it.',
     search: 'Search terms in English or Arabic…', order: 'Sort order', count: '{n} terms', empty: 'No term matches this search.',
     explain: 'What does "{term}" mean?', letters: 'Jump to a letter', learnIt: 'Explained in',
+    inLetter: '{n} terms under “{letter}” · {total} in all', results: '{n} terms match, in every letter',
+    prevLetter: 'Previous letter: {letter}', nextLetter: 'Next letter: {letter}',
   },
   publicRoadmap: {
     tabTitle: 'The .NET and Angular roadmap: {phases} phases from zero to your first job',
