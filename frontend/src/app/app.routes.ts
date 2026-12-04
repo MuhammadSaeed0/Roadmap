@@ -76,6 +76,10 @@ export const routes: Routes = [
   // The Pre-Roadmap guide is readable without an account (public layout); signed-in learners get the app route below.
   { path: 'pre-roadmap', canMatch: [guestMatch], loadComponent: () => import('./features/pre-roadmap/pre-roadmap.page'),
     data: { titleKey: 'preRoadmap.tabTitle', descriptionKey: 'preRoadmap.metaDescription', layout: 'auth', skin: 'threads' } },
+  // The roadmap is readable without an account too: phases, topic titles, hours and tools, read-only (no progress,
+  // lessons or videos). Signed-in learners get the full roadmap page below.
+  { path: 'roadmap', canMatch: [guestMatch], loadComponent: () => import('./features/roadmap/public-roadmap.page'),
+    data: { titleKey: 'publicRoadmap.tabTitle', descriptionKey: 'publicRoadmap.metaDescription', layout: 'auth', skin: 'threads' } },
   ...authRoutes.map((route) => ({ ...route, canActivate: [guestGuard], data: { ...route.data, layout: 'auth', skin: 'bird' } })),
   // A public profile: readable by anyone, signed in or not.
   { path: 'u/:handle', loadComponent: () => import('./features/profile/public-profile.page'), data: { titleKey: 'profile.title', layout: 'auth', skin: 'bird' } },

@@ -65,10 +65,33 @@ public static partial class PageLanguage
         "A free roadmap in English and Arabic to become a .NET and Angular developer: 166 topics with written lessons, videos, 250+ exercises, 66 projects and 900+ interview questions.",
         "en_US", "ar_EG");
 
-    /// <summary>Writes the language into index.html: html lang/dir, title, description, and the preview tags.</summary>
-    public static string Apply(string html, string lang, string? pageUrl = null)
+    // Public pages with their own words, so a shared link previews that page and not the front page. They match the
+    // page's tabTitle and metaDescription in the app's dictionaries. Keys are paths without a trailing slash.
+    private static readonly Dictionary<string, (Texts Arabic, Texts English)> PageTexts = new(StringComparer.OrdinalIgnoreCase)
     {
-        var t = lang == English ? EnglishTexts : ArabicTexts;
+        ["/roadmap"] = (
+            new Texts(
+                "خارطة طريق ‎.NET و Angular: 14 مرحلة من الصفر لأول شغل",
+                "شوف خارطة الطريق كاملة قبل ما تسجّل: 14 مرحلة و166 موضوعًا لتصبح مطوّر ‎.NET و Angular، مع الساعات المتوقعة والأدوات اللي هتستخدمها في كل مرحلة. مجانًا بالعربي والإنجليزي.",
+                "خارطة طريق ‎.NET و Angular: 14 مرحلة من الصفر لأول شغل",
+                "14 مرحلة و166 موضوعًا بالترتيب، مع الساعات المتوقعة والأدوات في كل مرحلة. شوفها كاملة قبل ما تعمل حساب مجاني.",
+                "ar_EG", "en_US"),
+            new Texts(
+                "The .NET and Angular roadmap: 14 phases from zero to your first job",
+                "See the whole roadmap before you sign up: 14 phases and 166 topics to become a .NET and Angular developer, with estimated hours and the tools you use in each phase. Free, in English and Arabic.",
+                "The .NET and Angular roadmap: 14 phases from zero to your first job",
+                "14 phases and 166 topics in order, with estimated hours and the tools for each phase. See all of it before you create a free account.",
+                "en_US", "ar_EG")),
+    };
+
+    /// <summary>Writes the language into index.html: html lang/dir, title, description, and the preview tags.</summary>
+    /// <param name="path">The request path; a public page listed in PageTexts gets its own title and description.</param>
+    public static string Apply(string html, string lang, string? pageUrl = null, string? path = null)
+    {
+        var page = path is null ? null : path.TrimEnd('/');
+        var t = page is not null && PageTexts.TryGetValue(page, out var own)
+            ? (lang == English ? own.English : own.Arabic)
+            : (lang == English ? EnglishTexts : ArabicTexts);
         string E(string s) => WebUtility.HtmlEncode(s);
         html = HtmlTag().Replace(html, $"<html lang=\"{lang}\" dir=\"{(lang == Arabic ? "rtl" : "ltr")}\">", 1);
         html = TitleTag().Replace(html, $"<title>{E(t.Title)}</title>", 1);
