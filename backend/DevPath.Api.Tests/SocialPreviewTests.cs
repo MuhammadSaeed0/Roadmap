@@ -145,6 +145,13 @@ public class SocialPreviewTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Every_page_carries_the_menu_switches()
+    {
+        var (html, _) = await PageAsync("/roadmap");
+        Assert.Contains("id=\"site-features\"", html);
+    }
+
+    [Fact]
     public void Accept_language_picks_the_first_of_arabic_or_english()
     {
         Assert.Equal("ar", DevPath.Api.Services.PageLanguage.FromAcceptLanguage("ar"));

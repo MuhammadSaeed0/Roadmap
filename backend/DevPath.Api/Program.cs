@@ -304,6 +304,8 @@ if (hasFrontend)
         var baseUrl = (app.Configuration["Frontend:BaseUrl"] ?? "").TrimEnd('/');
         html = PageLanguage.Apply(html, lang, baseUrl.Length == 0 ? null : $"{baseUrl}{http.Request.Path}{(explicitLang ? $"?lang={lang}" : "")}", http.Request.Path.Value);
         http.Response.Headers.Vary = "Accept-Language";
+        // Which optional pages the menus list (Features in appsettings.json; Services/SiteFeatures.cs).
+        html = SiteFeatures.Render(html, app.Configuration);
         var design = await published.GetAsync(ct);
         if (design is not null)
         {
