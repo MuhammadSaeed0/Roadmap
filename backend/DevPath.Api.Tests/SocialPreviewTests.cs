@@ -144,6 +144,21 @@ public class SocialPreviewTests : IAsyncLifetime
         Assert.DoesNotContain(expected, Regex.Match(home, "<title>([^<]*)</title>").Groups[1].Value);
     }
 
+    [Theory]
+    [InlineData("/about", "ar", "من نحن")]
+    [InlineData("/about?lang=en", "en", "About")]
+    [InlineData("/privacy", "ar", "سياسة الخصوصية")]
+    [InlineData("/privacy?lang=en", "en", "Privacy policy")]
+    [InlineData("/terms", "ar", "شروط الاستخدام")]
+    [InlineData("/terms?lang=en", "en", "Terms of use")]
+    public async Task The_trust_pages_have_their_own_title(string url, string lang, string expected)
+    {
+        var (html, _) = await PageAsync(url);
+        Assert.Contains($"<html lang=\"{lang}\"", html);
+        Assert.Contains(expected, Regex.Match(html, "<title>([^<]*)</title>").Groups[1].Value);
+        Assert.Contains(expected, Tag(html, "og:title")!);
+    }
+
     [Fact]
     public async Task Every_page_carries_the_menu_switches()
     {
