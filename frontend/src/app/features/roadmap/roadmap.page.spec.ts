@@ -24,9 +24,24 @@ async function render(data: Roadmap, api: Partial<ApiService> = {}): Promise<HTM
 }
 
 describe('RoadmapPage', () => {
+  it('counts the projects phase by its main projects, links to them, and hides a phase with nothing in it', async () => {
+    const projects = [1, 2, 3, 4].map(id => ({ id, slug: 'p' + id, titleEn: 'Project ' + id, titleAr: 'مشروع ' + id, techStack: '', percent: 0 }));
+    const el = await render({ currentPhaseId: 14, trackSlug: null, phases: [
+      phase(1, 0), phase(13, 0, { topicCount: 0, doneCount: 0 }), phase(14, 0, { topicCount: 0, doneCount: 0, projects }),
+    ] });
+    expect([...el.querySelectorAll('.phase')].map(p => p.id)).toEqual(['phase-1', 'phase-14']);
+    expect(el.querySelectorAll('.phase-tile').length).toBe(2);
+    expect(el.textContent).not.toContain('0/0');
+    expect(el.querySelectorAll('.phase-tile-meta')[1].textContent).toContain('4 projects');
+    const last = el.querySelector('#phase-14')!;
+    expect(last.querySelector('.phase-stats')?.textContent).toContain('4 projects');
+    expect(last.querySelectorAll('.project-tile').length).toBe(4);
+    expect(last.querySelector('a[href="/projects"]')?.textContent).toContain('Open the main projects page');
+  });
+
   it('offers a certificate only for a finished phase and opens its page', async () => {
     const issued: number[] = [];
-    const el = await render({ currentPhaseId: 2, trackSlug: null, phases: [phase(1, 100), phase(2, 40), phase(3, 100, { topicCount: 0 })] }, {
+    const el = await render({ currentPhaseId: 2, trackSlug: null, phases: [phase(1, 100), phase(2, 40), phase(3, 100, { topicCount: 0, projects: [{ id: 1, slug: 'tasks', titleEn: 'Task tracker', titleAr: 'متتبع المهام', techStack: 'ASP.NET Core', percent: 0 }] })] }, {
       issueCertificate: (phaseId: number) => { issued.push(phaseId); return Promise.resolve({ code: 'ABCDEFGHJKMN', phaseId, issuedAt: '2026-11-23T10:00:00Z' }); },
     });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

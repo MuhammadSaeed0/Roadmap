@@ -27,6 +27,14 @@ export type InterviewRating = 'NeedReview' | 'Partial' | 'Confident';
 export type DayOfWeek = 'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday';
 
 export const SKILLS: SkillArea[] = ['CSharp', 'AspNetCore', 'EfCore', 'SqlServer', 'TypeScript', 'Angular', 'FullStack', 'Testing', 'Git', 'DevOps', 'AI', 'Kotlin', 'Android', 'Professional'];
+/**
+ * Skills left out of the skill filters on /resources and /project-library: the site teaches .NET and Angular, and
+ * these have no library projects. Only the filter menus hide them; their data stays in the database.
+ * To bring a filter back, remove its name from this list.
+ */
+export const HIDDEN_FILTER_SKILLS: readonly SkillArea[] = ['AI', 'Kotlin', 'Android'];
+/** The skills offered in the skill filters on /resources and /project-library. */
+export const FILTER_SKILLS: SkillArea[] = SKILLS.filter(s => !HIDDEN_FILTER_SKILLS.includes(s));
 export const INTERVIEW_CATEGORIES: InterviewCategory[] = ['CSharp', 'DotNet', 'AspNetCore', 'EfCore', 'SqlServer', 'TypeScript', 'Angular', 'RestApi', 'Testing', 'Git', 'FullStackDesign',
   'DataStructures', 'Algorithms', 'ObjectOrientedDesign', 'SystemDesign', 'Concurrency', 'Behavioral', 'DevOps',
   'Kotlin', 'Android', 'Compose'];
