@@ -54,17 +54,19 @@
 @for (id of design.sections(); track id) {
   @switch (id) {
     @case ('facts') {
+      @if (facts().length > 0) {
       <section class="ld-facts" [attr.aria-label]="'landing.factsLabel' | t">
         <dl>
-          @for (f of facts; track f.key) {
+          @for (f of facts(); track f.key) {
             <div class="ld-fact">
               <app-icon [name]="f.icon" [size]="18" />
               <dt>{{ f.key | t }}</dt>
-              <dd><bdi dir="ltr">{{ f.n }}</bdi></dd>
+              <dd><bdi dir="ltr">{{ f.n | fmtNum }}</bdi></dd>
             </div>
           }
         </dl>
       </section>
+      }
     }
     @case ('steps') {
       <section class="ld-section" aria-labelledby="ld-steps-h">

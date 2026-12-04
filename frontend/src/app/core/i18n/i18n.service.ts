@@ -3,6 +3,7 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ar } from './ar';
 import { en, Translations } from './en';
+import { SiteStatsService } from '../site-stats.service';
 
 export type Lang = 'en' | 'ar';
 type Params = Record<string, string | number | null | undefined>;
@@ -36,6 +37,8 @@ export class I18nService {
   private readonly document = inject(DOCUMENT);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  /** The site's numbers, for titles and descriptions that mention them ({phases}, {topics}…). */
+  private readonly siteStats = inject(SiteStatsService);
 
   readonly lang = signal<Lang>(initialLang());
   readonly dir = computed(() => (this.lang() === 'ar' ? 'rtl' : 'ltr'));
@@ -55,8 +58,14 @@ export class I18nService {
       html.dir = this.dir();
       const app = dictionaries[lang].app.fullName;
       const page = this.pageKey();
-      const name = page ? this.t(page) : '';
-      const description = this.t(this.descriptionKey() ?? 'app.description');
+      // Texts with the site's numbers ({topics}…) are filled from SiteStatsService; until the numbers are known, a
+      // title that needs them falls back to the site name and a description to the site's own description.
+      const numbers = this.siteStats.params() ?? undefined;
+      const filled = (key: string) => this.t(key, numbers);
+      const pageName = page ? filled(page) : '';
+      const name = pageName.includes('{') ? '' : pageName;
+      const wanted = filled(this.descriptionKey() ?? 'app.description');
+      const description = wanted.includes('{') ? this.t('app.description') : wanted;
       const title = !name || name === page ? app : name.includes(app) ? name : `${name} · ${app}`;
       this.meta.updateTag({ name: 'description', content: description });
       this.title.setTitle(title);

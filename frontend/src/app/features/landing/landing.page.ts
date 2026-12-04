@@ -1,9 +1,10 @@
 import { TrackRecommenderComponent } from '../tracks/track-recommender.component';
-import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DesignService } from '../../core/design/design.service';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { TranslatePipe } from '../../core/i18n/pipes';
+import { FormatNumberPipe, TranslatePipe } from '../../core/i18n/pipes';
+import { SiteStatsService } from '../../core/site-stats.service';
 import { IconComponent } from '../../shared/icon.component';
 import { LandingVisualComponent } from './landing-visual.component';
 
@@ -17,14 +18,13 @@ export const loadPublicRoadmap = () => import('../roadmap/public-roadmap.page');
  * with the content's real numbers and an original drawing of the roadmap (no screenshots), and leads to sign-up.
  * Signed-in learners never see it: "/" matches the dashboard for them (see guestMatch in app.routes.ts).
  *
- * The numbers are those of the published .NET roadmap on 2026-11-30, counted from the seed files: 14 phases, 166
- * topics, 527 lessons, 253 exercises, 120 auto-checked challenges, 66 library projects, 966 interview questions.
- * Rounded down, so they stay true as content grows; update them when a roadmap is published.
+ * The numbers come from the database (core/site-stats.service.ts), the same ones as the meta description and the link
+ * preview, and appear once: in the figures strip. The other sections describe what is inside without numbers.
  */
 @Component({
   selector: 'app-landing-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TrackRecommenderComponent, RouterLink, IconComponent, TranslatePipe, LandingVisualComponent],
+  imports: [TrackRecommenderComponent, RouterLink, IconComponent, TranslatePipe, FormatNumberPipe, LandingVisualComponent],
   templateUrl: './landing.page.html',
   styleUrl: './landing.page.css',
 })
@@ -33,14 +33,20 @@ export default class LandingPage {
   /** The site design decides the hero's visual and the order of the sections (the owner edits it in the design studio). */
   protected readonly design = inject(DesignService);
 
-  protected readonly facts = [
-    { n: '14', key: 'landing.facts.phases', icon: 'map' },
-    { n: '166', key: 'landing.facts.topics', icon: 'book' },
-    { n: '500+', key: 'landing.facts.lessons', icon: 'note' },
-    { n: '250+', key: 'landing.facts.exercises', icon: 'code' },
-    { n: '100+', key: 'landing.facts.challenges', icon: 'target' },
-    { n: '950+', key: 'landing.facts.interviews', icon: 'chat' },
-  ];
+  private readonly siteStats = inject(SiteStatsService);
+  /** The figures strip; empty (and hidden) until the numbers are known. */
+  protected readonly facts = computed(() => {
+    const s = this.siteStats.stats();
+    return s ? [
+      { n: s.phases, key: 'landing.facts.phases', icon: 'map' },
+      { n: s.topics, key: 'landing.facts.topics', icon: 'book' },
+      { n: s.videos, key: 'landing.facts.videos', icon: 'video' },
+      { n: s.exercises, key: 'landing.facts.exercises', icon: 'code' },
+      { n: s.challenges, key: 'landing.facts.challenges', icon: 'target' },
+      { n: s.projects, key: 'landing.facts.projects', icon: 'folder' },
+      { n: s.interviewQuestions, key: 'landing.facts.interviews', icon: 'chat' },
+    ] : [];
+  });
 
   /** The four steps every topic follows. */
   protected readonly steps = [
@@ -77,6 +83,7 @@ export default class LandingPage {
   ].map(m => ({ ...m, translated: m.label.startsWith('landing.'), dy: m.label.startsWith('landing.') ? -26 : 5 }));
 
   constructor() {
+    this.siteStats.load();
     // The Pre-Roadmap guide is the page visitors open next. Fetch its code while the browser is idle after the
     // landing page has rendered, so the click doesn't wait for it (it took ~15 s on the host).
     const destroyRef = inject(DestroyRef);
