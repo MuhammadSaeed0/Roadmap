@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 
@@ -158,6 +159,22 @@ builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
     .AddConsistentValidationResponses();
 
+// The host sends about 20 KB/s, so bytes decide how fast a page opens. JSON shrinks 4-10 times (the roadmap answer:
+// 148 KB → 39 KB). Static bundles keep their build-time Brotli copies (PrecompressedStaticFiles); this covers
+// the API answers and the HTML of the app routes. No answer mixes a secret with text the visitor typed, so
+// compressing over HTTPS is safe here (the sign-in cookie travels in headers, which this doesn't touch).
+builder.Services.AddResponseCompression(o =>
+{
+    o.EnableForHttps = true;
+    o.Providers.Add<BrotliCompressionProvider>();
+    o.Providers.Add<GzipCompressionProvider>();
+    o.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["application/problem+json"]);
+});
+// Brotli "optimal" (quality 4): the roadmap answer 148 KB → 39 KB in about 8 ms; "fastest" only reached 68 KB.
+// Gzip (for the rare browser without Brotli) stays fast.
+builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = System.IO.Compression.CompressionLevel.Optimal);
+builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = System.IO.Compression.CompressionLevel.Fastest);
+
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddOpenApi();
@@ -273,6 +290,8 @@ static void NoCacheForHtml(StaticFileResponseContext ctx)
     if (cacheControl is not null) ctx.Context.Response.Headers.CacheControl = cacheControl;
 }
 
+// After the static files (they bring their own Brotli copies), before everything that writes JSON or the app's HTML.
+app.UseResponseCompression();
 if (app.Environment.IsDevelopment()) app.UseCors(FrontendCors);
 app.UseMiddleware<OriginCheckMiddleware>();
 app.UseAuthentication();
@@ -307,9 +326,11 @@ if (hasFrontend)
         var stats = await siteStats.TryGetAsync();
         html = PageLanguage.Apply(html, lang, baseUrl.Length == 0 ? null : $"{baseUrl}{http.Request.Path}{(explicitLang ? $"?lang={lang}" : "")}", http.Request.Path.Value, stats);
         html = SiteStatsService.Render(html, stats);
-        http.Response.Headers.Vary = "Accept-Language";
+        http.Response.Headers.Vary = "Accept-Language, Cookie";
         // Which optional pages the menus list (Features in appsettings.json; Services/SiteFeatures.cs).
         html = SiteFeatures.Render(html, app.Configuration);
+        // The app's code from Cloudflare Pages, unless this browser couldn't reach it (Services/CdnAssets.cs).
+        if (CdnAssets.Origin(app.Configuration) is { } cdn && !CdnAssets.TurnedOff(http.Request)) html = CdnAssets.Render(html, cdn);
         var design = await published.GetAsync(ct);
         if (design is not null)
         {

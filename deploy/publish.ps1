@@ -102,6 +102,52 @@ try {
 $browserDir = Join-Path $frontend 'dist\frontend\browser'
 if (-not (Test-Path (Join-Path $browserDir 'index.html'))) { throw "The Angular build output wasn't found in $browserDir." }
 
+# ---------- 3b. The app's code to Cloudflare Pages ----------
+# The host sends about 20 KB/s; Cloudflare 50 times more. Only with -Deploy and the two Cloudflare secrets
+# (CLOUDFLARE_API_TOKEN with "Cloudflare Pages: Edit", CLOUDFLARE_ACCOUNT_ID). The upload gets an address of its own
+# (https://<id>.<project>.pages.dev) that never changes, and the site's index.html points at it
+# (Frontend__CdnOrigin, backend Services/CdnAssets.cs). Any failure here only means the site serves its own copies, as before.
+if ($Deploy -and $env:CLOUDFLARE_API_TOKEN -and $env:CLOUDFLARE_ACCOUNT_ID) {
+    Step 'Uploading the app''s code to Cloudflare Pages'
+    $cdnProject = if ($env:CDN_PROJECT) { $env:CDN_PROJECT } else { 'devpath-cdn' }
+    $cdnDir = Join-Path $out 'cdn'
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        Push-Location $frontend
+        try {
+            node scripts/cdn-stage.mjs $browserDir $cdnDir
+            if ($LASTEXITCODE -ne 0) { throw 'Preparing the CDN folder failed.' }
+            # Creates the project on the first deploy; afterwards this only reports that it exists.
+            npx --yes wrangler@4 pages project create $cdnProject --production-branch main 2>&1 | Out-Null
+            $upload = (npx --yes wrangler@4 pages deploy $cdnDir --project-name $cdnProject --branch main --commit-dirty=true 2>&1 | Out-String)
+            $uploadExit = $LASTEXITCODE
+        } finally { Pop-Location }
+        Write-Host $upload
+        if ($uploadExit -ne 0) { throw "wrangler pages deploy failed (exit code $uploadExit)." }
+        # The upload's own address ("Take a peek over at …"), not the branch alias wrangler prints after it.
+        $found = [regex]::Match($upload, 'peek over at (https://[a-z0-9]+\.[a-z0-9-]+\.pages\.dev)')
+        if (-not $found.Success) { throw 'The upload''s address was not in the wrangler output.' }
+        $cdn = $found.Groups[1].Value
+        # The browser loads the bundles cross-origin: check one arrives, with the CORS header.
+        $main = [regex]::Match((Get-Content -Raw (Join-Path $browserDir 'index.html')), 'main-[\w-]+\.js').Value
+        $ok = $false
+        for ($attempt = 1; $attempt -le 6 -and -not $ok; $attempt++) {
+            try {
+                $check = Invoke-WebRequest -Uri "$cdn/$main" -Headers @{ Origin = 'https://example.com' } -UseBasicParsing -TimeoutSec 30
+                $ok = $check.StatusCode -eq 200 -and $check.Headers['Access-Control-Allow-Origin'] -eq '*'
+            } catch { }
+            if (-not $ok) { Start-Sleep -Seconds 5 }
+        }
+        if (-not $ok) { throw "$cdn/$main did not answer 200 with Access-Control-Allow-Origin: *." }
+        $appSettings['Frontend__CdnOrigin'] = $cdn
+        Write-Host "The app's code is served from $cdn" -ForegroundColor Green
+    } catch {
+        Write-Warning "Cloudflare Pages: $($_.Exception.Message) The site serves its own copies of the app's code."
+        Write-Host "::warning title=CDN not used::$($_.Exception.Message)"
+    } finally { $ErrorActionPreference = $previous }
+}
+
 Step 'Publishing the API'
 if (Test-Path $publishDir) { Get-ChildItem -LiteralPath $publishDir -Force | Remove-Item -Recurse -Force }
 $publishArgs = @('publish', $api, '-c', 'Release', '-o', $publishDir, '--nologo')
@@ -202,4 +248,7 @@ for ($attempt = 1; $attempt -le 10 -and -not $healthy; $attempt++) {
 if (-not $healthy) { throw "$baseUrl/api/health did not report ok. Check the site's logs in the control panel." }
 $page = Invoke-WebRequest -Uri "$baseUrl/sign-in" -UseBasicParsing -TimeoutSec 60
 if ($page.Content -notmatch '<app-root') { throw "$baseUrl/sign-in did not return the Angular app." }
+if ($appSettings['Frontend__CdnOrigin'] -and $page.Content -notmatch [regex]::Escape($appSettings['Frontend__CdnOrigin'])) {
+    Write-Host "::warning title=CDN not in the page::$baseUrl/sign-in doesn't name $($appSettings['Frontend__CdnOrigin'])"
+}
 Write-Host "Live: $baseUrl (health ok, app served)." -ForegroundColor Green

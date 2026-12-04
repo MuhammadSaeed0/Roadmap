@@ -1,0 +1,47 @@
+# Uploads the app's code to a Cloudflare Pages preview (not the address the live site uses), to measure the CDN before a
+# change reaches main. Runs on pushes to feature/cdn* branches and by hand. The live upload is in deploy/publish.ps1.
+name: CDN preview
+
+on:
+  push:
+    branches: ['feature/cdn*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build the app
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx ng build --configuration production
+          node scripts/cdn-stage.mjs dist/frontend/browser ../cdn
+          cp dist/frontend/browser/index.html ../cdn-index.html
+      - name: Upload to Cloudflare Pages (preview)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 pages project create devpath-cdn --production-branch main || true
+          npx --yes wrangler@4 pages deploy cdn --project-name devpath-cdn --branch preview --commit-dirty=true | tee wrangler.txt
+          url=$(grep -oE 'peek over at https://[a-z0-9]+\.[a-z0-9-]+\.pages\.dev' wrangler.txt | grep -oE 'https://.*')
+          echo "CDN preview: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+          main=$(grep -oE 'main-[A-Za-z0-9_-]+\.js' cdn-index.html | head -1)
+          curl -sSI --retry 5 --retry-delay 10 --retry-all-errors -H 'Origin: https://example.com' "$url/$main" | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdn-preview
+          path: |
+            cdn
+            cdn-index.html
+          retention-days: 3
