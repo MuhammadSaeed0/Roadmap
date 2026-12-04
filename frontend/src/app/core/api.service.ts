@@ -138,6 +138,10 @@ export class ApiService {
   // ----- Topic videos -----
   topicVideos(topicId: number) { return this.get<M.TopicVideos>(`/topics/${topicId}/videos`); }
   videoLibrary(language: M.VideoLanguage | null = null, all = false) { return this.get<M.VideoLibrary>(`/videos/library`, { language, all: all || null }); }
+  /** The /videos page: phases and topics with counts first, then a phase's videos when it is opened, and server search. */
+  videoOutline(all = false) { return this.get<M.VideoOutline>(`/videos/library/outline`, { all: all || null }); }
+  videoPhase(phaseId: number, all = false) { return this.get<M.VideoLibraryTopic[]>(`/videos/library/phases/${phaseId}`, { all: all || null }); }
+  videoSearch(q: string, all = false) { return this.get<M.VideoLibrary['phases']>(`/videos/library/search`, { q, all: all || null }); }
   savedVideos() { return this.get<M.SavedVideo[]>(`/videos/saved`); }
   /** The API checks the link with YouTube before saving it. */
   addTopicVideo(topicId: number, url: string) { return this.post<M.TopicVideo>(`/topics/${topicId}/videos`, { url }); }

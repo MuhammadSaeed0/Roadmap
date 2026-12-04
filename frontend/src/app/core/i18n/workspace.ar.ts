@@ -89,5 +89,7 @@ export const workspaceAr: Widen<typeof workspaceEn> = {
     tabs: 'قوائم الفيديو', tabAll: 'كل الفيديوهات', tabSaved: 'المحفوظة',
     savedEmpty: 'لم تحفظ أي فيديو بعد.', savedEmptyHint: 'استخدم زر الحفظ على أي فيديو، هنا أو في صفحة موضوع أو في مشروع، ليظهر في هذه القائمة.',
     savedNoMatch: 'لا يوجد فيديو محفوظ يطابق هذه المرشحات.', savedFrom: 'محفوظ من: {topic}',
+    showEnglish: 'اعرض الفيديوهات الإنجليزية كمان: {n}', showEnglishHere: 'اعرض الفيديوهات الإنجليزية: {n}', noArabic: 'لسه مفيش فيديو عربي للموضوع ده.',
+    showMore: 'اعرض المزيد: {n}', showLess: 'اعرض أقل', searching: 'جارٍ البحث…', phaseError: 'الفيديوهات دي ما اتحمّلتش.',
   },
 };

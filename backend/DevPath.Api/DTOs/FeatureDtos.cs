@@ -241,6 +241,11 @@ public record SavedVideoDto(int TopicId, string TopicTitleEn, string TopicTitleA
 
 public record VideoLibraryTopicDto(int Id, string Slug, string TitleEn, string TitleAr, SkillArea Skill, IReadOnlyList<TopicVideoDto> Videos);
 
+/// <summary>The video library without its videos: phases and topics with their counts. Videos come per phase.</summary>
+public record VideoOutlineDto(IReadOnlyList<VideoOutlinePhaseDto> Phases, int EnglishCount, int ArabicCount, int WatchedCount);
+public record VideoOutlinePhaseDto(int Id, int Order, string TitleEn, string TitleAr, IReadOnlyList<VideoOutlineTopicDto> Topics);
+public record VideoOutlineTopicDto(int Id, string Slug, string TitleEn, string TitleAr, SkillArea Skill, int Arabic, int English, int Watched);
+
 /// <param name="Status">"ok", or why suggestions couldn't be refreshed: "not_configured", "quota_exceeded", "unavailable".</param>
 public record TopicVideosDto(string Status, string SearchQuery, IReadOnlyList<TopicVideoDto> Videos);
 
