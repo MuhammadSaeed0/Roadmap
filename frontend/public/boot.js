@@ -33,3 +33,19 @@
     html.dataset.theme = theme;
   } catch (e) { /* defaults apply */ }
 })();
+
+// The app's code may come from a CDN (backend Services/CdnAssets.cs). If this browser can't load it from there (the CDN
+// is down or blocked), ask the site for its own copies for a day and open the page again. Load errors don't bubble,
+// so this listens in the capture phase; it is registered here, before the page names the stylesheet and main script.
+// core/missing-code.ts does the same for a page's code that fails later.
+(function () {
+  function cdnOff() { return /(^|;\s*)devpath_cdn=off/.test(document.cookie); }
+  window.addEventListener('error', function (event) {
+    var el = event.target;
+    if (!el || (el.tagName !== 'SCRIPT' && el.tagName !== 'LINK')) return;
+    var url = el.src || el.href || '';
+    if (!/^https:\/\//.test(url) || url.indexOf(location.origin + '/') === 0 || cdnOff()) return;
+    document.cookie = 'devpath_cdn=off; max-age=86400; path=/; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+    location.reload();
+  }, true);
+})();

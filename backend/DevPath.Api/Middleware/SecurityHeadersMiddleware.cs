@@ -2,7 +2,8 @@ namespace DevPath.Api.Middleware;
 
 /// <summary>
 /// Browser hardening headers on every response. The app's content security policy only allows this
-/// site's own scripts, plus YouTube for the embedded videos and their thumbnails.
+/// site's own scripts (and the CDN's copies of them, when Frontend:CdnOrigin is set), plus YouTube for the embedded
+/// videos and their thumbnails.
 ///
 /// The code runners under /runners/ get a policy of their own. The app loads them in sandboxed iframes
 /// without allow-same-origin, so they run with an opaque origin and can't use the learner's session;
@@ -14,10 +15,17 @@ public class SecurityHeadersMiddleware(RequestDelegate next, IConfiguration conf
     public const string RunnersPath = "/runners/";
     public const string PreviewPath = "/runners/preview/";
 
-    private const string AppPolicy =
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; " +
-        "font-src 'self' data:; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; " +
-        "worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+    // The app's code may come from the CDN in Frontend:CdnOrigin (Services/CdnAssets.cs): its scripts, styles, fonts and
+    // the images its stylesheet names. Nothing else is allowed from there.
+    private readonly string _appPolicy = AppPolicy(Services.CdnAssets.Origin(config));
+
+    private static string AppPolicy(string? cdn)
+    {
+        var code = cdn is null ? "" : $" {cdn}";
+        return $"default-src 'self'; script-src 'self'{code}; style-src 'self' 'unsafe-inline'{code}; img-src 'self' data: https://i.ytimg.com{code}; " +
+               $"font-src 'self' data:{code}; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; " +
+               "worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+    }
 
     private readonly string? _publicOrigin =
         Uri.TryCreate(config["Frontend:BaseUrl"], UriKind.Absolute, out var site) ? site.GetLeftPart(UriPartial.Authority) : null;
@@ -50,7 +58,7 @@ public class SecurityHeadersMiddleware(RequestDelegate next, IConfiguration conf
         {
             // Same origin only: the owner's design previews show the site inside its own frames; other sites still can't.
             headers.XFrameOptions = "SAMEORIGIN";
-            headers.ContentSecurityPolicy = AppPolicy;
+            headers.ContentSecurityPolicy = _appPolicy;
         }
         return next(context);
     }

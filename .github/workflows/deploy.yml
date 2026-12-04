@@ -73,6 +73,10 @@ jobs:
 
       - name: Test, build, check and deploy
         shell: pwsh
+        # With these two, the app's code is served from Cloudflare Pages (deploy/publish.ps1, step 3b).
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: ./deploy/publish.ps1 -Deploy
 
       - name: Remove the secrets file

@@ -326,9 +326,11 @@ if (hasFrontend)
         var stats = await siteStats.TryGetAsync();
         html = PageLanguage.Apply(html, lang, baseUrl.Length == 0 ? null : $"{baseUrl}{http.Request.Path}{(explicitLang ? $"?lang={lang}" : "")}", http.Request.Path.Value, stats);
         html = SiteStatsService.Render(html, stats);
-        http.Response.Headers.Vary = "Accept-Language";
+        http.Response.Headers.Vary = "Accept-Language, Cookie";
         // Which optional pages the menus list (Features in appsettings.json; Services/SiteFeatures.cs).
         html = SiteFeatures.Render(html, app.Configuration);
+        // The app's code from Cloudflare Pages, unless this browser couldn't reach it (Services/CdnAssets.cs).
+        if (CdnAssets.Origin(app.Configuration) is { } cdn && !CdnAssets.TurnedOff(http.Request)) html = CdnAssets.Render(html, cdn);
         var design = await published.GetAsync(ct);
         if (design is not null)
         {
