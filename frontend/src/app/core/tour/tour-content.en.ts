@@ -83,7 +83,7 @@ export const content: TourContent = {
     guide: { title: 'Guided project', summary: 'One project from start to finish: what you will learn, what to build, the steps with hints you reveal one at a time, and how to know it is done. Tick each step off as you go.' },
   },
   sections: {
-    nav: { title: 'Main menu', body: 'Every page of DevPath is in these menus, grouped by what you do there: My progress, Learn, Watch & read, Build & practise, Interviews & notes, and Account. The group you’re in is underlined, and each group has its own colour.' },
+    nav: { title: 'Main menu', body: 'The five pages you use most are always here: Dashboard, Roadmap, Practice, Videos and Interviews. Every other page is under More, grouped as Learn, Build, Career and Community. On a phone this menu is the bar at the bottom of the screen.' },
     menu: { title: 'Main menu', body: 'Open the menu to reach every page of DevPath, listed by group.' },
     search: { title: 'Search everything', body: 'Find topics, projects, tasks, exercises, interview questions, resources and your notes from one box.' },
     'quick-add': { title: 'Quick add', body: 'Write a new note or log a study session without leaving the page you’re on. Logged sessions count toward your daily goal and streak.' },

@@ -4,12 +4,15 @@
 export const en = {
   app: { name: 'DevPath', fullName: 'DevPath', description: 'A free, bilingual roadmap to become a full-stack .NET and Angular developer: lessons, videos, exercises, projects and interview practice.' },
   nav: {
+    // The top bar and tab bar: five main pages, then "More" with the groups below.
+    tab: { dashboard: 'Dashboard', roadmap: 'Roadmap', practice: 'Practice', videos: 'Videos', interviews: 'Interviews' },
+    main: 'Main', more: 'More', allPages: 'All pages', careerGroup: 'Career', community: 'Community',
     preRoadmap: 'Pre-Roadmap',
     guides: 'Project library',
     dashboard: 'Dashboard', glossary: 'Glossary', roadmap: 'My Roadmap', library: 'Learning Library', projects: 'Main Projects',
     practice: 'Practice Lab', interviews: 'Interview Preparation', resources: 'Resources', notes: 'My Notes',
     progress: 'Reviews & Sessions', career: 'Career Readiness', settings: 'Settings', search: 'Search',
-    learn: 'Learn', build: 'Build & practise', track: 'My progress', manage: 'Manage', admin: 'Administration', marketing: 'Marketing Studio', invite: 'Invite friends', tracks: 'Roadmaps',
+    learn: 'Learn', build: 'Build', track: 'My progress', manage: 'Manage', admin: 'Administration', marketing: 'Marketing Studio', invite: 'Invite friends', tracks: 'Roadmaps',
     playground: 'Code Playground', videos: 'Video Library', cv: 'CV Builder', skills: 'Developer Level', challenges: 'Challenges',
     watch: 'Watch & read', prepare: 'Interviews & notes', account: 'Account',
     discussions: 'Discussions', paths: 'Learning Paths', reviews: 'Peer reviews',

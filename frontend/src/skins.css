@@ -356,25 +356,11 @@
 .topbar .auth-brand .brand-text small { color: var(--bar-text); opacity: 0.8; }
 .topbar :focus-visible { outline-color: var(--bar-text); }
 
-/* Narrow screens: the menus fold into one panel under the bar, with every group listed. */
-@media (max-width: 1240px) {
-  .icon-btn.menu-btn { display: inline-grid; order: -1; }
-  .topnav {
-    display: none; position: absolute; inset-inline: 0; top: 100%; z-index: 40; flex-direction: column; align-items: stretch; gap: 0;
-    max-height: calc(100vh - var(--topbar-h)); max-height: calc(100dvh - var(--topbar-h)); overflow-y: auto; padding: 8px 16px 16px;
-    /* Scrolling the open menu never scrolls the page behind it. */
-    overscroll-behavior: contain;
-    background: var(--surface); border-bottom: 1px solid var(--border); box-shadow: var(--shadow-lg);
-  }
-  .topnav.open { display: flex; }
-  /* While the menu is open the page behind it stays still (set by the shell). */
+/* Up to 960px the top menu gives way to the tab bar at the bottom of the screen (see the tab bar rules at the end). */
+@media (max-width: 960px) {
+  .topnav { display: none; }
+  /* While the "More" sheet is open the page behind it stays still (set by the shell). */
   html.nav-locked, html.nav-locked body { overflow: hidden; }
-  .topnav .nav-trigger { width: 100%; height: auto; padding: 12px 8px 4px; color: var(--muted); font-size: 0.82rem; pointer-events: none; box-shadow: none; }
-  .topnav .nav-trigger .icon { display: none; }
-  .topnav .nav-panel { display: block; position: static; padding: 0; border: 0; box-shadow: none; background: none; }
-  /* Single-item groups render as a plain link — make them look like a normal nav item, not a group header. */
-  .topnav > a.nav-trigger { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 10px 8px; color: var(--text-2); font-size: 0.94rem; font-weight: 400; }
-  .topnav > a.nav-trigger > .icon { display: inline-flex; }
 }
 @media (max-width: 640px) { .topbar .brand-name { display: none; } }
 /* The menus keep their width; the search field gives way first. */
@@ -479,10 +465,9 @@
 [data-skin='chatgreen'] .qa-head { background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--glass-edge); }
 [data-skin='chatgreen'] .qa-body { background: color-mix(in srgb, var(--bubble-out) 94%, transparent); border: 1px solid var(--glass-edge); }
 [data-skin='tube'] .chip-rail .chip.active { background: var(--accent); color: var(--on-accent); }
-@media (max-width: 1240px) { :root[data-skin] .topnav { background: color-mix(in srgb, var(--surface) 97%, transparent); } }
 
 /* Wide screens with a mouse: a menu opens when the pointer is over its group (a click still toggles it). */
-@media (hover: hover) and (min-width: 1241px) {
+@media (hover: hover) and (min-width: 961px) {
   .nav-menu:hover .nav-panel { display: block; }
   .nav-menu:hover .nav-trigger { background: var(--bar-hover); }
   .nav-panel { top: 100%; margin-top: 8px; }
@@ -502,10 +487,65 @@
 .nav-link:hover { text-decoration: none; }
 .nav-link.current { box-shadow: inset 0 -2px 0 var(--bar-text); border-end-start-radius: 0; border-end-end-radius: 0; }
 [data-skin='tube'] .segmented button { padding: 6px 16px; }
-@media (max-width: 1240px) { .topnav .nav-link { pointer-events: auto; color: var(--text-2); font-size: 0.94rem; padding: 10px 8px; box-shadow: none; } }
 .topnav > .nav-link { margin: 0; padding: 0 12px; color: var(--bar-text); font-weight: 500; font-size: 0.92rem; }
 .topnav > .nav-link > .icon { display: none; }
 .topnav > .nav-link:hover { background: var(--bar-hover); color: var(--bar-text); }
 
 /* Jumping to a phase (from the ring rail or a link) stops below the sticky top bar, with the phase header fully in view. */
 .timeline > .phase { scroll-margin-top: calc(var(--topbar-h) + 20px); }
+
+/* ---------- Main menu: five pages, "More", and the phone tab bar ---------- */
+/* The "More" panel on wide screens: the groups side by side. */
+.more-panel { inset-inline: auto 0; display: none; grid-template-columns: repeat(2, minmax(190px, 1fr)); gap: 4px 16px; padding: 12px; min-width: 440px; }
+.more-panel.show { display: grid; }
+@media (hover: hover) and (min-width: 961px) { .more-menu:hover .more-panel { display: grid; } }
+.more-group ul { list-style: none; margin: 0; padding: 0; }
+.more-label { margin: 6px 8px 4px; font-size: 0.76rem; font-weight: 650; color: var(--muted); }
+.more-group a {
+  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px; border-radius: var(--radius-sm);
+  color: var(--text-2); text-decoration: none;
+}
+.more-group a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+.more-group a.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.more-group a .icon { flex: none; color: var(--muted); }
+.more-group a.active .icon { color: var(--accent-text); }
+
+/* The tab bar: phones and small tablets only. */
+.tabbar { display: none; }
+@media (max-width: 960px) {
+  .tabbar {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); position: fixed; inset-inline: 0; bottom: 0; z-index: 45;
+    padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--border);
+    box-shadow: 0 -6px 20px -14px rgb(0 0 0 / 0.35);
+  }
+  .tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; padding: 6px 2px;
+    border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.7rem; line-height: 1.15; text-decoration: none; cursor: pointer;
+  }
+  .tab:hover { color: var(--text); text-decoration: none; }
+  .tab.current { color: var(--accent-text); font-weight: 650; }
+  .tab.current .icon { color: var(--accent); }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 10px; }
+  .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Room for the bar under the page; the floating help button and the toasts sit above it. */
+  main.content { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
+  .help-floating { bottom: calc(72px + env(safe-area-inset-bottom)) !important; }
+  .toasts { bottom: calc(76px + env(safe-area-inset-bottom)); }
+
+  .sheet-backdrop { position: fixed; inset: 0; z-index: 46; background: rgb(0 0 0 / 0.4); animation: tour-fade 0.15s ease; }
+  .more-sheet {
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 47; max-height: min(80vh, 640px); max-height: min(80dvh, 640px); overflow-y: auto;
+    overscroll-behavior: contain; padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+    background: var(--surface); border-radius: 18px 18px 0 0; box-shadow: var(--shadow-lg);
+  }
+  .more-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -8px; padding: 8px 0; background: var(--surface); }
+  .more-sheet-head h2 { margin: 0; font-size: 1.05rem; }
+  .more-sheet .more-group a { min-height: 48px; font-size: 0.97rem; }
+}
+/* Small laptops and large tablets in landscape (961-1240px): the five pages and "More" keep their room; the site's
+   name beside the mark and the search field give way first. */
+@media (min-width: 961px) and (max-width: 1240px) {
+  .topbar .brand-name { display: none; }
+  .topbar .topbar-search { min-width: 44px; flex-basis: 44px; }
+  .topnav > .nav-link, .more-menu .nav-trigger { padding-inline: 9px; }
+}

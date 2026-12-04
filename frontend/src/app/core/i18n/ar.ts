@@ -6,12 +6,14 @@ import { Translations } from './en';
 export const ar: Translations = {
   app: { name: 'مسار المبرمج', fullName: 'مسار المبرمج', description: 'خارطة طريق مجانية بالعربي والإنجليزي لتصبح مطوّر Full-Stack بـ .NET و Angular: دروس وفيديوهات وتمارين ومشاريع وتحضير للمقابلات.' },
   nav: {
+    tab: { dashboard: 'لوحتي', roadmap: 'الخارطة', practice: 'التدريب', videos: 'الفيديوهات', interviews: 'المقابلات' },
+    main: 'الأساسية', more: 'المزيد', allPages: 'كل الصفحات', careerGroup: 'المسار المهني', community: 'المجتمع',
     preRoadmap: 'قبل خارطة الطريق',
     guides: 'مكتبة المشاريع',
     dashboard: 'لوحة المعلومات', glossary: 'قاموس المصطلحات', roadmap: 'خارطة طريقي', library: 'مكتبة التعلم', projects: 'المشاريع الرئيسية',
     practice: 'مختبر التدريب', interviews: 'التحضير للمقابلات', resources: 'المصادر', notes: 'ملاحظاتي',
     progress: 'المراجعة والجلسات', career: 'الجاهزية المهنية', settings: 'الإعدادات', search: 'بحث',
-    learn: 'تعلّم', build: 'ابنِ وتدرّب', track: 'تقدّمي', manage: 'الإدارة', admin: 'لوحة الإدارة', marketing: 'استوديو التسويق', invite: 'ادعُ أصدقاءك', tracks: 'خرائط الطريق',
+    learn: 'تعلّم', build: 'ابنِ', track: 'تقدّمي', manage: 'الإدارة', admin: 'لوحة الإدارة', marketing: 'استوديو التسويق', invite: 'ادعُ أصدقاءك', tracks: 'خرائط الطريق',
     playground: 'ساحة البرمجة', videos: 'مكتبة الفيديوهات', cv: 'منشئ السيرة الذاتية', skills: 'مستوى المطوّر', challenges: 'التحديات',
     watch: 'شاهد واقرأ', prepare: 'المقابلات والملاحظات', account: 'الحساب',
     discussions: 'النقاشات', paths: 'مسارات التعلم', reviews: 'مراجعات الأقران',
