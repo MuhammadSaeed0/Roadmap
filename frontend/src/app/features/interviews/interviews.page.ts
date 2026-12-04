@@ -1,12 +1,12 @@
 import { RoadmapScopeComponent } from '../../shared/roadmap-scope.component';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { ApiError } from '../../core/api-error';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LocalizePipe, TranslatePipe } from '../../core/i18n/pipes';
 import { createLoader } from '../../core/loader';
-import { Difficulty, INTERVIEW_CATEGORIES, InterviewCategory, InterviewQuestion, InterviewRating } from '../../core/models';
+import { Difficulty, INTERVIEW_CATEGORIES, InterviewCategory, InterviewQuestion, InterviewRating, InterviewTopicOption } from '../../core/models';
 import { ToastService } from '../../core/ui-services';
 import { CodeBlockComponent } from '../../shared/code-block.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -15,8 +15,10 @@ import { EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, Progress
 
 type Mode = 'study' | 'practice' | 'mock';
 
-/** Study mode renders questions in batches of this size; there are hundreds of them. */
-const PAGE_SIZE = 40;
+/** Questions per request. The page used to download all of them (~950, about 1.3 MB) at once. */
+export const PAGE_SIZE = 20;
+/** How long the search waits after the last key before asking the server. */
+const SEARCH_DELAY_MS = 300;
 
 @Component({
   selector: 'app-interviews-page',
@@ -43,67 +45,107 @@ export default class InterviewsPage {
   protected readonly difficulty = signal<Difficulty | ''>('');
   /** Topic filter (?topic=<id>); 0 means every topic. */
   protected readonly topic = signal(Number(this.query.get('topic')) || 0);
+  /** What is typed in the search box, and the term sent to the server once typing pauses. */
   protected readonly search = signal('');
-  protected readonly limit = signal(PAGE_SIZE);
-  protected readonly focusId = signal<number | null>(Number(this.query.get('question')) || null);
+  private readonly term = signal('');
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
   protected readonly revealed = signal(new Set<number>());
   protected readonly index = signal(0);
   protected readonly busy = signal(false);
 
   /** Show every roadmap's content instead of the learner's roadmap only. */
   protected readonly everyRoadmap = signal(false);
-  /** Every question of the roadmap (or of every roadmap), loaded once; all filters work in the browser. */
-  protected readonly data = createLoader(() => this.api.interviews({ all: this.everyRoadmap() || null }));
-  /**
-   * The questions that matched the rating filter when it was chosen. Rating a question while the filter is on
-   * doesn't make it vanish from the list (or move the practice position) until the filter is chosen again.
-   */
-  private readonly ratingMatches = signal<Set<number> | null>(null);
-  /** Category and rating filters, applied to the loaded list. */
-  private readonly inCategory = computed(() => {
-    const category = this.category();
-    const matches = this.ratingMatches();
-    return (this.data.value()?.questions ?? []).filter(q => (!category || q.category === category) && (!matches || matches.has(q.id)));
+  /** The category counters (for example C# 1/52): a small response of their own. */
+  protected readonly counts = createLoader(() => this.api.interviewCounts(this.everyRoadmap()));
+
+  /** The questions loaded so far for the current filters, a page at a time. */
+  protected readonly items = signal<InterviewQuestion[]>([]);
+  /** How many questions match the current filters on the server. */
+  protected readonly total = signal(0);
+  private readonly pagesLoaded = signal(0);
+  private readonly topicOptions = signal<InterviewTopicOption[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly error = signal<ApiError | null>(null);
+  /** The first page for the current filters has arrived. */
+  protected readonly ready = signal(false);
+  private request = 0;
+
+  /** A question opened from a link (?question=<id>, from a topic page or the search), shown first and open. */
+  protected readonly pinned = signal<InterviewQuestion | null>(null);
+
+  /** The mock interview chooses from a brief list (id, category, level) and then reads only the questions it picked. */
+  protected readonly briefs = createLoader(() => this.api.interviewBriefs(this.everyRoadmap()), { immediate: false });
+
+  /** The topic filter's choices, in alphabetical order. */
+  protected readonly topics = computed(() => [...this.topicOptions()]
+    .sort((a, b) => this.i18n.pick(a.titleEn, a.titleAr).localeCompare(this.i18n.pick(b.titleEn, b.titleAr), this.i18n.lang())));
+  /** Study mode: the linked question first, then the loaded page(s). */
+  protected readonly visible = computed(() => {
+    const pinned = this.pinned();
+    return pinned ? [pinned, ...this.items().filter(q => q.id !== pinned.id)] : this.items();
   });
-  /** The topics the loaded questions belong to, for the topic filter, in alphabetical order. */
-  protected readonly topics = computed(() => {
-    const seen = new Map<number, { id: number; titleEn: string; titleAr: string; count: number }>();
-    for (const q of this.inCategory()) {
-      const t = seen.get(q.topicId) ?? { id: q.topicId, titleEn: q.topicTitleEn, titleAr: q.topicTitleAr, count: 0 };
-      t.count++;
-      seen.set(q.topicId, t);
-    }
-    return [...seen.values()].sort((a, b) => this.i18n.pick(a.titleEn, a.titleAr).localeCompare(this.i18n.pick(b.titleEn, b.titleAr), this.i18n.lang()));
-  });
-  /** Topic, difficulty and text search on top of the category and rating filters. */
-  protected readonly questions = computed(() => {
-    const level = this.difficulty();
-    const topic = this.topic();
-    const term = this.search().trim().toLowerCase();
-    return this.inCategory().filter(q =>
-      (!level || q.difficulty === level) &&
-      (!topic || q.topicId === topic) &&
-      (!term || [q.questionEn, q.questionAr, q.topicTitleEn, q.topicTitleAr].some(text => text.toLowerCase().includes(term))));
-  });
-  protected readonly visible = computed(() => this.questions().slice(0, this.limit()));
-  protected readonly current = computed<InterviewQuestion | undefined>(() => this.questions()[this.index()]);
-  protected readonly finished = computed(() => this.mode() === 'practice' && this.questions().length > 0 && this.index() >= this.questions().length);
+  protected readonly hasMore = computed(() => this.items().length < this.total());
+  protected readonly current = computed<InterviewQuestion | undefined>(() => this.items()[this.index()]);
+  protected readonly finished = computed(() => this.mode() === 'practice' && this.total() > 0 && this.index() >= this.total());
 
   constructor() {
-    // Deep link from a topic page: open and scroll to the question.
+    // Any filter (or the roadmap scope) changed: start again from the first page.
     effect(() => {
-      const id = this.focusId();
-      const position = this.questions().findIndex(q => q.id === id);
-      if (id && position >= 0) {
-        untracked(() => {
-          if (position >= this.limit()) this.limit.set(position + 1);
-          this.reveal(id);
-          setTimeout(() => document.getElementById(`q-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
-          this.focusId.set(null);
-        });
+      const query = {
+        category: this.category() || null, topicId: this.topic() || null, difficulty: this.difficulty() || null,
+        rating: this.rating() || null, q: this.term() || null, all: this.everyRoadmap() || null,
+      };
+      untracked(() => void this.load(query, true));
+    });
+    // Practice mode reached the end of what is loaded: fetch the next page.
+    effect(() => {
+      if (this.mode() === 'practice' && this.index() >= this.items().length && this.hasMore() && !this.loading() && !this.error()) {
+        untracked(() => this.showMore());
       }
     });
+    // The mock interview's list is fetched only when the mock interview is opened.
+    effect(() => {
+      if (this.mode() === 'mock' && !this.briefs.value() && !this.briefs.loading() && !this.briefs.error()) untracked(() => void this.briefs.reload());
+    });
+    const focus = Number(this.query.get('question')) || 0;
+    if (focus) void this.openLinked(focus);
+    inject(DestroyRef).onDestroy(() => { if (this.searchTimer) clearTimeout(this.searchTimer); });
   }
+
+  private lastQuery: Record<string, string | number | boolean | null> = {};
+
+  private async load(query: Record<string, string | number | boolean | null>, reset: boolean): Promise<void> {
+    const id = ++this.request;
+    if (reset) { this.lastQuery = query; this.ready.set(false); }
+    const page = reset ? 1 : this.pagesLoaded() + 1;
+    this.loading.set(true);
+    this.error.set(null);
+    try {
+      const result = await this.api.interviewPage({ ...this.lastQuery, page, pageSize: PAGE_SIZE });
+      if (id !== this.request) return;
+      this.items.update(list => (reset ? result.items : [...list, ...result.items.filter(q => !list.some(x => x.id === q.id))]));
+      this.total.set(result.totalCount);
+      this.pagesLoaded.set(page);
+      if (result.topics) this.topicOptions.set(result.topics);
+      this.ready.set(true);
+    } catch (e) {
+      if (id === this.request) this.error.set(ApiError.from(e));
+    } finally {
+      if (id === this.request) this.loading.set(false);
+    }
+  }
+
+  /** Loads the linked question on its own, opens it and brings it into view. */
+  private async openLinked(id: number): Promise<void> {
+    try {
+      const q = await this.api.interviewQuestion(id);
+      this.pinned.set(q);
+      this.reveal(q.id);
+      setTimeout(() => document.getElementById(`q-${q.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+    } catch { /* a missing question simply isn't pinned */ }
+  }
+
+  protected retry(): void { void this.load(this.lastQuery, this.pagesLoaded() === 0 || !this.ready()); }
 
   protected setMode(mode: Mode): void {
     this.mode.set(mode);
@@ -116,55 +158,48 @@ export default class InterviewsPage {
     this.category.set(category);
     this.topic.set(0);
     this.index.set(0);
-    this.limit.set(PAGE_SIZE);
     this.syncUrl();
   }
 
   protected setRating(rating: string): void {
     this.rating.set(rating);
     this.index.set(0);
-    this.limit.set(PAGE_SIZE);
-    this.ratingMatches.set(this.matchingRating(rating));
   }
 
-  /** The roadmap scope changed: reload the list, keeping the chosen rating filter. */
-  protected async reloadScope(): Promise<void> {
-    await this.data.reload();
-    this.ratingMatches.set(this.matchingRating(this.rating()));
-  }
-
-  private matchingRating(rating: string): Set<number> | null {
-    if (!rating) return null;
-    const wanted = (q: InterviewQuestion) => (rating === 'unrated' ? q.rating === null : q.rating === rating);
-    return new Set((this.data.value()?.questions ?? []).filter(wanted).map(q => q.id));
+  /** The roadmap scope changed: the counters and the mock interview's list follow it (the questions reload by themselves). */
+  protected reloadScope(): void {
+    void this.counts.reload();
+    if (this.briefs.value() || this.mode() === 'mock') void this.briefs.reload();
   }
 
   protected setDifficulty(difficulty: Difficulty | ''): void {
     this.difficulty.set(difficulty);
     this.index.set(0);
-    this.limit.set(PAGE_SIZE);
   }
 
   protected setTopic(id: number): void {
     this.topic.set(id);
     this.index.set(0);
-    this.limit.set(PAGE_SIZE);
     this.syncUrl();
   }
 
-  /** A rating saved during the mock interview: keep the study and practice lists in step. */
+  /** A rating saved during the mock interview: keep the study and practice lists and the counters in step. */
   protected onMockRated(saved: InterviewQuestion): void {
-    this.data.update(v => ({ ...v, questions: v.questions.map(x => (x.id === saved.id ? saved : x)) }));
+    this.replace(saved);
+    void this.counts.reload();
   }
 
   protected onSearch(term: string): void {
     this.search.set(term);
-    this.index.set(0);
-    this.limit.set(PAGE_SIZE);
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      this.index.set(0);
+      this.term.set(term.trim());
+    }, SEARCH_DELAY_MS);
   }
 
   protected showMore(): void {
-    this.limit.update(n => n + PAGE_SIZE);
+    if (!this.loading()) void this.load(this.lastQuery, false);
   }
 
   protected isRevealed(id: number): boolean { return this.revealed().has(id); }
@@ -177,12 +212,18 @@ export default class InterviewsPage {
     this.revealed.update(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   }
 
+  /** Puts a saved copy of a question in place. The lists are not reloaded, so a rating filter doesn't drop it at once. */
+  private replace(saved: InterviewQuestion): void {
+    this.items.update(list => list.map(x => (x.id === saved.id ? saved : x)));
+    if (this.pinned()?.id === saved.id) this.pinned.set(saved);
+  }
+
   protected async rate(q: InterviewQuestion, rating: InterviewRating, advance: boolean): Promise<void> {
     this.busy.set(true);
     try {
       const saved = await this.api.rateQuestion(q.id, rating);
-      // Update locally so practice mode keeps its position (a rating filter would otherwise drop the question).
-      this.data.update(v => ({ ...v, questions: v.questions.map(x => (x.id === saved.id ? saved : x)) }));
+      this.replace(saved);
+      void this.counts.reload();
       this.toast.success(this.i18n.t(`rating.${rating}`));
       if (advance) this.index.update(i => i + 1);
     } catch (e) {

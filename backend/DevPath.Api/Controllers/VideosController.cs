@@ -17,6 +17,21 @@ public class VideosController(TopicVideoService videos, TrackContext tracks) : C
     public async Task<VideoLibraryDto> Library([FromQuery] Models.VideoLanguage? language, CancellationToken ct, [FromQuery] bool all = false) =>
         await videos.LibraryAsync(language, ct, await tracks.TopicIdsAsync(all, ct));
 
+    /// <summary>Phases and topics with their video counts, no videos: the small first response of the videos page.</summary>
+    [HttpGet("videos/library/outline")]
+    public async Task<VideoOutlineDto> Outline(CancellationToken ct, [FromQuery] bool all = false) =>
+        await videos.OutlineAsync(ct, await tracks.TopicIdsAsync(all, ct));
+
+    /// <summary>One phase's videos by topic, loaded when the phase is opened.</summary>
+    [HttpGet("videos/library/phases/{phaseId:int}")]
+    public async Task<IReadOnlyList<VideoLibraryTopicDto>> Phase(int phaseId, CancellationToken ct, [FromQuery] bool all = false) =>
+        await videos.PhaseVideosAsync(phaseId, ct, await tracks.TopicIdsAsync(all, ct));
+
+    /// <summary>Videos whose topic, title or channel matches the search, by phase and topic.</summary>
+    [HttpGet("videos/library/search")]
+    public async Task<IReadOnlyList<VideoLibraryPhaseDto>> Search([FromQuery] string? q, CancellationToken ct, [FromQuery] bool all = false) =>
+        await videos.SearchLibraryAsync(q ?? "", ct, await tracks.TopicIdsAsync(all, ct));
+
     [HttpGet("project-tasks/{taskId:int}/videos")]
     public Task<TaskVideosDto> ListForTask(int taskId, CancellationToken ct) => videos.GetForTaskAsync(taskId, ct);
 

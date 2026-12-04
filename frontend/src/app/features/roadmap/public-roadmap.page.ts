@@ -7,6 +7,7 @@ import { Catalog, Tracks } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
 import { ErrorStateComponent, PageHeaderComponent, SkeletonComponent } from '../../shared/ui.components';
 import { PHASE_TOOLS } from './public-roadmap.tools';
+import { SiteStatsService } from '../../core/site-stats.service';
 
 /** A phase as the public page shows it: names, topic titles, hours and tools. No progress, lessons or videos. */
 export interface PublicPhase {
@@ -65,6 +66,8 @@ export default class PublicRoadmapPage {
   protected readonly linked = signal(Number(location.hash.replace('#phase-', '')) || 0);
 
   constructor() {
+    // The tab title and description mention the number of phases and topics.
+    inject(SiteStatsService).load();
     effect(() => {
       const id = this.linked();
       if (id && this.phases().some(p => p.id === id)) {

@@ -6,7 +6,7 @@ import { ApiError } from '../../core/api-error';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { FormatDatePipe, LocalizePipe, TranslatePipe } from '../../core/i18n/pipes';
 import { createLoader } from '../../core/loader';
-import { PhaseRef, Resource, ResourceType, SKILLS, SkillArea } from '../../core/models';
+import { FILTER_SKILLS, PhaseRef, Resource, ResourceType, SkillArea } from '../../core/models';
 import { ToastService } from '../../core/ui-services';
 import { IconComponent } from '../../shared/icon.component';
 import { EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, SkeletonComponent } from '../../shared/ui.components';
@@ -111,7 +111,7 @@ export default class ResourcesPage {
   private readonly toast = inject(ToastService);
 
   protected readonly types: ResourceType[] = ['Documentation', 'Tutorial', 'Course', 'Article', 'Reference', 'Tool'];
-  protected readonly skills = SKILLS;
+  protected readonly skills = FILTER_SKILLS;
   protected readonly type = signal<ResourceType | ''>('');
   protected readonly skill = signal<SkillArea | ''>('');
   protected readonly q = signal('');

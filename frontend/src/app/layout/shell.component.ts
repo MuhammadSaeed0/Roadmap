@@ -1,3 +1,4 @@
+import { SiteFooterComponent } from './site-footer.component';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -35,7 +36,7 @@ const NARROW_MAX = 960;
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, TranslatePipe, GlobalSearchComponent, SideNavComponent,
-    ToastHostComponent, ConfirmDialogComponent, SessionDialogComponent, HelpMenuComponent, NotificationBellComponent, TourOverlayComponent, TourWelcomeComponent],
+    ToastHostComponent, ConfirmDialogComponent, SessionDialogComponent, HelpMenuComponent, NotificationBellComponent, TourOverlayComponent, TourWelcomeComponent, SiteFooterComponent],
   template: `
     <a class="skip-link" href="#main">{{ 'common.skipToContent' | t }}</a>
 
@@ -158,6 +159,7 @@ const NARROW_MAX = 960;
         <main id="main" class="content" tabindex="-1">
           <router-outlet />
         </main>
+        @if (authLayout() && !deciding()) { <app-site-footer /> }
 
         @if (!authLayout() && !deciding() && auth.account()) {
           <!-- Phones and tablets: the same five pages as a tab bar, and "More" opens every other page in a sheet. -->

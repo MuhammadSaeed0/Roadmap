@@ -81,37 +81,90 @@ public class TopicVideoService(
             ? v with { IsWatched = f.IsWatched, IsBookmarked = f.IsBookmarked } : v).ToList());
     }
 
+    /// <summary>One curated video with its topic and phase, as the library reads it.</summary>
+    private sealed record LibraryRow(int TopicId, string VideoId, string Title, string ChannelTitle, int? DurationSeconds, VideoLanguage Language,
+        string Description, int Order, string TopicSlug, string TopicTitleEn, string TopicTitleAr, int TopicOrder, SkillArea Skill,
+        int PhaseId, int PhaseOrder, string PhaseTitleEn, string PhaseTitleAr);
+
+    private async Task<(List<LibraryRow> Rows, Dictionary<string, VideoProgress> Flags)> LibraryRowsAsync(IReadOnlySet<int>? roadmapTopics, int? phaseId, CancellationToken ct)
+    {
+        var rows = await db.CuratedVideos.AsNoTracking()
+            .Where(v => roadmapTopics == null || roadmapTopics.Contains(v.TopicId))
+            .Where(v => phaseId == null || v.Topic.PhaseId == phaseId)
+            .Select(v => new LibraryRow(v.TopicId, v.VideoId, v.Title, v.ChannelTitle, v.DurationSeconds, v.Language, v.Description, v.Order,
+                v.Topic.Slug, v.Topic.TitleEn, v.Topic.TitleAr, v.Topic.Order, v.Topic.Skill,
+                v.Topic.PhaseId, v.Topic.Phase.Order, v.Topic.Phase.TitleEn, v.Topic.Phase.TitleAr))
+            .ToListAsync(ct);
+        var flags = await db.VideoProgress.AsNoTracking().ToDictionaryAsync(p => p.VideoId, ct);
+        return (rows, flags);
+    }
+
+    private static List<VideoLibraryPhaseDto> Group(IEnumerable<LibraryRow> rows, Dictionary<string, VideoProgress> flags) => rows
+        .GroupBy(v => new { v.PhaseId, v.PhaseOrder, v.PhaseTitleEn, v.PhaseTitleAr })
+        .OrderBy(g => g.Key.PhaseOrder)
+        .Select(g => new VideoLibraryPhaseDto(g.Key.PhaseId, g.Key.PhaseOrder, g.Key.PhaseTitleEn, g.Key.PhaseTitleAr,
+            g.GroupBy(v => new { v.TopicId, v.TopicSlug, v.TopicTitleEn, v.TopicTitleAr, v.TopicOrder, v.Skill })
+                .OrderBy(t => t.Key.TopicOrder)
+                .Select(t => new VideoLibraryTopicDto(t.Key.TopicId, t.Key.TopicSlug, t.Key.TopicTitleEn, t.Key.TopicTitleAr, t.Key.Skill,
+                    t.OrderBy(v => v.Language).ThenBy(v => v.Order)
+                        .Select(v => new TopicVideoDto(v.VideoId, v.Title, v.ChannelTitle, null, v.DurationSeconds, "suggested", null,
+                            flags.TryGetValue(v.VideoId, out var f) && f.IsWatched, flags.TryGetValue(v.VideoId, out var f2) && f2.IsBookmarked,
+                            v.Language, v.Description.Length > 0 ? v.Description : null))
+                        .ToList()))
+                .ToList()))
+        .ToList();
+
+    private static int WatchedCount(List<LibraryRow> rows, Dictionary<string, VideoProgress> flags) =>
+        rows.Where(v => flags.TryGetValue(v.VideoId, out var f) && f.IsWatched).Select(v => v.VideoId).Distinct().Count();
+
     /// <summary>The curated videos of the whole roadmap, by phase and topic, optionally in one language.</summary>
     public async Task<VideoLibraryDto> LibraryAsync(VideoLanguage? language, CancellationToken ct, IReadOnlySet<int>? roadmapTopics = null)
     {
-        var all = await db.CuratedVideos.AsNoTracking()
-            .Where(v => roadmapTopics == null || roadmapTopics.Contains(v.TopicId))
-            .Select(v => new
-            {
-                v.TopicId, v.VideoId, v.Title, v.ChannelTitle, v.DurationSeconds, v.Language, v.Description, v.Order,
-                TopicSlug = v.Topic.Slug, TopicTitleEn = v.Topic.TitleEn, TopicTitleAr = v.Topic.TitleAr, TopicOrder = v.Topic.Order, v.Topic.Skill,
-                PhaseId = v.Topic.PhaseId, PhaseOrder = v.Topic.Phase.Order, PhaseTitleEn = v.Topic.Phase.TitleEn, PhaseTitleAr = v.Topic.Phase.TitleAr,
-            })
-            .ToListAsync(ct);
-        var flags = await db.VideoProgress.AsNoTracking().ToDictionaryAsync(p => p.VideoId, ct);
-        var shown = all.Where(v => language == null || v.Language == language).ToList();
-        var phases = shown
+        var (all, flags) = await LibraryRowsAsync(roadmapTopics, null, ct);
+        return new VideoLibraryDto(Group(all.Where(v => language == null || v.Language == language), flags),
+            all.Count(v => v.Language == VideoLanguage.English), all.Count(v => v.Language == VideoLanguage.Arabic), WatchedCount(all, flags));
+    }
+
+    /// <summary>
+    /// The library without its videos: phases and topics with how many Arabic, English and watched videos each has.
+    /// The page draws its headings and counters from this and loads a phase's videos when the phase is opened.
+    /// </summary>
+    public async Task<VideoOutlineDto> OutlineAsync(CancellationToken ct, IReadOnlySet<int>? roadmapTopics = null)
+    {
+        var (all, flags) = await LibraryRowsAsync(roadmapTopics, null, ct);
+        bool Watched(LibraryRow v) => flags.TryGetValue(v.VideoId, out var f) && f.IsWatched;
+        var phases = all
             .GroupBy(v => new { v.PhaseId, v.PhaseOrder, v.PhaseTitleEn, v.PhaseTitleAr })
             .OrderBy(g => g.Key.PhaseOrder)
-            .Select(g => new VideoLibraryPhaseDto(g.Key.PhaseId, g.Key.PhaseOrder, g.Key.PhaseTitleEn, g.Key.PhaseTitleAr,
+            .Select(g => new VideoOutlinePhaseDto(g.Key.PhaseId, g.Key.PhaseOrder, g.Key.PhaseTitleEn, g.Key.PhaseTitleAr,
                 g.GroupBy(v => new { v.TopicId, v.TopicSlug, v.TopicTitleEn, v.TopicTitleAr, v.TopicOrder, v.Skill })
                     .OrderBy(t => t.Key.TopicOrder)
-                    .Select(t => new VideoLibraryTopicDto(t.Key.TopicId, t.Key.TopicSlug, t.Key.TopicTitleEn, t.Key.TopicTitleAr, t.Key.Skill,
-                        t.OrderBy(v => v.Language).ThenBy(v => v.Order)
-                            .Select(v => new TopicVideoDto(v.VideoId, v.Title, v.ChannelTitle, null, v.DurationSeconds, "suggested", null,
-                                flags.TryGetValue(v.VideoId, out var f) && f.IsWatched, flags.TryGetValue(v.VideoId, out var f2) && f2.IsBookmarked,
-                                v.Language, v.Description.Length > 0 ? v.Description : null))
-                            .ToList()))
+                    .Select(t => new VideoOutlineTopicDto(t.Key.TopicId, t.Key.TopicSlug, t.Key.TopicTitleEn, t.Key.TopicTitleAr, t.Key.Skill,
+                        t.Count(v => v.Language == VideoLanguage.Arabic), t.Count(v => v.Language == VideoLanguage.English), t.Count(Watched)))
                     .ToList()))
             .ToList();
-        return new VideoLibraryDto(phases,
-            all.Count(v => v.Language == VideoLanguage.English), all.Count(v => v.Language == VideoLanguage.Arabic),
-            all.Where(v => flags.TryGetValue(v.VideoId, out var f) && f.IsWatched).Select(v => v.VideoId).Distinct().Count());
+        return new VideoOutlineDto(phases,
+            all.Count(v => v.Language == VideoLanguage.English), all.Count(v => v.Language == VideoLanguage.Arabic), WatchedCount(all, flags));
+    }
+
+    /// <summary>One phase's curated videos, by topic; an empty list for a phase outside the roadmap or without videos.</summary>
+    public async Task<IReadOnlyList<VideoLibraryTopicDto>> PhaseVideosAsync(int phaseId, CancellationToken ct, IReadOnlySet<int>? roadmapTopics = null)
+    {
+        var (rows, flags) = await LibraryRowsAsync(roadmapTopics, phaseId, ct);
+        return Group(rows, flags).SelectMany(p => p.Topics).ToList();
+    }
+
+    /// <summary>
+    /// Searches the library: every video of a topic whose title matches, and videos whose title or channel matches,
+    /// ignoring case. Grouped by phase and topic like the library.
+    /// </summary>
+    public async Task<IReadOnlyList<VideoLibraryPhaseDto>> SearchLibraryAsync(string q, CancellationToken ct, IReadOnlySet<int>? roadmapTopics = null)
+    {
+        q = q.Trim();
+        if (q.Length == 0) return [];
+        var (all, flags) = await LibraryRowsAsync(roadmapTopics, null, ct);
+        bool Has(string text) => text.Contains(q, StringComparison.OrdinalIgnoreCase);
+        return Group(all.Where(v => Has(v.TopicTitleEn) || Has(v.TopicTitleAr) || Has(v.Title) || Has(v.ChannelTitle)), flags);
     }
 
     /// <summary>

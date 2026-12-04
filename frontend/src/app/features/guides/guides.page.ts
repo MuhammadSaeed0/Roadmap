@@ -5,7 +5,7 @@ import { ApiService } from '../../core/api.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/pipes';
 import { createLoader } from '../../core/loader';
-import { Difficulty, GuidedProjectSummary, SKILLS, SkillArea } from '../../core/models';
+import { Difficulty, FILTER_SKILLS, GuidedProjectSummary, SKILLS, SkillArea } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
 import { EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, ProgressBarComponent, SkeletonComponent } from '../../shared/ui.components';
 
@@ -114,14 +114,14 @@ export default class GuidesPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly skills = SKILLS;
+  protected readonly skills = FILTER_SKILLS;
   protected readonly levels = LEVELS;
   /** Show every roadmap's content instead of the learner's roadmap only. */
   protected readonly everyRoadmap = signal(false);
   protected readonly data = createLoader(() => this.api.guidedProjects(this.everyRoadmap()));
 
   private readonly query = this.route.snapshot.queryParamMap;
-  protected readonly skill = signal<SkillArea | ''>((SKILLS as string[]).includes(this.query.get('skill') ?? '') ? this.query.get('skill') as SkillArea : '');
+  protected readonly skill = signal<SkillArea | ''>((FILTER_SKILLS as string[]).includes(this.query.get('skill') ?? '') ? this.query.get('skill') as SkillArea : '');
   protected readonly level = signal<Difficulty | ''>((LEVELS as string[]).includes(this.query.get('level') ?? '') ? this.query.get('level') as Difficulty : '');
   protected readonly search = signal('');
 

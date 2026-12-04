@@ -31,7 +31,8 @@ h3 { font-size: 1rem; margin: 0 0 6px; }
 .ld-art-goal-label { fill: var(--accent); }
 
 /* Numbers */
-.ld-facts dl { margin: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+/* Seven figures (core/site-stats.service.ts): one row on wide screens; on narrower ones the last fills its row. */
+.ld-facts dl { margin: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
 .ld-fact {
   display: grid; justify-items: center; gap: 4px; padding: 16px 8px; text-align: center;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -94,6 +95,7 @@ h3 { font-size: 1rem; margin: 0 0 6px; }
   .ld-hero { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .ld-art { max-width: 360px; order: -1; }
   .ld-facts dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ld-fact:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
   .ld-steps, .ld-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ld-audience ul { grid-template-columns: minmax(0, 1fr); }
 }
@@ -102,5 +104,7 @@ h3 { font-size: 1rem; margin: 0 0 6px; }
   .ld-art { max-width: 280px; }
   .ld-actions .btn { flex: 1 1 100%; justify-content: center; }
   .ld-facts dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ld-fact:last-child:nth-child(3n + 1) { grid-column: auto; }
+  .ld-fact:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .ld-steps, .ld-features { grid-template-columns: minmax(0, 1fr); }
 }

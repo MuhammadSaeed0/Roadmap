@@ -203,6 +203,7 @@ builder.Services.AddScoped<PracticeService>();
 builder.Services.AddScoped<ChallengeService>();
 builder.Services.AddScoped<GuidedProjectService>();
 builder.Services.AddScoped<InterviewService>();
+builder.Services.AddScoped<SiteStatsService>();
 builder.Services.AddScoped<NoteService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<PreferenceService>();
@@ -291,7 +292,7 @@ if (hasFrontend)
     // Unknown /api paths stay JSON 404s; every other path is an Angular route, so it gets index.html.
     app.MapFallback("api/{**rest}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.")).AllowAnonymous();
     // Every app route gets index.html, with the published site design written into it (Services/SiteDesignService.cs).
-    app.MapFallback(async (HttpContext http, PublishedDesignCache published, CancellationToken ct) =>
+    app.MapFallback(async (HttpContext http, PublishedDesignCache published, SiteStatsService siteStats, CancellationToken ct) =>
     {
         var files = app.Environment.WebRootFileProvider;
         var index = files.GetFileInfo("index.html");
@@ -302,7 +303,10 @@ if (hasFrontend)
         var lang = PageLanguage.Resolve(http.Request);
         var explicitLang = http.Request.Query.ContainsKey("lang");
         var baseUrl = (app.Configuration["Frontend:BaseUrl"] ?? "").TrimEnd('/');
-        html = PageLanguage.Apply(html, lang, baseUrl.Length == 0 ? null : $"{baseUrl}{http.Request.Path}{(explicitLang ? $"?lang={lang}" : "")}", http.Request.Path.Value);
+        // The site's numbers, counted from the database (Services/SiteStats.cs): in the description, the preview and the page.
+        var stats = await siteStats.TryGetAsync();
+        html = PageLanguage.Apply(html, lang, baseUrl.Length == 0 ? null : $"{baseUrl}{http.Request.Path}{(explicitLang ? $"?lang={lang}" : "")}", http.Request.Path.Value, stats);
+        html = SiteStatsService.Render(html, stats);
         http.Response.Headers.Vary = "Accept-Language";
         // Which optional pages the menus list (Features in appsettings.json; Services/SiteFeatures.cs).
         html = SiteFeatures.Render(html, app.Configuration);

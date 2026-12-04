@@ -4,7 +4,7 @@ import { ApiService } from '../../core/api.service';
 import { ApiError } from '../../core/api-error';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LocalizePipe, TranslatePipe } from '../../core/i18n/pipes';
-import { Difficulty, InterviewCategory, InterviewQuestion, InterviewRating } from '../../core/models';
+import { Difficulty, InterviewBrief, InterviewCategory, InterviewQuestion, InterviewRating } from '../../core/models';
 import { ToastService } from '../../core/ui-services';
 import { CodeBlockComponent } from '../../shared/code-block.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -23,7 +23,7 @@ const LEVEL_DIFFICULTIES: Record<MockLevel, Difficulty[]> = {
 };
 
 /** Questions that fit the level; the whole pool when the level leaves fewer than `minimum`. */
-export function poolForLevel(pool: InterviewQuestion[], level: MockLevel, minimum: number): InterviewQuestion[] {
+export function poolForLevel<T extends { difficulty: Difficulty }>(pool: T[], level: MockLevel, minimum: number): T[] {
   const fit = pool.filter(q => LEVEL_DIFFICULTIES[level].includes(q.difficulty));
   return fit.length >= minimum ? fit : pool;
 }
@@ -78,7 +78,7 @@ export function weakTopics(answered: { question: InterviewQuestion; rating: Inte
  * Picks questions from several categories in turn (shuffled, so each run differs). Every category the pool has is
  * used before any repeats, so a ten-question interview mixes C#, ASP.NET Core, SQL, Angular and so on.
  */
-export function pickMockQuestions(pool: InterviewQuestion[], categories: InterviewCategory[], count: number, random = Math.random): InterviewQuestion[] {
+export function pickMockQuestions<T extends { category: InterviewCategory }>(pool: T[], categories: InterviewCategory[], count: number, random = Math.random): T[] {
   const shuffle = <T,>(items: T[]) => {
     const a = [...items];
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -87,7 +87,7 @@ export function pickMockQuestions(pool: InterviewQuestion[], categories: Intervi
   const queues = shuffle(categories)
     .map(c => shuffle(pool.filter(q => q.category === c)))
     .filter(q => q.length > 0);
-  const picked: InterviewQuestion[] = [];
+  const picked: T[] = [];
   while (picked.length < count && queues.some(q => q.length > 0)) {
     for (const queue of queues) {
       const next = queue.shift();
@@ -150,7 +150,7 @@ export function pickMockQuestions(pool: InterviewQuestion[], categories: Intervi
               }
             </div>
           </fieldset>
-          <button type="button" class="btn btn-primary mock-start" [disabled]="chosen().size === 0" (click)="start()">
+          <button type="button" class="btn btn-primary mock-start" [disabled]="chosen().size === 0 || starting()" (click)="start()">
             <app-icon name="play" [size]="15" /> {{ 'interviews.mock.start' | t }}
           </button>
         </section>
@@ -253,7 +253,7 @@ export function pickMockQuestions(pool: InterviewQuestion[], categories: Intervi
             }
           </ol>
           <div class="row-gap">
-            <button type="button" class="btn btn-primary" (click)="start()"><app-icon name="refresh" [size]="15" /> {{ 'interviews.mock.again' | t }}</button>
+            <button type="button" class="btn btn-primary" [disabled]="starting()" (click)="start()"><app-icon name="refresh" [size]="15" /> {{ 'interviews.mock.again' | t }}</button>
             <button type="button" class="btn btn-secondary" (click)="stage.set('setup')">{{ 'interviews.mock.change' | t }}</button>
           </div>
         </section>
@@ -287,8 +287,8 @@ export class MockInterviewComponent {
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
 
-  /** Every question (all categories). */
-  readonly pool = input.required<InterviewQuestion[]>();
+  /** Every question in brief (id, category, level): the interview picks from these, then reads only the picked ones in full. */
+  readonly pool = input.required<InterviewBrief[]>();
   /** A rating was saved: the page updates its own copy of the question. */
   readonly rated = output<InterviewQuestion>();
 
@@ -353,11 +353,25 @@ export class MockInterviewComponent {
     this.checked.update(s => { const n = new Set(s); if (n.has(item)) n.delete(item); else n.add(item); return n; });
   }
 
-  protected start(): void {
+  /** The picked questions are being read from the server. */
+  protected readonly starting = signal(false);
+
+  protected async start(): Promise<void> {
     const pool = poolForLevel(this.pool().filter(q => this.chosen().has(q.category)), this.level(), this.count());
     const picked = pickMockQuestions(pool, [...this.chosen()], this.count());
     if (picked.length === 0) return;
-    this.questions.set(picked);
+    this.starting.set(true);
+    let questions: InterviewQuestion[];
+    try {
+      questions = await this.api.interviewsByIds(picked.map(q => q.id));
+    } catch (e) {
+      this.toast.error(this.i18n.errorMessage(ApiError.from(e)));
+      return;
+    } finally {
+      this.starting.set(false);
+    }
+    if (questions.length === 0) return;
+    this.questions.set(questions);
     this.answered.set([]);
     this.index.set(0);
     this.stage.set('running');

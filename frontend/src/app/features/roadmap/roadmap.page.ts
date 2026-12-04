@@ -57,6 +57,14 @@ export default class RoadmapPage {
     });
   }
 
+  /**
+   * The phases worth showing: a phase with no topics, main projects or library projects would read "0 of 0", so it
+   * stays hidden until it has content. Nothing is removed: it reappears by itself once it has topics or projects.
+   */
+  protected shown(phases: Phase[]): Phase[] {
+    return phases.filter(p => p.topicCount > 0 || p.projects.length > 0 || p.guidedProjects.length > 0);
+  }
+
   protected isOpen(id: number): boolean { return this.expanded().has(id); }
 
   protected toggle(id: number): void {

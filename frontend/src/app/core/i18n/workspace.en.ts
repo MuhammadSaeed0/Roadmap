@@ -87,5 +87,7 @@ export const workspaceEn = {
     tabs: 'Video lists', tabAll: 'All videos', tabSaved: 'Saved',
     savedEmpty: 'You haven’t saved any videos yet.', savedEmptyHint: 'Use the bookmark button on any video, here, on a topic page or in a project, to keep it in this list.',
     savedNoMatch: 'None of your saved videos match these filters.', savedFrom: 'Saved from: {topic}',
+    showEnglish: 'Show English videos too ({n})', showEnglishHere: 'Show {n} English videos', noArabic: 'No Arabic video for this topic yet.',
+    showMore: 'Show {n} more', showLess: 'Show fewer', searching: 'Searching…', phaseError: 'These videos didn’t load.',
   },
 };

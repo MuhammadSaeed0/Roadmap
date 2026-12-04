@@ -118,6 +118,20 @@ public record InterviewCategoryStatsDto(InterviewCategory Category, int Total, i
 
 public record InterviewListDto(IReadOnlyList<InterviewQuestionDto> Questions, IReadOnlyList<InterviewCategoryStatsDto> Categories);
 
+/** A topic in the /interviews topic filter, with how many questions of the chosen category it has. */
+public record InterviewTopicOptionDto(int Id, string TitleEn, string TitleAr, int Count);
+
+/** One page of questions for /interviews. Topics (the topic filter's choices) come with the first page only. */
+public record InterviewPageDto(IReadOnlyList<InterviewQuestionDto> Items, int Page, int PageSize, int TotalCount,
+    IReadOnlyList<InterviewTopicOptionDto>? Topics);
+
+/** Just enough of a question for the mock interview to choose from; the chosen ones are then read in full. */
+public record InterviewBriefDto(int Id, InterviewCategory Category, Difficulty Difficulty);
+
+/** The filters of GET /api/interviews/page. Rating is NeedReview, Partial, Confident or "unrated". */
+public record InterviewPageQuery(InterviewCategory? Category, int? TopicId, Difficulty? Difficulty, string? Rating, string? Q,
+    int Page = 1, int PageSize = 20);
+
 public record RateInterviewRequest([Required] InterviewRating? Rating);
 
 // ---------- Notes ----------
@@ -226,6 +240,11 @@ public record VideoLibraryPhaseDto(int Id, int Order, string TitleEn, string Tit
 public record SavedVideoDto(int TopicId, string TopicTitleEn, string TopicTitleAr, SkillArea Skill, DateTime SavedAt, TopicVideoDto Video);
 
 public record VideoLibraryTopicDto(int Id, string Slug, string TitleEn, string TitleAr, SkillArea Skill, IReadOnlyList<TopicVideoDto> Videos);
+
+/// <summary>The video library without its videos: phases and topics with their counts. Videos come per phase.</summary>
+public record VideoOutlineDto(IReadOnlyList<VideoOutlinePhaseDto> Phases, int EnglishCount, int ArabicCount, int WatchedCount);
+public record VideoOutlinePhaseDto(int Id, int Order, string TitleEn, string TitleAr, IReadOnlyList<VideoOutlineTopicDto> Topics);
+public record VideoOutlineTopicDto(int Id, string Slug, string TitleEn, string TitleAr, SkillArea Skill, int Arabic, int English, int Watched);
 
 /// <param name="Status">"ok", or why suggestions couldn't be refreshed: "not_configured", "quota_exceeded", "unavailable".</param>
 public record TopicVideosDto(string Status, string SearchQuery, IReadOnlyList<TopicVideoDto> Videos);

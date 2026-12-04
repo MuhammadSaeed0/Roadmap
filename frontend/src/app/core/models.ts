@@ -27,6 +27,14 @@ export type InterviewRating = 'NeedReview' | 'Partial' | 'Confident';
 export type DayOfWeek = 'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday';
 
 export const SKILLS: SkillArea[] = ['CSharp', 'AspNetCore', 'EfCore', 'SqlServer', 'TypeScript', 'Angular', 'FullStack', 'Testing', 'Git', 'DevOps', 'AI', 'Kotlin', 'Android', 'Professional'];
+/**
+ * Skills left out of the skill filters on /resources and /project-library: the site teaches .NET and Angular, and
+ * these have no library projects. Only the filter menus hide them; their data stays in the database.
+ * To bring a filter back, remove its name from this list.
+ */
+export const HIDDEN_FILTER_SKILLS: readonly SkillArea[] = ['AI', 'Kotlin', 'Android'];
+/** The skills offered in the skill filters on /resources and /project-library. */
+export const FILTER_SKILLS: SkillArea[] = SKILLS.filter(s => !HIDDEN_FILTER_SKILLS.includes(s));
 export const INTERVIEW_CATEGORIES: InterviewCategory[] = ['CSharp', 'DotNet', 'AspNetCore', 'EfCore', 'SqlServer', 'TypeScript', 'Angular', 'RestApi', 'Testing', 'Git', 'FullStackDesign',
   'DataStructures', 'Algorithms', 'ObjectOrientedDesign', 'SystemDesign', 'Concurrency', 'Behavioral', 'DevOps',
   'Kotlin', 'Android', 'Compose'];
@@ -197,6 +205,12 @@ export interface InterviewQuestion {
 }
 export interface InterviewCategoryStats { category: InterviewCategory; total: number; confident: number; partial: number; needReview: number; }
 export interface InterviewList { questions: InterviewQuestion[]; categories: InterviewCategoryStats[]; }
+/** A topic in the /interviews topic filter, with its number of questions in the chosen category. */
+export interface InterviewTopicOption { id: number; titleEn: string; titleAr: string; count: number; }
+/** One page of /interviews questions; the topic filter's choices come with the first page only. */
+export interface InterviewPage { items: InterviewQuestion[]; page: number; pageSize: number; totalCount: number; topics: InterviewTopicOption[] | null; }
+/** Just enough of a question for the mock interview to choose from. */
+export interface InterviewBrief { id: number; category: InterviewCategory; difficulty: Difficulty; }
 
 export type NoteLinkType = 'topic' | 'project' | 'task' | 'question' | 'guided';
 export interface Note {
@@ -281,6 +295,13 @@ export interface VideoLibrary {
     topics: { id: number; slug: string; titleEn: string; titleAr: string; skill: SkillArea; videos: TopicVideo[] }[] }[];
   englishCount: number; arabicCount: number; watchedCount: number;
 }
+/** The video library without its videos: phases and topics with their counts (videos come per phase). */
+export interface VideoOutlineTopic { id: number; slug: string; titleEn: string; titleAr: string; skill: SkillArea; arabic: number; english: number; watched: number; }
+export interface VideoOutline {
+  phases: { id: number; order: number; titleEn: string; titleAr: string; topics: VideoOutlineTopic[] }[];
+  englishCount: number; arabicCount: number; watchedCount: number;
+}
+export type VideoLibraryTopic = VideoLibrary['phases'][number]['topics'][number];
 /** A video the user saved, with the topic it was saved from. */
 export interface SavedVideo { topicId: number; topicTitleEn: string; topicTitleAr: string; skill: SkillArea; savedAt: string; video: TopicVideo; }
 export interface TopicVideos {

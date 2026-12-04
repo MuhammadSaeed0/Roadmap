@@ -27,22 +27,39 @@ async function render(lang: 'en' | 'ar' = 'en'): Promise<{ el: HTMLElement; fixt
 
 const shown = (el: HTMLElement) => [...el.querySelectorAll('.gl-term')].map(t => t.textContent?.trim());
 const letters = (el: HTMLElement) => [...el.querySelectorAll('.gl-letter')].map(t => t.textContent?.trim());
+const bar = (el: HTMLElement) => [...el.querySelectorAll<HTMLAnchorElement>('.gl-letters a')];
 
 describe('Glossary page', () => {
-  it('lists terms A to Z under their letters, each linked to its topic', async () => {
-    const { el } = await render('en');
-    expect(shown(el)).toEqual(['array', 'index', 'LINQ', 'middleware']);
-    expect(letters(el)).toEqual(['A', 'I', 'L', 'M']);
+  it('shows one letter at a time, A to Z, each term linked to its topic', async () => {
+    const { el, fixture } = await render('en');
+    expect(bar(el).map(a => a.textContent?.trim())).toEqual(['A', 'I', 'L', 'M']);
+    expect(letters(el)).toEqual(['A']);
+    expect(shown(el)).toEqual(['array']);
+    expect(el.textContent).toContain('1 terms under “A” · 4 in all');
     const link = el.querySelector<HTMLAnchorElement>('.gl-item a.gl-topic')!;
     expect(link.getAttribute('href')).toBe('/topics/12');
     expect(link.textContent).toContain('Topic 12');
+
+    // The letter bar switches letters; the current one is marked.
+    bar(el)[2].click();
+    fixture.detectChanges();
+    expect(shown(el)).toEqual(['LINQ']);
+    expect(bar(el)[2].getAttribute('aria-current')).toBe('true');
+    expect(el.querySelectorAll('.gl-letters a.active').length).toBe(1);
+
+    // Previous and next letter buttons under the list.
+    [...el.querySelectorAll<HTMLButtonElement>('.gl-steps button')].find(b => b.textContent?.includes('Next letter: M'))!.click();
+    fixture.detectChanges();
+    expect(shown(el)).toEqual(['middleware']);
+    expect(el.querySelector('.gl-steps')?.textContent).not.toContain('Next letter');
   });
 
   it('opens in Arabic order for Arabic readers, ignoring the article «ال»', async () => {
     const { el } = await render('ar');
     // فهرس، لينك، مصفوفة، وسيط
-    expect(shown(el)).toEqual(['index', 'LINQ', 'array', 'middleware']);
-    expect(letters(el)).toEqual(['ف', 'ل', 'م', 'و']);
+    expect(bar(el).map(a => a.textContent?.trim())).toEqual(['ف', 'ل', 'م', 'و']);
+    expect(letters(el)).toEqual(['ف']);
+    expect(shown(el)).toEqual(['index']);
     expect(el.querySelector('.gl-item dd p')?.textContent).toContain('تعريف');
   });
 
@@ -51,8 +68,12 @@ describe('Glossary page', () => {
     const input = el.querySelector<HTMLInputElement>('#gl-q')!;
     const search = (value: string) => { input.value = value; input.dispatchEvent(new Event('input')); fixture.detectChanges(); };
 
+    // The search looks in every letter, not only the one shown.
+    search('a');
+    expect(letters(el).length).toBeGreaterThan(1);
     search('pipeline');
     expect(shown(el)).toEqual(['middleware']);
+    expect(el.textContent).toContain('1 terms match, in every letter');
     search('الفهرس');
     expect(shown(el)).toEqual(['index']);
     search('nothing like this');
@@ -61,9 +82,13 @@ describe('Glossary page', () => {
 
   it('switches between the two orders', async () => {
     const { el, fixture } = await render('en');
+    bar(el)[3].click();
+    fixture.detectChanges();
     [...el.querySelectorAll<HTMLButtonElement>('.segmented button')].find(b => b.textContent === 'أ–ي')!.click();
     fixture.detectChanges();
-    expect(shown(el)).toEqual(['index', 'LINQ', 'array', 'middleware']);
+    // The other alphabet starts from its first letter.
+    expect(bar(el).map(a => a.textContent?.trim())).toEqual(['ف', 'ل', 'م', 'و']);
+    expect(shown(el)).toEqual(['index']);
   });
 
   it('normalises Arabic for sorting and searching', () => {
