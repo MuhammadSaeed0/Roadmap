@@ -9,7 +9,9 @@
     <ul class="pr-stats">
       <li><app-icon name="layers" [size]="17" /> {{ 'publicRoadmap.phases' | t: { n: (phases().length | fmtNum) } }}</li>
       <li><app-icon name="book" [size]="17" /> {{ 'publicRoadmap.topics' | t: { n: (topicCount() | fmtNum) } }}</li>
-      <li><app-icon name="clock" [size]="17" /> {{ 'publicRoadmap.hours' | t: { n: (totalHours() | fmtNum) } }}</li>
+      @if (totalHours() > 0) {
+        <li><app-icon name="clock" [size]="17" /> {{ 'publicRoadmap.hours' | t: { n: (totalHours() | fmtNum) } }}</li>
+      }
     </ul>
     <p class="muted small pr-note"><app-icon name="lock" [size]="14" /> {{ 'publicRoadmap.readOnly' | t }}</p>
     <a routerLink="/sign-up" class="btn btn-primary pr-cta-btn">{{ 'publicRoadmap.ctaButton' | t }}</a>
@@ -30,7 +32,7 @@
                 }
                 @if (phase.hours > 0) {
                   <span>{{ 'publicRoadmap.hours' | t: { n: (phase.hours | fmtNum) } }}</span>
-                } @else {
+                } @else if (phase.topics.length === 0) {
                   <span>{{ 'publicRoadmap.projectsOnly' | t }}</span>
                 }
               </span>

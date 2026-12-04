@@ -131,4 +131,10 @@ describe('Landing page', () => {
     expect(TestBed.inject(Router).url).toBe('/roadmap');
     expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('app-public-roadmap-page');
   });
+
+  it('keeps the full roadmap page for a signed-in learner', async () => {
+    const harness = await openRoot({ status: 'Approved' }, '/roadmap');
+    expect(TestBed.inject(Router).url).toBe('/roadmap');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('app-roadmap-page');
+  });
 });
