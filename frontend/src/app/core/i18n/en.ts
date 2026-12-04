@@ -367,6 +367,7 @@ export const en = {
   },
   landing: {
     newToCoding: 'Never coded before?', preRoadmapCta: 'Never coded? Start here',
+    roadmapCta: 'See the full roadmap', seeRoadmap: 'See all 14 phases, no account needed',
     preRoadmapHint: '“Start here” opens the Before the roadmap guide: free, no account needed.', readFree: 'Read it now, no account needed',
     metaDescription: 'Learn to code from zero to your first developer job with a free .NET and Angular roadmap in English and Arabic: 166 topics, 500+ lessons, 250+ exercises and 66 guided projects.',
     tabTitle: 'DevPath: learn .NET and Angular step by step',

@@ -9,6 +9,8 @@ import { LandingVisualComponent } from './landing-visual.component';
 
 /** Loads the Pre-Roadmap page's code; a second call is served from the module cache. */
 export const loadPreRoadmap = () => import('../pre-roadmap/pre-roadmap.page');
+/** The public roadmap's code, fetched when a visitor points at a link to it, so the page opens without a wait. */
+export const loadPublicRoadmap = () => import('../roadmap/public-roadmap.page');
 
 /**
  * The public front page for signed-out visitors (people arriving from a shared link). It says what DevPath is,
@@ -91,5 +93,9 @@ export default class LandingPage {
   /** Hovering or focusing the link starts the download at once, in case idle time hasn't come yet. */
   protected warmPreRoadmap(): void {
     void loadPreRoadmap().catch(() => undefined);
+  }
+
+  protected warmRoadmap(): void {
+    void loadPublicRoadmap().catch(() => undefined);
   }
 }

@@ -5,6 +5,8 @@
     <p class="ld-lead">{{ 'landing.lead' | t }}</p>
     <div class="ld-actions">
       <a class="btn btn-primary ld-cta" routerLink="/sign-up"><app-icon name="plus" [size]="18" /> {{ 'landing.cta' | t }}</a>
+      <a class="btn btn-primary ld-cta ld-roadmap-cta" routerLink="/roadmap" (pointerenter)="warmRoadmap()" (focus)="warmRoadmap()">
+        <app-icon name="map" [size]="18" /> {{ 'landing.roadmapCta' | t }}</a>
       <a class="btn btn-primary ld-cta" routerLink="/pre-roadmap" (pointerenter)="warmPreRoadmap()" (focus)="warmPreRoadmap()">
         <app-icon name="compass" [size]="18" /> {{ 'landing.preRoadmapCta' | t }}</a>
       <a class="btn btn-primary ld-cta" routerLink="/sign-in"><app-icon name="user" [size]="18" /> {{ 'landing.signIn' | t }}</a>
@@ -89,6 +91,7 @@
               <div>
                 <h3>{{ 'landing.features.' + f.key + '.title' | t }}</h3>
                 <p>{{ 'landing.features.' + f.key + '.body' | t }}</p>
+                @if (f.key === 'roadmap') { <a class="ld-feature-link small" routerLink="/roadmap" (pointerenter)="warmRoadmap()" (focus)="warmRoadmap()">{{ 'landing.seeRoadmap' | t }}</a> }
                 @if (f.key === 'preRoadmap') { <a class="ld-feature-link small" routerLink="/pre-roadmap" (pointerenter)="warmPreRoadmap()" (focus)="warmPreRoadmap()">{{ 'landing.readFree' | t }}</a> }
               </div>
             </li>
