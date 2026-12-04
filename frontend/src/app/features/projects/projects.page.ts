@@ -35,7 +35,10 @@ import { ProjectPlacesComponent } from '../../shared/project-places.component';
             <dl class="kv">
               <div><dt>{{ 'common.total' | t }}</dt><dd>{{ 'projects.tasks' | t: { done: p.completedTasks, total: p.totalTasks } }}</dd></div>
               <div><dt>{{ 'projects.currentMilestone' | t }}</dt><dd>{{ p.currentMilestoneEn ? (p | loc: 'currentMilestone') : '—' }}</dd></div>
-              <div><dt>{{ 'projects.changeRequests' | t }}</dt><dd>{{ 'projects.crCount' | t: { done: p.changeRequestsDone, unlocked: p.changeRequestsUnlocked } }}</dd></div>
+              <!-- Change requests unlock as a project moves on, so the line stays hidden until the project is started. -->
+              @if (p.status !== 'notStarted') {
+                <div><dt>{{ 'projects.changeRequests' | t }}</dt><dd>{{ 'projects.crCount' | t: { done: p.changeRequestsDone, unlocked: p.changeRequestsUnlocked } }}</dd></div>
+              }
               <div><dt>{{ 'projects.portfolio' | t }}</dt><dd>{{ p.portfolioDone }}/{{ p.portfolioTotal }}</dd></div>
             </dl>
             <div class="project-card-foot">
