@@ -465,6 +465,18 @@ export const en = {
     search: 'Search terms in English or Arabic…', order: 'Sort order', count: '{n} terms', empty: 'No term matches this search.',
     explain: 'What does "{term}" mean?', letters: 'Jump to a letter', learnIt: 'Explained in',
   },
+  publicRoadmap: {
+    tabTitle: 'The .NET and Angular roadmap: 14 phases from zero to your first job',
+    metaDescription: 'See the whole roadmap before you sign up: 14 phases and 166 topics to become a .NET and Angular developer, with estimated hours and the tools you use in each phase. Free, in English and Arabic.',
+    title: 'The .NET and Angular roadmap',
+    subtitle: 'Every phase in order, from your first line of C# to your first developer job: the topics, the estimated hours and the tools you will use.',
+    phases: '{n} phases', topics: '{n} topics', hours: '~{n} hours', phase: 'Phase {n}', projectsOnly: 'Hands-on projects',
+    topicsTitle: 'What you will learn', tools: 'Tools you will use',
+    readOnly: 'This is a read-only preview. Lessons, videos, exercises and your progress open after you create an account.',
+    cta: 'Create a free account to save your progress', ctaButton: 'Create a free account',
+    endTitle: 'Ready to start Phase 1?',
+    endLead: 'Create a free account to save your progress, open every lesson and video, and practise in the browser.',
+  },
   preRoadmap: {
     tabTitle: 'Before the roadmap: start programming from zero', metaDescription: 'New to programming? What programming is, the main career fields and the fundamentals to learn first, with videos in Arabic and English.',
     joinLead: 'Ready for the roadmap? Create a free account to follow it, track your progress and practise in the browser.',

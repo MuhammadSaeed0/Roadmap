@@ -70,7 +70,7 @@ export interface Track {
 export interface Tracks { tracks: Track[]; activeSlug: string | null; chosenSlug: string | null; }
 /** GET /catalog: the roadmap's names and ids for public pages. */
 export interface Catalog {
-  phases: { id: number; slug: string; order: number; titleEn: string; titleAr: string; topics: { id: number; slug: string; titleEn: string; titleAr: string }[] }[];
+  phases: { id: number; slug: string; order: number; titleEn: string; titleAr: string; topics: { id: number; slug: string; titleEn: string; titleAr: string; estimatedMinutes?: number }[] }[];
   paths: { id: number; slug: string; nameEn: string; nameAr: string }[];
 }
 /** GET /glossary: a term in both languages and the topic that explains it. */

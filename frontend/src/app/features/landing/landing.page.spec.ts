@@ -119,10 +119,16 @@ describe('Landing page', () => {
   });
 
   it('still sends a visitor without an account from app pages to sign-in', async () => {
-    for (const url of ['/roadmap', '/topics/12', '/practice']) {
+    for (const url of ['/topics/12', '/practice']) {
       TestBed.resetTestingModule();
       await openRoot(null, url);
       expect(TestBed.inject(Router).url).toMatch(/^\/sign-in\?returnUrl=/);
     }
+  });
+
+  it('shows a visitor without an account the read-only roadmap instead of sign-in', async () => {
+    const harness = await openRoot(null, '/roadmap');
+    expect(TestBed.inject(Router).url).toBe('/roadmap');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('app-public-roadmap-page');
   });
 });

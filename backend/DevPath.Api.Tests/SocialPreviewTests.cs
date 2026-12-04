@@ -69,8 +69,8 @@ public class SocialPreviewTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, robots.StatusCode);
         Assert.Equal("text/plain", robots.Content.Headers.ContentType?.MediaType);
         var rules = await robots.Content.ReadAsStringAsync();
-        foreach (var allowed in new[] { "Allow: /$", "Allow: /pre-roadmap", "Allow: /u/" }) Assert.Contains(allowed, rules);
-        foreach (var blocked in new[] { "Disallow: /api/", "Disallow: /roadmap", "Disallow: /topics/", "Disallow: /admin" }) Assert.Contains(blocked, rules);
+        foreach (var allowed in new[] { "Allow: /$", "Allow: /pre-roadmap", "Allow: /roadmap", "Allow: /u/" }) Assert.Contains(allowed, rules);
+        foreach (var blocked in new[] { "Disallow: /api/", "Disallow: /topics/", "Disallow: /library", "Disallow: /admin" }) Assert.Contains(blocked, rules);
         // Scripts and styles must stay crawlable, or search engines can't render the public pages.
         Assert.DoesNotContain(rules.Split((char)10), line => line.Trim() == "Disallow: /");
         Assert.Contains("Sitemap: https://dotnetfullstackroadmap.runasp.net/sitemap.xml", rules);
@@ -80,7 +80,10 @@ public class SocialPreviewTests : IAsyncLifetime
         var urls = System.Xml.Linq.XDocument.Parse(await sitemap.Content.ReadAsStringAsync())
             .Descendants(System.Xml.Linq.XName.Get("loc", "http://www.sitemaps.org/schemas/sitemap/0.9")).Select(e => e.Value).ToList();
         Assert.Contains("https://dotnetfullstackroadmap.runasp.net/pre-roadmap", urls);
-        Assert.All(urls, u => Assert.DoesNotContain("/roadmap", u.Replace("/pre-roadmap", "")));
+        // The roadmap itself is public and read-only; lessons (/topics/) still need an account.
+        Assert.Contains("https://dotnetfullstackroadmap.runasp.net/roadmap", urls);
+        Assert.All(urls, u => Assert.DoesNotContain("/topics/", u));
+        Assert.DoesNotContain(rules.Split((char)10), line => line.Trim() == "Disallow: /roadmap");
     }
 
     private static string? Tag(string html, string key) =>
@@ -103,6 +106,8 @@ public class SocialPreviewTests : IAsyncLifetime
     [InlineData("/?lang=ar", "en-US", "ar")]                      // the link wins over the browser
     [InlineData("/?lang=en", "ar-EG", "en")]
     [InlineData("/pre-roadmap?lang=en", null, "en")]
+    [InlineData("/roadmap", null, "ar")]
+    [InlineData("/roadmap?lang=en", "ar-EG", "en")]
     [InlineData("/?lang=xx", "en-US", "en")]                       // an unknown value is ignored
     public async Task The_page_and_its_preview_tags_come_in_one_language(string url, string? acceptLanguage, string expected)
     {
@@ -120,6 +125,23 @@ public class SocialPreviewTests : IAsyncLifetime
         Assert.Equal(expected == "ar" ? "en_US" : "ar_EG", Tag(html, "og:locale:alternate"));
         var title = Regex.Match(html, "<title>([^<]*)</title>").Groups[1].Value;
         Assert.Equal(expected == "ar", arabic.IsMatch(title));
+    }
+
+    [Theory]
+    [InlineData("/roadmap", "ar", "14 مرحلة")]
+    [InlineData("/roadmap/?lang=en", "en", "14 phases")]
+    public async Task The_public_roadmap_has_its_own_title_and_description(string url, string lang, string expected)
+    {
+        var (html, _) = await PageAsync(url);
+        var title = Regex.Match(html, "<title>([^<]*)</title>").Groups[1].Value;
+        Assert.Contains(expected, title);
+        foreach (var key in new[] { "description", "og:title", "og:description", "twitter:title" })
+            Assert.Contains(lang == "ar" ? "مرحلة" : "phases", Tag(html, key)!);
+        if (lang == "ar") Assert.Contains("‎.NET", title);
+
+        // The front page keeps its own words.
+        var (home, _) = await PageAsync(lang == "ar" ? "/" : "/?lang=en");
+        Assert.DoesNotContain(expected, Regex.Match(home, "<title>([^<]*)</title>").Groups[1].Value);
     }
 
     [Fact]

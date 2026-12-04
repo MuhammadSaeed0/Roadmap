@@ -1,0 +1,75 @@
+<app-page-header [title]="'publicRoadmap.title' | t" [subtitle]="'publicRoadmap.subtitle' | t" />
+
+@if (catalog.initialLoading() || (catalog.value() && phases().length === 0 && !catalog.error())) {
+  @for (i of [1, 2, 3, 4]; track i) { <div class="card"><app-skeleton [rows]="2" [height]="22" /></div> }
+} @else if (catalog.error()) {
+  <app-error-state [error]="catalog.error()" (retry)="retry()" />
+} @else {
+  <div class="card pr-summary">
+    <ul class="pr-stats">
+      <li><app-icon name="layers" [size]="17" /> {{ 'publicRoadmap.phases' | t: { n: (phases().length | fmtNum) } }}</li>
+      <li><app-icon name="book" [size]="17" /> {{ 'publicRoadmap.topics' | t: { n: (topicCount() | fmtNum) } }}</li>
+      <li><app-icon name="clock" [size]="17" /> {{ 'publicRoadmap.hours' | t: { n: (totalHours() | fmtNum) } }}</li>
+    </ul>
+    <p class="muted small pr-note"><app-icon name="lock" [size]="14" /> {{ 'publicRoadmap.readOnly' | t }}</p>
+    <a routerLink="/sign-up" class="btn btn-primary pr-cta-btn">{{ 'publicRoadmap.ctaButton' | t }}</a>
+  </div>
+
+  <ol class="pr-phases">
+    @for (phase of phases(); track phase.id) {
+      <li class="card pr-phase" [id]="'phase-' + phase.id">
+        <details [open]="phase.id === linked()">
+          <summary class="pr-phase-head">
+            <span class="pr-num" aria-hidden="true">{{ phase.position | fmtNum }}</span>
+            <span class="pr-phase-text">
+              <span class="pr-eyebrow muted small">{{ 'publicRoadmap.phase' | t: { n: (phase.position | fmtNum) } }}</span>
+              <h2 class="pr-phase-title">{{ phase | loc: 'title' }}</h2>
+              <span class="pr-meta muted small">
+                @if (phase.topics.length > 0) {
+                  <span>{{ 'publicRoadmap.topics' | t: { n: (phase.topics.length | fmtNum) } }}</span>
+                }
+                @if (phase.hours > 0) {
+                  <span>{{ 'publicRoadmap.hours' | t: { n: (phase.hours | fmtNum) } }}</span>
+                } @else {
+                  <span>{{ 'publicRoadmap.projectsOnly' | t }}</span>
+                }
+              </span>
+            </span>
+            <app-icon name="chevron-down" [size]="18" class="chev" />
+          </summary>
+
+          @if (phase.topics.length > 0) {
+            <h3 class="pr-sub">{{ 'publicRoadmap.topicsTitle' | t }}</h3>
+            <ol class="pr-topics">
+              @for (topic of phase.topics; track topic.id) { <li>{{ topic | loc: 'title' }}</li> }
+            </ol>
+          }
+        </details>
+
+        @if (phase.tools.length > 0) {
+          <div class="pr-tools">
+            <span class="pr-tools-label small"><app-icon name="terminal" [size]="14" /> {{ 'publicRoadmap.tools' | t }}</span>
+            <ul class="pr-chips">
+              @for (tool of phase.tools; track tool) { <li class="chip"><bdi dir="ltr">{{ tool }}</bdi></li> }
+            </ul>
+          </div>
+        }
+
+        <a routerLink="/sign-up" class="pr-phase-cta">
+          <span>{{ 'publicRoadmap.cta' | t }}</span>
+          <app-icon name="arrow-right" [size]="16" />
+        </a>
+      </li>
+    }
+  </ol>
+
+  <section class="card pr-end" aria-labelledby="pr-end-title">
+    <h2 id="pr-end-title">{{ 'publicRoadmap.endTitle' | t }}</h2>
+    <p>{{ 'publicRoadmap.endLead' | t }}</p>
+    <div class="pr-end-actions">
+      <a routerLink="/sign-up" class="btn btn-primary">{{ 'publicRoadmap.ctaButton' | t }}</a>
+      <a routerLink="/sign-in" class="btn btn-ghost">{{ 'landing.signIn' | t }}</a>
+    </div>
+    <p class="muted small">{{ 'landing.free' | t }}</p>
+  </section>
+}
