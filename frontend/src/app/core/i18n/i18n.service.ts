@@ -223,9 +223,20 @@ function lookup(dict: unknown, key: string): unknown {
   return key.split('.').reduce<unknown>((node, part) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined), dict);
 }
 
-function interpolate(text: string, params: Params): string {
-  return text.replace(/\{(\w+)\}/g, (match, name: string) => {
+const arabicPlural = new Intl.PluralRules('ar');
+
+/**
+ * Fills {name} with params.name. A count with its noun is written {n|form|few|many} and comes out as the number and
+ * the noun in the form Arabic grammar wants for it: few for 3 to 10 ("5 مراحل"), many for 11 to 99 ("14 مرحلة",
+ * "166 موضوعًا"), form otherwise ("1 مرحلة", "100 مرحلة"). A missing value leaves the placeholder as it is.
+ */
+export function interpolate(text: string, params: Params): string {
+  return text.replace(/\{(\w+)(?:\|([^{}|]+)\|([^{}|]+)\|([^{}|]+))?\}/g, (match, name: string, form?: string, few?: string, many?: string) => {
     const value = params[name];
-    return value === null || value === undefined ? match : String(value);
+    if (value === null || value === undefined) return match;
+    if (form === undefined) return String(value);
+    const n = Number(value);
+    const rule = Number.isFinite(n) ? arabicPlural.select(n) : 'other';
+    return `${value} ${rule === 'few' ? few : rule === 'many' ? many : form}`;
   });
 }

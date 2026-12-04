@@ -27,7 +27,7 @@ export const cvAr: CvStrings = {
     downloadFailed: 'فشل التنزيل. حاول مرة أخرى.',
     editor: {
       back: 'كل السير', titleLabel: 'اسم السيرة', saved: 'تم حفظ كل التغييرات', saving: 'جارٍ الحفظ…', unsaved: 'تغييرات غير محفوظة',
-      saveFailed: 'لم يُحفظ: {reason}', retry: 'أعد المحاولة', preview: 'المعاينة', pages: '{n} صفحة', page: 'صفحة {n} من {total}',
+      saveFailed: 'لم يُحفظ: {reason}', retry: 'أعد المحاولة', preview: 'المعاينة', pages: '{n|صفحة|صفحات|صفحة}', page: 'صفحة {n} من {total}',
       zoomIn: 'تكبير', zoomOut: 'تصغير', zoom: 'التكبير', updating: 'جارٍ التحديث…', previewFailed: 'تعذّر تحديث المعاينة.',
       onePageHint: 'معظم سير المبتدئين تكفيها صفحة واحدة. جرّب «مضغوط» في التصميم أو اختصر الأقسام الطويلة.',
       tabs: { edit: 'التحرير', preview: 'المعاينة' },
@@ -86,7 +86,7 @@ export const cvAr: CvStrings = {
       intro: 'اقتراحات من نشاطك على مسار المبرمج. لا يُضاف شيء حتى تختاره، وكل اقتراح يوضّح مدى قوة الدليل عليه.',
       skills: 'المهارات', projects: 'المشاريع', coursework: 'المقررات (المراحل المكتملة)', add: 'إضافة', added: 'أُضيف', addProject: 'إضافة للسيرة',
       none: 'لا توجد اقتراحات بعد. أكمل مواضيع أو تمارين أو مهام مشاريع ثم عُد.', certTitle: 'الشهادات',
-      completed: 'مكتمل', inProgress: 'قيد التنفيذ', tasks: '{done} من {total} مهمة',
+      completed: 'مكتمل', inProgress: 'قيد التنفيذ', tasks: '{done} من {total|مهمة|مهام|مهمة}',
       inProgressNote: 'أُضيف بوصفه «قيد التنفيذ». حدّثه عندما تنتهي.',
       levels: { verified: 'موثّق', built: 'مبني', practiced: 'تدرّبت عليه', studied: 'درسته' },
       levelHelp: {

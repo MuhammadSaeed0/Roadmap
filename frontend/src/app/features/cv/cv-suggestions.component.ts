@@ -7,6 +7,8 @@ import { IconComponent } from '../../shared/icon.component';
 import { ErrorStateComponent, SkeletonComponent } from '../../shared/ui.components';
 import { CvApiService, CvCourseworkSuggestion, CvProjectSuggestion, CvSkillSuggestion, EvidenceLevel } from './cv-api.service';
 import { CvEditorState } from './cv-editor.state';
+import { cvAr } from './cv.ar';
+import { cvEn } from './cv.en';
 
 const LEVEL_ICONS: Record<EvidenceLevel, string> = { verified: 'check-circle', built: 'branch', practiced: 'code', studied: 'book' };
 
@@ -151,7 +153,7 @@ export class CvSuggestionsComponent {
       ...c,
       projects: [...c.projects, {
         name: p.name, description: p.description, technologies: [...p.technologies], highlights: [...p.highlights],
-        repoUrl: p.repoUrl, demoUrl: '', date: inProgress ? (this.lang() === 'ar' ? 'قيد التنفيذ' : 'In progress') : p.date,   // in the CV's language
+        repoUrl: p.repoUrl, demoUrl: '', date: inProgress ? (this.lang() === 'ar' ? cvAr : cvEn).cv.suggest.inProgress : p.date,   // in the CV's language, not the page's
       }],
     }));
     if (inProgress) this.toast.info(this.i18n.t('cv.suggest.inProgressNote'));

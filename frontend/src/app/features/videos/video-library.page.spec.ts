@@ -122,7 +122,7 @@ describe('Video library', () => {
       const { fixture, el } = await render('dotnet-fullstack', mixed, 'ar');
       const ids = () => [...el.querySelectorAll('app-video-card .video-title')].map(t => t.textContent?.trim());
       expect(ids()).toEqual(['Video fffffffffff']);
-      expect(el.textContent).toContain('لسه مفيش فيديو عربي للموضوع ده.');
+      expect(el.textContent).toContain('لا يوجد فيديو عربي لهذا الموضوع بعد.');
       button(el, 'اعرض الفيديوهات الإنجليزية: 1').click();
       fixture.detectChanges();
       expect(ids()).toEqual(['Video fffffffffff', 'Video eeeeeeeeeee']);

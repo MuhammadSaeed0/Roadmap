@@ -48,8 +48,8 @@ export function matches(term: GlossaryTerm, query: string): boolean {
         </div>
       </div>
       <div class="segmented" role="radiogroup" [attr.aria-label]="'glossary.order' | t">
-        <button type="button" role="radio" [attr.aria-checked]="order() === 'en'" [class.active]="order() === 'en'" (click)="setOrder('en')">A–Z</button>
-        <button type="button" role="radio" [attr.aria-checked]="order() === 'ar'" [class.active]="order() === 'ar'" (click)="setOrder('ar')">أ–ي</button>
+        <button type="button" role="radio" [attr.aria-checked]="order() === 'en'" [class.active]="order() === 'en'" (click)="setOrder('en')">{{ 'glossary.orderEn' | t }}</button>
+        <button type="button" role="radio" [attr.aria-checked]="order() === 'ar'" [class.active]="order() === 'ar'" (click)="setOrder('ar')">{{ 'glossary.orderAr' | t }}</button>
       </div>
     </div>
 
