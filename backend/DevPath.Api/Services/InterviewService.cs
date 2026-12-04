@@ -20,7 +20,8 @@ public class InterviewService(AppDbContext db, TimeProvider clock, ContentCache 
         q.ProgressRows.Select(p => p.TimesPracticed).FirstOrDefault(),
         q.ProgressRows.Select(p => (DateTime?)p.LastPracticedAt).FirstOrDefault());
 
-    public async Task<InterviewListDto> ListAsync(InterviewCategory? category, int? topicId, string? rating, CancellationToken ct, IReadOnlySet<int>? roadmapTopics = null)
+    /// <summary>Every question of the roadmap (or of every roadmap when null) with the account's rating, in display order.</summary>
+    private async Task<List<InterviewQuestionDto>> LoadAsync(IReadOnlySet<int>? roadmapTopics, CancellationToken ct)
     {
         // Enums are stored as strings, so ORDER BY in SQL would sort them alphabetically
         // ("Advanced" before "Beginner"). Sorting in memory uses the enum's declared order.
@@ -50,8 +51,11 @@ public class InterviewService(AppDbContext db, TimeProvider clock, ContentCache 
             })
             .OrderBy(q => q.Category).ThenBy(q => q.Difficulty).ThenBy(q => q.Id)
             .ToList();
+        return all;
+    }
 
-        var stats = Enum.GetValues<InterviewCategory>()
+    private static List<InterviewCategoryStatsDto> Stats(List<InterviewQuestionDto> all) =>
+        Enum.GetValues<InterviewCategory>()
             .Select(c => all.Where(q => q.Category == c).ToList())
             .Where(list => list.Count > 0)
             .Select(list => new InterviewCategoryStatsDto(list[0].Category, list.Count,
@@ -60,18 +64,65 @@ public class InterviewService(AppDbContext db, TimeProvider clock, ContentCache 
                 list.Count(q => q.Rating == InterviewRating.NeedReview)))
             .ToList();
 
+    private static bool HasRating(InterviewQuestionDto q, string? rating) => rating switch
+    {
+        null or "" => true,
+        "unrated" => q.Rating == null,
+        _ => Enum.TryParse<InterviewRating>(rating, true, out var r) && q.Rating == r
+    };
+
+    /// <summary>Every question in one response (about 1.3 MB). The /interviews page now uses the paged calls below.</summary>
+    public async Task<InterviewListDto> ListAsync(InterviewCategory? category, int? topicId, string? rating, CancellationToken ct, IReadOnlySet<int>? roadmapTopics = null)
+    {
+        var all = await LoadAsync(roadmapTopics, ct);
         var filtered = all
             .Where(q => category == null || q.Category == category)
             .Where(q => topicId == null || q.TopicId == topicId)
-            .Where(q => rating switch
-            {
-                null or "" => true,
-                "unrated" => q.Rating == null,
-                _ => Enum.TryParse<InterviewRating>(rating, true, out var r) && q.Rating == r
-            })
+            .Where(q => HasRating(q, rating))
             .ToList();
+        return new InterviewListDto(filtered, Stats(all));
+    }
 
-        return new InterviewListDto(filtered, stats);
+    /// <summary>The category counters (questions and the account's ratings per category), without the questions.</summary>
+    public async Task<IReadOnlyList<InterviewCategoryStatsDto>> CountsAsync(CancellationToken ct, IReadOnlySet<int>? roadmapTopics = null) =>
+        Stats(await LoadAsync(roadmapTopics, ct));
+
+    /// <summary>
+    /// One page of questions matching the filters. The search looks in the question and its topic's title, in both
+    /// languages, ignoring case. The first page also lists the topics of the chosen category (and rating) for the topic filter.
+    /// </summary>
+    public async Task<InterviewPageDto> PageAsync(InterviewPageQuery query, CancellationToken ct, IReadOnlySet<int>? roadmapTopics = null)
+    {
+        var page = Math.Max(1, query.Page);
+        var size = Math.Clamp(query.PageSize, 1, 50);
+        var term = query.Q?.Trim();
+        var inCategory = (await LoadAsync(roadmapTopics, ct))
+            .Where(q => query.Category == null || q.Category == query.Category)
+            .Where(q => HasRating(q, query.Rating))
+            .ToList();
+        var matches = inCategory
+            .Where(q => query.TopicId == null || q.TopicId == query.TopicId)
+            .Where(q => query.Difficulty == null || q.Difficulty == query.Difficulty)
+            .Where(q => string.IsNullOrEmpty(term) || new[] { q.QuestionEn, q.QuestionAr, q.TopicTitleEn, q.TopicTitleAr }
+                .Any(text => text.Contains(term, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        var topics = page == 1
+            ? inCategory.GroupBy(q => q.TopicId)
+                .Select(g => new InterviewTopicOptionDto(g.Key, g.First().TopicTitleEn, g.First().TopicTitleAr, g.Count()))
+                .ToList()
+            : null;
+        return new InterviewPageDto(matches.Skip((page - 1) * size).Take(size).ToList(), page, size, matches.Count, topics);
+    }
+
+    /// <summary>Id, category and difficulty of every question, for the mock interview to choose from.</summary>
+    public async Task<IReadOnlyList<InterviewBriefDto>> BriefAsync(CancellationToken ct, IReadOnlySet<int>? roadmapTopics = null) =>
+        (await LoadAsync(roadmapTopics, ct)).Select(q => new InterviewBriefDto(q.Id, q.Category, q.Difficulty)).ToList();
+
+    /// <summary>The questions with these ids, in the order asked (unknown ids are skipped). At most 50.</summary>
+    public async Task<IReadOnlyList<InterviewQuestionDto>> ByIdsAsync(IReadOnlyList<int> ids, CancellationToken ct)
+    {
+        var byId = (await LoadAsync(null, ct)).ToDictionary(q => q.Id);
+        return ids.Distinct().Take(50).Where(byId.ContainsKey).Select(id => byId[id]).ToList();
     }
 
     public async Task<InterviewQuestionDto> GetAsync(int id, CancellationToken ct) =>

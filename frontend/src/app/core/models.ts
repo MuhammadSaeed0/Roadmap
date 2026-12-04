@@ -205,6 +205,12 @@ export interface InterviewQuestion {
 }
 export interface InterviewCategoryStats { category: InterviewCategory; total: number; confident: number; partial: number; needReview: number; }
 export interface InterviewList { questions: InterviewQuestion[]; categories: InterviewCategoryStats[]; }
+/** A topic in the /interviews topic filter, with its number of questions in the chosen category. */
+export interface InterviewTopicOption { id: number; titleEn: string; titleAr: string; count: number; }
+/** One page of /interviews questions; the topic filter's choices come with the first page only. */
+export interface InterviewPage { items: InterviewQuestion[]; page: number; pageSize: number; totalCount: number; topics: InterviewTopicOption[] | null; }
+/** Just enough of a question for the mock interview to choose from. */
+export interface InterviewBrief { id: number; category: InterviewCategory; difficulty: Difficulty; }
 
 export type NoteLinkType = 'topic' | 'project' | 'task' | 'question' | 'guided';
 export interface Note {

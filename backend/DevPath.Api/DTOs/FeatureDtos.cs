@@ -118,6 +118,20 @@ public record InterviewCategoryStatsDto(InterviewCategory Category, int Total, i
 
 public record InterviewListDto(IReadOnlyList<InterviewQuestionDto> Questions, IReadOnlyList<InterviewCategoryStatsDto> Categories);
 
+/** A topic in the /interviews topic filter, with how many questions of the chosen category it has. */
+public record InterviewTopicOptionDto(int Id, string TitleEn, string TitleAr, int Count);
+
+/** One page of questions for /interviews. Topics (the topic filter's choices) come with the first page only. */
+public record InterviewPageDto(IReadOnlyList<InterviewQuestionDto> Items, int Page, int PageSize, int TotalCount,
+    IReadOnlyList<InterviewTopicOptionDto>? Topics);
+
+/** Just enough of a question for the mock interview to choose from; the chosen ones are then read in full. */
+public record InterviewBriefDto(int Id, InterviewCategory Category, Difficulty Difficulty);
+
+/** The filters of GET /api/interviews/page. Rating is NeedReview, Partial, Confident or "unrated". */
+public record InterviewPageQuery(InterviewCategory? Category, int? TopicId, Difficulty? Difficulty, string? Rating, string? Q,
+    int Page = 1, int PageSize = 20);
+
 public record RateInterviewRequest([Required] InterviewRating? Rating);
 
 // ---------- Notes ----------
