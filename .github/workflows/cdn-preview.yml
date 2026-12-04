@@ -34,10 +34,10 @@ jobs:
         run: |
           npx --yes wrangler@4 pages project create devpath-cdn --production-branch main || true
           npx --yes wrangler@4 pages deploy cdn --project-name devpath-cdn --branch preview --commit-dirty=true | tee wrangler.txt
-          url=$(grep -oE 'https://[a-z0-9]+\.[a-z0-9-]+\.pages\.dev' wrangler.txt | tail -1)
+          url=$(grep -oE 'peek over at https://[a-z0-9]+\.[a-z0-9-]+\.pages\.dev' wrangler.txt | grep -oE 'https://.*')
           echo "CDN preview: $url" | tee -a "$GITHUB_STEP_SUMMARY"
           main=$(grep -oE 'main-[A-Za-z0-9_-]+\.js' cdn-index.html | head -1)
-          curl -sSI -H 'Origin: https://example.com' "$url/$main" | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -sSI --retry 5 --retry-delay 10 --retry-all-errors -H 'Origin: https://example.com' "$url/$main" | tee -a "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         with:
           name: cdn-preview

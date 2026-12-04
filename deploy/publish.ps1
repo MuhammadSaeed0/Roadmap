@@ -125,9 +125,10 @@ if ($Deploy -and $env:CLOUDFLARE_API_TOKEN -and $env:CLOUDFLARE_ACCOUNT_ID) {
         } finally { Pop-Location }
         Write-Host $upload
         if ($uploadExit -ne 0) { throw "wrangler pages deploy failed (exit code $uploadExit)." }
-        $found = [regex]::Matches($upload, 'https://[a-z0-9]+\.[a-z0-9-]+\.pages\.dev') | Select-Object -Last 1
-        if (-not $found) { throw 'The upload''s address was not in the wrangler output.' }
-        $cdn = $found.Value
+        # The upload's own address ("Take a peek over at …"), not the branch alias wrangler prints after it.
+        $found = [regex]::Match($upload, 'peek over at (https://[a-z0-9]+\.[a-z0-9-]+\.pages\.dev)')
+        if (-not $found.Success) { throw 'The upload''s address was not in the wrangler output.' }
+        $cdn = $found.Groups[1].Value
         # The browser loads the bundles cross-origin: check one arrives, with the CORS header.
         $main = [regex]::Match((Get-Content -Raw (Join-Path $browserDir 'index.html')), 'main-[\w-]+\.js').Value
         $ok = $false
