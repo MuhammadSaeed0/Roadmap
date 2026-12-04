@@ -91,6 +91,17 @@ export class ApiService {
 
   // ----- Interviews -----
   interviews(query: Query = {}) { return this.get<M.InterviewList>('/interviews', query); }
+  /** The category counters only (questions and ratings per category). */
+  interviewCounts(all = false) { return this.get<M.InterviewCategoryStats[]>('/interviews/counts', { all: all || null }); }
+  /** One page of questions; category, topicId, difficulty, rating and the search (q) are applied on the server. */
+  interviewPage(query: Query) { return this.get<M.InterviewPage>('/interviews/page', query); }
+  /** Id, category and difficulty of every question, for the mock interview to choose from. */
+  interviewBriefs(all = false) { return this.get<M.InterviewBrief[]>('/interviews/brief', { all: all || null }); }
+  /** Full questions by id, in the order given. */
+  interviewsByIds(ids: number[]) {
+    return this.run(this.http.get<M.InterviewQuestion[]>(`${this.base}/interviews/by-ids`, { params: new HttpParams({ fromObject: { ids: ids.map(String) } }) }));
+  }
+  interviewQuestion(id: number) { return this.get<M.InterviewQuestion>(`/interviews/${id}`); }
   rateQuestion(id: number, rating: M.InterviewRating) { return this.put<M.InterviewQuestion>(`/interviews/${id}/progress`, { rating }); }
 
   // ----- Notes -----
