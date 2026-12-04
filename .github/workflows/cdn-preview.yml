@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -24,6 +27,7 @@ jobs:
         working-directory: frontend
         run: |
           npm ci --no-audit --no-fund
+          npm run build:runners -- csharp
           npx ng build --configuration production
           node scripts/cdn-stage.mjs dist/frontend/browser ../cdn
           cp dist/frontend/browser/index.html ../cdn-index.html
