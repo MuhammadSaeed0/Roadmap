@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { SkillArea, Track, TopicVideo, VideoLibrary } from '../../core/models';
+import { SkillArea, Track, TopicVideo, VideoLibrary, VideoOutline } from '../../core/models';
 import VideoLibraryPage, { roadmapSections } from './video-library.page';
 
 const track = (slug: string, order: number, phaseIds: number[]): Track => ({
@@ -25,19 +25,33 @@ const library: VideoLibrary = {
 };
 const tracks = [track('dotnet-fullstack', 1, [1, 2]), track('android-developer', 3, [19, 20])];
 
-async function render(activeSlug = 'android-developer') {
+/** The outline the server sends first: the library's phases and topics with counts, no videos. */
+const outlineOf = (lib: VideoLibrary): VideoOutline => ({
+  ...lib,
+  phases: lib.phases.map(p => ({ ...p, topics: p.topics.map(({ videos, ...t }) => ({ ...t,
+    arabic: videos.filter(v => v.language === 'Arabic').length, english: videos.filter(v => v.language === 'English').length,
+    watched: videos.filter(v => v.isWatched).length })) })),
+});
+
+async function render(activeSlug = 'android-developer', lib = library, lang: 'en' | 'ar' = 'en') {
+  const phaseCalls: number[] = [];
   TestBed.configureTestingModule({
     providers: [provideRouter([]), { provide: ApiService, useValue: {
-      videoLibrary: () => Promise.resolve(library), savedVideos: () => Promise.resolve([]),
+      videoOutline: () => Promise.resolve(outlineOf(lib)), savedVideos: () => Promise.resolve([]),
+      videoPhase: (id: number) => { phaseCalls.push(id); return Promise.resolve(lib.phases.find(p => p.id === id)?.topics ?? []); },
+      videoSearch: () => Promise.resolve([]),
       tracks: () => Promise.resolve({ tracks, activeSlug, chosenSlug: activeSlug }),
     } }],
   });
-  TestBed.inject(I18nService).lang.set('en');
+  TestBed.inject(I18nService).lang.set(lang);
   const fixture = TestBed.createComponent(VideoLibraryPage);
   fixture.detectChanges();
   for (let i = 0; i < 5; i++) { await fixture.whenStable(); await new Promise(r => setTimeout(r)); fixture.detectChanges(); }
-  return { fixture, el: fixture.nativeElement as HTMLElement };
+  return { fixture, el: fixture.nativeElement as HTMLElement, phaseCalls };
 }
+const settle = async (fixture: { detectChanges(): void; whenStable(): Promise<unknown> }) => {
+  for (let i = 0; i < 5; i++) { await fixture.whenStable(); await new Promise(r => setTimeout(r)); fixture.detectChanges(); }
+};
 const button = (el: HTMLElement, label: string) => [...el.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.trim() === label)!;
 const eyebrows = (el: HTMLElement) => [...el.querySelectorAll('.phase-eyebrow')].map(e => e.textContent?.trim());
 const chips = (el: HTMLElement) => [...el.querySelectorAll('.chip-wrap .chip')].map(e => e.textContent?.trim());
@@ -64,13 +78,62 @@ describe('Video library', () => {
     fixture.detectChanges();
     expect(el.querySelectorAll('.roadmap-heading').length).toBe(2);
     button(el, 'C#').click();
-    fixture.detectChanges();
+    await settle(fixture);
     expect(el.textContent).toContain('Topic 1');
 
     // Android has no C# videos: the skill resets instead of hiding everything.
     button(el, 'android-developer').click();
-    fixture.detectChanges();
+    await settle(fixture);
     expect(el.querySelector('.chip-wrap .chip.active')?.textContent?.trim()).toBe('All skills');
     expect(el.textContent).toContain('Topic 19');
+  });
+
+  it('loads a phase’s videos only when it is opened', async () => {
+    const { fixture, el, phaseCalls } = await render('dotnet-fullstack');
+    expect(phaseCalls).toEqual([1]);
+    expect(el.textContent).toContain('Video aaaaaaaaaaa');
+    expect(el.textContent).not.toContain('Video bbbbbbbbbbb');
+    el.querySelectorAll<HTMLButtonElement>('.phase-head')[1].click();
+    await settle(fixture);
+    expect(phaseCalls).toEqual([1, 2]);
+    expect(el.textContent).toContain('Video bbbbbbbbbbb');
+  });
+
+  it('shows three videos per topic, then the rest on "Show more"', async () => {
+    const many: VideoLibrary = { ...library, phases: [{ ...library.phases[0], topics: [{ ...library.phases[0].topics[0],
+      videos: ['a', 'b', 'c', 'd', 'e'].map(c => video(c.repeat(11))) }] }] };
+    const { fixture, el } = await render('dotnet-fullstack', many);
+    expect(el.querySelectorAll('app-video-card').length).toBe(3);
+    button(el, 'Show 2 more').click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('app-video-card').length).toBe(5);
+    button(el, 'Show fewer').click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('app-video-card').length).toBe(3);
+  });
+
+  it('in Arabic, shows Arabic videos first and keeps English ones behind a button', async () => {
+    localStorage.removeItem('devpath.videos.showEnglish');
+    const mixed: VideoLibrary = { ...library, phases: [{ ...library.phases[0], topics: [
+      { ...library.phases[0].topics[0], videos: [video('eeeeeeeeeee'), video('fffffffffff', 'Arabic')] },
+      { ...library.phases[0].topics[0], id: 11, titleEn: 'English only', titleAr: 'English only', videos: [video('ggggggggggg')] },
+    ] }] };
+    try {
+      const { fixture, el } = await render('dotnet-fullstack', mixed, 'ar');
+      const ids = () => [...el.querySelectorAll('app-video-card .video-title')].map(t => t.textContent?.trim());
+      expect(ids()).toEqual(['Video fffffffffff']);
+      expect(el.textContent).toContain('لسه مفيش فيديو عربي للموضوع ده.');
+      button(el, 'اعرض الفيديوهات الإنجليزية: 1').click();
+      fixture.detectChanges();
+      expect(ids()).toEqual(['Video fffffffffff', 'Video eeeeeeeeeee']);
+      const all = el.querySelector<HTMLInputElement>('.toolbar input[type=checkbox]:not(:first-of-type), .toolbar label:last-of-type input')!;
+      all.click();
+      fixture.detectChanges();
+      expect(ids()).toEqual(['Video fffffffffff', 'Video eeeeeeeeeee', 'Video ggggggggggg']);
+      expect(localStorage.getItem('devpath.videos.showEnglish')).toBe('1');
+    } finally {
+      localStorage.removeItem('devpath.videos.showEnglish');
+      TestBed.inject(I18nService).lang.set('en');
+    }
   });
 });

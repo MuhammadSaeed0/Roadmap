@@ -281,6 +281,13 @@ export interface VideoLibrary {
     topics: { id: number; slug: string; titleEn: string; titleAr: string; skill: SkillArea; videos: TopicVideo[] }[] }[];
   englishCount: number; arabicCount: number; watchedCount: number;
 }
+/** The video library without its videos: phases and topics with their counts (videos come per phase). */
+export interface VideoOutlineTopic { id: number; slug: string; titleEn: string; titleAr: string; skill: SkillArea; arabic: number; english: number; watched: number; }
+export interface VideoOutline {
+  phases: { id: number; order: number; titleEn: string; titleAr: string; topics: VideoOutlineTopic[] }[];
+  englishCount: number; arabicCount: number; watchedCount: number;
+}
+export type VideoLibraryTopic = VideoLibrary['phases'][number]['topics'][number];
 /** A video the user saved, with the topic it was saved from. */
 export interface SavedVideo { topicId: number; topicTitleEn: string; topicTitleAr: string; skill: SkillArea; savedAt: string; video: TopicVideo; }
 export interface TopicVideos {
