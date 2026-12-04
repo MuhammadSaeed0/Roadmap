@@ -42,6 +42,8 @@ describe('Landing page', () => {
     const el = harness.routeNativeElement!;
     expect(el.querySelector('h1')?.textContent).toContain('From your first line of code to your first developer job');
     expect(el.querySelector('a.ld-cta')?.getAttribute('href')).toBe('/sign-up');
+    // The roadmap itself is one tap away before signing up.
+    expect(el.querySelector('a.ld-roadmap-cta')?.getAttribute('href')).toBe('/roadmap');
     expect(el.querySelector('a[href="/sign-in"]')).not.toBeNull();
   });
 
@@ -70,9 +72,9 @@ describe('Landing page', () => {
     // Beginners can open the public Pre-Roadmap guide without an account, from the top and from its feature card.
     expect(el.querySelectorAll('a[href="/pre-roadmap"]').length).toBe(2);
     expect(el.querySelector('.ld-pre')?.textContent).toContain('Never coded before?');
-    // Create account, Start here and Sign in stand out the same way at the top.
+    // Create account, See the roadmap, Start here and Sign in stand out the same way at the top.
     const hero = [...el.querySelectorAll<HTMLAnchorElement>('.ld-actions a')];
-    expect(hero.map(a => a.getAttribute('href'))).toEqual(['/sign-up', '/pre-roadmap', '/sign-in']);
+    expect(hero.map(a => a.getAttribute('href'))).toEqual(['/sign-up', '/roadmap', '/pre-roadmap', '/sign-in']);
     expect(hero.every(a => a.classList.contains('btn-primary') && a.classList.contains('ld-cta'))).toBe(true);
   });
 
