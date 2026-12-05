@@ -19,7 +19,6 @@ public class SocialPreviewTests : IAsyncLifetime
         File.Copy(Path.Combine(Frontend, "public", "og-image.jpg"), Path.Combine(_webRoot, "og-image.jpg"));
         File.Copy(Path.Combine(Frontend, "public", "og-image-en.jpg"), Path.Combine(_webRoot, "og-image-en.jpg"));
         File.Copy(Path.Combine(Frontend, "public", "robots.txt"), Path.Combine(_webRoot, "robots.txt"));
-        File.Copy(Path.Combine(Frontend, "public", "sitemap.xml"), Path.Combine(_webRoot, "sitemap.xml"));
         _factory = new HostingTests.WebRootFactory(_webRoot);
         await _factory.InitializeAsync();
     }
@@ -91,15 +90,62 @@ public class SocialPreviewTests : IAsyncLifetime
         Assert.DoesNotContain(rules.Split((char)10), line => line.Trim() == "Disallow: /");
         Assert.Contains("Sitemap: https://dotnetfullstackroadmap.runasp.net/sitemap.xml", rules);
 
+        foreach (var page in new[] { "/faq", "/jobs" }) Assert.Contains($"Allow: {page}", rules);
+
         var sitemap = await client.GetAsync("/sitemap.xml");
         Assert.Equal(HttpStatusCode.OK, sitemap.StatusCode);
-        var urls = System.Xml.Linq.XDocument.Parse(await sitemap.Content.ReadAsStringAsync())
-            .Descendants(System.Xml.Linq.XName.Get("loc", "http://www.sitemaps.org/schemas/sitemap/0.9")).Select(e => e.Value).ToList();
-        Assert.Contains("https://dotnetfullstackroadmap.runasp.net/pre-roadmap", urls);
-        // The roadmap itself is public and read-only; lessons (/topics/) still need an account.
-        Assert.Contains("https://dotnetfullstackroadmap.runasp.net/roadmap", urls);
-        Assert.All(urls, u => Assert.DoesNotContain("/topics/", u));
+        Assert.Equal("application/xml", sitemap.Content.Headers.ContentType?.MediaType);
+        var doc = System.Xml.Linq.XDocument.Parse(await sitemap.Content.ReadAsStringAsync());
+        var urls = doc.Descendants(System.Xml.Linq.XName.Get("loc", "http://www.sitemaps.org/schemas/sitemap/0.9"))
+            .Select(e => new Uri(e.Value).PathAndQuery).ToList();
+        // Every public page, in Arabic and in English; nothing behind sign-in.
+        foreach (var page in new[] { "/", "/pre-roadmap", "/roadmap", "/faq", "/jobs", "/about", "/privacy", "/terms" })
+        {
+            Assert.Contains($"{page}?lang=ar", urls);
+            Assert.Contains($"{page}?lang=en", urls);
+        }
+        foreach (var hidden in new[] { "/topics/", "/videos", "/glossary", "/notes", "/skills", "/cv", "/admin" })
+            Assert.All(urls, u => Assert.DoesNotContain(hidden, u));
+        // Each entry names the Arabic, English and x-default addresses.
+        var links = doc.Descendants(System.Xml.Linq.XName.Get("link", "http://www.w3.org/1999/xhtml")).ToList();
+        Assert.Equal(urls.Count * 3, links.Count);
+        Assert.Contains(links, l => (string?)l.Attribute("hreflang") == "x-default" && new Uri((string)l.Attribute("href")!).PathAndQuery == "/faq");
         Assert.DoesNotContain(rules.Split((char)10), line => line.Trim() == "Disallow: /roadmap");
+    }
+
+    [Theory]
+    [InlineData("/faq", null, "/faq")]
+    [InlineData("/faq?lang=ar", "ar", "/faq?lang=ar")]
+    [InlineData("/jobs?lang=en", "en", "/jobs?lang=en")]
+    [InlineData("/", null, "/")]
+    public async Task A_public_page_names_itself_as_canonical_and_lists_its_languages(string url, string? lang, string canonical)
+    {
+        var (html, _) = await PageAsync(url);
+        string? Link(string pattern) => Regex.Match(html, pattern) is { Success: true } m ? new Uri(m.Groups[1].Value).PathAndQuery : null;
+        Assert.Equal(canonical, Link("<link rel=\"canonical\" href=\"([^\"]*)\">"));
+        var path = canonical.Split('?')[0];
+        Assert.Equal($"{path}?lang=ar", Link("<link rel=\"alternate\" hreflang=\"ar\" href=\"([^\"]*)\">"));
+        Assert.Equal($"{path}?lang=en", Link("<link rel=\"alternate\" hreflang=\"en\" href=\"([^\"]*)\">"));
+        Assert.Equal(path, Link("<link rel=\"alternate\" hreflang=\"x-default\" href=\"([^\"]*)\">"));
+        Assert.Contains($"<html lang=\"{lang ?? "ar"}\"", html);
+    }
+
+    [Fact]
+    public async Task A_page_behind_sign_in_gets_no_canonical_or_alternates()
+    {
+        var (html, _) = await PageAsync("/notes");
+        Assert.DoesNotContain("rel=\"canonical\"", html);
+        Assert.DoesNotContain("hreflang=", html);
+    }
+
+    [Theory]
+    [InlineData("/faq?lang=ar", "أسئلة شائعة · مسار المبرمج")]
+    [InlineData("/faq?lang=en", "FAQ · DevPath")]
+    [InlineData("/jobs?lang=en", "Your first .NET or Angular job · DevPath")]
+    public async Task The_faq_and_jobs_pages_have_their_own_title(string url, string title)
+    {
+        var (html, _) = await PageAsync(url);
+        Assert.Contains($"<title>{System.Net.WebUtility.HtmlEncode(title)}</title>", html);
     }
 
     private static string? Tag(string html, string key) =>

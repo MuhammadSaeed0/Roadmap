@@ -835,7 +835,15 @@ export const en = {
     termsTitle: 'Terms of use', termsDescription: 'The rules for using DevPath, the free .NET and Angular learning site.',
     photoAlt: 'Photo of {name}', channel: 'Watch the YouTube channel', start: 'Start learning for free', toRoadmap: 'See the roadmap',
   },
-  footer: { label: 'Site links', home: 'Home', about: 'About', privacy: 'Privacy', terms: 'Terms', channel: 'YouTube channel', contact: 'Contact us' },
+  footer: { label: 'Site links', home: 'Home', about: 'About', privacy: 'Privacy', terms: 'Terms', channel: 'YouTube channel', contact: 'Contact us', faq: 'FAQ', jobs: 'First job' },
+  faq: {
+    tabTitle: 'FAQ · DevPath',
+    metaDescription: 'Is it free? Do I need English? Where do I start? .NET or Angular first? Short answers to the questions beginners ask before they start.',
+  },
+  jobs: {
+    tabTitle: 'Your first .NET or Angular job · DevPath',
+    metaDescription: 'A beginner’s guide for Egypt and the Gulf: the jobs to apply for, the skills they ask for, where the ads are, a CV with no experience, and how to talk about your projects.',
+  },
   myCertificates: {
     title: 'My certificates', intro: 'A certificate for every phase you finished (every topic completed or skipped). Each one has a link anyone can open to verify it.',
     issuedOn: 'Issued {date}', notIssued: 'Phase finished: the certificate hasn’t been issued yet.', open: 'Open',

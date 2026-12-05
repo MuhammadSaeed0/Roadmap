@@ -87,6 +87,15 @@ export class I18nService {
   setLang(lang: Lang): void {
     this.lang.set(lang);
     try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* storage unavailable: preference just isn't remembered */ }
+    // A page opened as ?lang=ar (a shared or search link) keeps the parameter in step, so a reload or a copied
+    // address opens in the language just chosen, not the one in the link.
+    if (typeof location !== 'undefined' && typeof history !== 'undefined') {
+      const url = new URL(location.href);
+      if (url.searchParams.has('lang') && url.searchParams.get('lang') !== lang) {
+        url.searchParams.set('lang', lang);
+        history.replaceState(history.state, '', url);
+      }
+    }
   }
 
   toggle(): void {

@@ -13,11 +13,16 @@ type Owner = Readonly<SiteOwner>;
 
 const NET = '.NET';
 
-/** Splits text into Latin runs (words, numbers, dates, emails) and the rest, so the page can isolate each Latin run. */
+/**
+ * Splits text into Latin runs (words, numbers, dates, emails) and the rest, so the page can isolate each Latin run.
+ * Latin words separated only by spaces or "+" stay one run ("ASP.NET Core Web API", ".NET + Angular"), so their order
+ * holds inside Arabic; C# and C++ keep their signs.
+ */
 export function textRuns(text: string): { text: string; ltr: boolean }[] {
   const out: { text: string; ltr: boolean }[] = [];
   let last = 0;
-  for (const m of text.matchAll(/\.?[A-Za-z0-9](?:[A-Za-z0-9.@_\-]*[A-Za-z0-9])?/g)) {
+  const word = String.raw`\.?[A-Za-z0-9](?:[A-Za-z0-9.@_\-]*[A-Za-z0-9])?[#+]*`;
+  for (const m of text.matchAll(new RegExp(String.raw`${word}(?:(?: \+ | )${word})*`, 'g'))) {
     if (m.index! > last) out.push({ text: text.slice(last, m.index), ltr: false });
     out.push({ text: m[0], ltr: true });
     last = m.index! + m[0].length;

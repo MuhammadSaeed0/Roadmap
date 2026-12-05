@@ -306,6 +306,15 @@ app.MapGet("/api/health", async (AppDbContext db, CancellationToken ct) =>
         : Results.Json(new { status = "degraded", database = "unreachable" }, statusCode: 503))
     .AllowAnonymous();
 
+// The sitemap of the public pages, in both languages, from the same list as their canonical links (Services/PublicPages.cs).
+app.MapGet("/sitemap.xml", (HttpContext http) =>
+{
+    var baseUrl = (app.Configuration["Frontend:BaseUrl"] ?? "").TrimEnd('/');
+    if (baseUrl.Length == 0) baseUrl = $"{http.Request.Scheme}://{http.Request.Host}";
+    http.Response.Headers.CacheControl = "public, max-age=3600";
+    return Results.Content(PublicPages.Sitemap(baseUrl), "application/xml; charset=utf-8");
+}).AllowAnonymous();
+
 if (hasFrontend)
 {
     // Unknown /api paths stay JSON 404s; every other path is an Angular route, so it gets index.html.
@@ -325,6 +334,9 @@ if (hasFrontend)
         // The site's numbers, counted from the database (Services/SiteStats.cs): in the description, the preview and the page.
         var stats = await siteStats.TryGetAsync();
         html = PageLanguage.Apply(html, lang, baseUrl.Length == 0 ? null : $"{baseUrl}{http.Request.Path}{(explicitLang ? $"?lang={lang}" : "")}", http.Request.Path.Value, stats);
+        // A public page gets its canonical link and the Arabic, English and x-default alternates (Services/PublicPages.cs).
+        if (baseUrl.Length > 0 && PublicPages.Find(http.Request.Path.Value) is { } publicPath)
+            html = PublicPages.Render(html, baseUrl, publicPath, explicitLang ? lang : null);
         html = SiteStatsService.Render(html, stats);
         http.Response.Headers.Vary = "Cookie";
         // Which optional pages the menus list (Features in appsettings.json; Services/SiteFeatures.cs).

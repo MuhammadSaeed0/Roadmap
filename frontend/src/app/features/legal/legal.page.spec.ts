@@ -72,4 +72,13 @@ describe('textRuns', () => {
     expect(runs.filter(r => r.ltr).map(r => r.text)).toEqual(['MonsterASP.NET', '2026-12-04']);
     expect(runs.map(r => r.text).join('')).toBe('على استضافة MonsterASP.NET. آخر تحديث: 2026-12-04.');
   });
+
+  it('keeps English words in a row together, and the signs of C#', async () => {
+    const { textRuns } = await import('./legal.content');
+    const ltr = (t: string) => textRuns(t).filter(r => r.ltr).map(r => r.text);
+    expect(ltr('بتتعلم ASP.NET Core Web API الأول')).toEqual(['ASP.NET Core Web API']);
+    expect(ltr('أساسيات C# والـ OOP')).toEqual(['C#', 'OOP']);
+    expect(ltr('مطوّر ‎.NET + Angular')).toEqual(['.NET + Angular']);
+    expect(ltr('SQL و Entity Framework Core')).toEqual(['SQL', 'Entity Framework Core']);
+  });
 });

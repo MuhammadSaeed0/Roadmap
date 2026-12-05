@@ -330,6 +330,7 @@ export class ShellComponent {
     { key: 'nav.careerGroup', items: [
       { path: '/skills', key: 'nav.skills', icon: 'award' },
       { path: '/cv', key: 'nav.cv', icon: 'file' },
+      { path: '/jobs', key: 'footer.jobs', icon: 'briefcase' },
     ] },
     { key: 'nav.community', items: [
       { path: '/reviews', key: 'nav.reviews', icon: 'check-circle', feature: 'reviews' },
@@ -341,6 +342,7 @@ export class ShellComponent {
     ] },
     // The site's own pages, so a signed-in learner reaches them from every page, lessons included (also in the footer).
     { key: 'nav.siteGroup', items: [
+      { path: '/faq', key: 'footer.faq', icon: 'help' },
       { path: '/about', key: 'footer.about', icon: 'info' },
       { path: '/privacy', key: 'footer.privacy', icon: 'shield' },
       { path: '/terms', key: 'footer.terms', icon: 'file' },
