@@ -116,20 +116,19 @@ public class SocialPreviewTests : IAsyncLifetime
     [Theory]
     [InlineData("/", null, "ar")]                                  // no header: Arabic
     [InlineData("/", "fr-FR,fr;q=0.9", "ar")]                      // neither Arabic nor English: Arabic
-    [InlineData("/", "en-US,en;q=0.9", "en")]                      // the browser asks for English
+    [InlineData("/", "en-US,en;q=0.9", "ar")]                      // a browser set to English still opens in Arabic
     [InlineData("/", "ar-EG,ar;q=0.9,en;q=0.8", "ar")]
-    [InlineData("/", "fr,en;q=0.4,ar;q=0.6", "ar")]                // by quality, not by order
-    [InlineData("/?lang=ar", "en-US", "ar")]                      // the link wins over the browser
-    [InlineData("/?lang=en", "ar-EG", "en")]
+    [InlineData("/?lang=ar", "en-US", "ar")]
+    [InlineData("/?lang=en", "ar-EG", "en")]                      // only the link (or the toggle) chooses English
     [InlineData("/pre-roadmap?lang=en", null, "en")]
-    [InlineData("/roadmap", null, "ar")]
+    [InlineData("/roadmap", "en-US", "ar")]
     [InlineData("/roadmap?lang=en", "ar-EG", "en")]
-    [InlineData("/?lang=xx", "en-US", "en")]                       // an unknown value is ignored
+    [InlineData("/?lang=xx", "en-US", "ar")]                       // an unknown value is ignored
     public async Task The_page_and_its_preview_tags_come_in_one_language(string url, string? acceptLanguage, string expected)
     {
         var (html, response) = await PageAsync(url, acceptLanguage);
         Assert.Contains($"<html lang=\"{expected}\" dir=\"{(expected == "ar" ? "rtl" : "ltr")}\">", html);
-        Assert.Contains("Accept-Language", response.Headers.Vary);
+        Assert.DoesNotContain("Accept-Language", response.Headers.Vary);
         var arabic = new Regex("[؀-ۿ]");
         foreach (var key in new[] { "description", "og:title", "og:description", "twitter:title", "twitter:description" })
         {
@@ -231,16 +230,6 @@ public class SocialPreviewTests : IAsyncLifetime
             Assert.DoesNotMatch(@"[{}0-9]", text);
             Assert.DoesNotContain("  ", text);
         }
-    }
-
-    [Fact]
-    public void Accept_language_picks_the_first_of_arabic_or_english()
-    {
-        Assert.Equal("ar", DevPath.Api.Services.PageLanguage.FromAcceptLanguage("ar"));
-        Assert.Equal("en", DevPath.Api.Services.PageLanguage.FromAcceptLanguage("de-DE, en-GB;q=0.8, ar;q=0.7"));
-        Assert.Equal("ar", DevPath.Api.Services.PageLanguage.FromAcceptLanguage("en;q=0, ar-SA"));
-        Assert.Null(DevPath.Api.Services.PageLanguage.FromAcceptLanguage("de, fr"));
-        Assert.Null(DevPath.Api.Services.PageLanguage.FromAcceptLanguage(""));
     }
 
     /// <summary>Width and height from the first start-of-frame marker of a JPEG.</summary>

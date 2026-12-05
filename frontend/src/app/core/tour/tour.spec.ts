@@ -75,7 +75,7 @@ describe('tour configuration', () => {
 });
 
 describe('TourService', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => { localStorage.clear(); localStorage.setItem('devpath.lang', 'en'); });
 
   it('greets a new account once and remembers a skipped welcome', async () => {
     let tour = await createService();
@@ -100,6 +100,7 @@ describe('TourService', () => {
 
   it('never opens on its own for an account that has seen it on another device', async () => {
     localStorage.clear();                                        // a new phone: nothing in this browser
+    localStorage.setItem('devpath.lang', 'en');
     const tour = await createService('user-1', false, true);
     expect(tour.progress().status).toBe('new');
     expect(tour.showWelcome()).toBe(false);

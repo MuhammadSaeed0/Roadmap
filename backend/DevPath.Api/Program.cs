@@ -318,7 +318,7 @@ if (hasFrontend)
         string html;
         await using (var stream = index.CreateReadStream())
         using (var reader = new StreamReader(stream)) html = await reader.ReadToEndAsync(ct);
-        // Arabic unless ?lang= or the browser asks for English; the preview tags follow (Services/PageLanguage.cs).
+        // Arabic unless ?lang=en; the preview tags follow (Services/PageLanguage.cs).
         var lang = PageLanguage.Resolve(http.Request);
         var explicitLang = http.Request.Query.ContainsKey("lang");
         var baseUrl = (app.Configuration["Frontend:BaseUrl"] ?? "").TrimEnd('/');
@@ -326,7 +326,7 @@ if (hasFrontend)
         var stats = await siteStats.TryGetAsync();
         html = PageLanguage.Apply(html, lang, baseUrl.Length == 0 ? null : $"{baseUrl}{http.Request.Path}{(explicitLang ? $"?lang={lang}" : "")}", http.Request.Path.Value, stats);
         html = SiteStatsService.Render(html, stats);
-        http.Response.Headers.Vary = "Accept-Language, Cookie";
+        http.Response.Headers.Vary = "Cookie";
         // Which optional pages the menus list (Features in appsettings.json; Services/SiteFeatures.cs).
         html = SiteFeatures.Render(html, app.Configuration);
         // The app's code from Cloudflare Pages, unless this browser couldn't reach it (Services/CdnAssets.cs).

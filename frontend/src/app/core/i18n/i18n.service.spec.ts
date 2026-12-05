@@ -4,6 +4,7 @@ import { I18nService, initialLang } from './i18n.service';
 describe('I18nService', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem('devpath.lang', 'en');   // the tests below are written in English (a first visit is Arabic)
     TestBed.resetTestingModule();
   });
 
@@ -13,7 +14,15 @@ describe('I18nService', () => {
     return service;
   }
 
-  it('defaults to English and left-to-right', () => {
+  it('opens in Arabic, right-to-left, when nothing is saved', () => {
+    localStorage.removeItem('devpath.lang');
+    const i18n = create();
+    expect(i18n.lang()).toBe('ar');
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(i18n.t('nav.dashboard')).toBe('الرئيسية');
+  });
+
+  it('keeps English, left-to-right, once it is chosen', () => {
     const i18n = create();
     expect(i18n.lang()).toBe('en');
     expect(document.documentElement.dir).toBe('ltr');
@@ -35,6 +44,7 @@ describe('I18nService', () => {
       vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
       vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages);
     }
+    beforeEach(() => localStorage.removeItem('devpath.lang'));
     afterEach(() => vi.restoreAllMocks());
 
     it('uses Arabic when nothing is saved and the browser prefers Arabic', () => {
@@ -46,12 +56,12 @@ describe('I18nService', () => {
       expect(localStorage.getItem('devpath.lang')).toBeNull();
     });
 
-    it('follows the first of Arabic or English in the browser preference list', () => {
-      browserLanguages('en-US', ['en-US', 'ar']);
-      expect(create().lang()).toBe('en');
-      TestBed.resetTestingModule();
-      browserLanguages('fr-FR', ['fr-FR', 'ar-EG', 'en']);
-      expect(create().lang()).toBe('ar');
+    it('uses Arabic on a first visit even when the browser prefers English', () => {
+      browserLanguages('en-US', ['en-US', 'en']);
+      const i18n = create();
+      expect(i18n.lang()).toBe('ar');
+      expect(document.documentElement.dir).toBe('rtl');
+      expect(localStorage.getItem('devpath.lang')).toBeNull();
     });
 
     it('uses Arabic when the browser names neither Arabic nor English', () => {

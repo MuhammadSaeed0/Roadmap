@@ -1,7 +1,7 @@
 // Apply the language, direction and theme before Angular starts, so the page never flashes in the wrong direction
 // or colour. Angular takes over from here (core/i18n/i18n.service.ts follows the same order).
 // Language order: ?lang=ar|en in the address (a link's choice, saved like the EN/AR toggle), then the saved choice,
-// then the browser's languages (the first of Arabic or English it lists), then Arabic.
+// then Arabic: the audience is Arabic-speaking, so a first visit opens in Arabic even when the browser is set to English.
 (function () {
   try {
     var lang = null;
@@ -14,14 +14,6 @@
       var saved = null;
       try { saved = localStorage.getItem('devpath.lang'); } catch (e) { /* storage unavailable */ }
       if (saved === 'ar' || saved === 'en') lang = saved;
-    }
-    if (!lang) {
-      var langs = [].concat(navigator.languages || [], navigator.language || []);
-      for (var i = 0; i < langs.length && !lang; i++) {
-        var tag = String(langs[i]).toLowerCase();
-        if (tag === 'ar' || tag.indexOf('ar-') === 0) lang = 'ar';
-        else if (tag === 'en' || tag.indexOf('en-') === 0) lang = 'en';
-      }
     }
     if (!lang) lang = 'ar';
     var html = document.documentElement;

@@ -5,7 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { I18nService, browserLang } from '../../core/i18n/i18n.service';
+import { I18nService, initialLang } from '../../core/i18n/i18n.service';
 import { CURRENT_DESIGN, normalizeDesign } from '../../core/design/design.model';
 import { DesignService } from '../../core/design/design.service';
 import { SiteStatsService } from '../../core/site-stats.service';
@@ -122,17 +122,14 @@ describe('Landing page', () => {
     design.published.set(CURRENT_DESIGN);
   });
 
-  it('opens in Arabic for a first visit from an Arabic browser', () => {
-    const spy = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ar-EG', 'en']);
-    try {
-      expect(browserLang()).toBe('ar');
-    } finally {
-      spy.mockRestore();
+  it('opens in Arabic for a first visit, from an Arabic or an English browser', () => {
+    localStorage.removeItem('devpath.lang');
+    for (const languages of [['ar-EG', 'en'], ['en-US']]) {
+      vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages);
+      vi.spyOn(navigator, 'language', 'get').mockReturnValue(languages[0]);
+      expect(initialLang('')).toBe('ar');
+      vi.restoreAllMocks();
     }
-    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
-    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
-    expect(browserLang()).toBe('en');
-    vi.restoreAllMocks();
   });
 
   it('lets a visitor without an account read the Pre-Roadmap guide in the public layout', async () => {

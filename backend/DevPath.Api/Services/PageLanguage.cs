@@ -7,9 +7,10 @@ namespace DevPath.Api.Services;
 /// The language index.html is sent in, so the page, its meta description and its link preview (Open Graph and X tags)
 /// match before any script runs: crawlers from Facebook, WhatsApp and X never run the app.
 ///
-/// Order: ?lang=ar|en, then the browser's Accept-Language (the first of Arabic or English it lists), then Arabic.
-/// The saved choice in localStorage can't reach the server; public/boot.js applies it before the first paint, and
-/// core/i18n/i18n.service.ts follows the same order in the app.
+/// Order: ?lang=ar|en, then Arabic. The audience is Arabic-speaking, so a first visit opens in Arabic whatever the
+/// browser's Accept-Language says (a browser set to English still gets Arabic); the EN / العربية toggle and ?lang=en
+/// switch to English. The saved choice in localStorage can't reach the server; public/boot.js applies it before the
+/// first paint, and core/i18n/i18n.service.ts follows the same order in the app.
 /// </summary>
 public static partial class PageLanguage
 {
@@ -19,33 +20,7 @@ public static partial class PageLanguage
     public static string Resolve(HttpRequest request)
     {
         var query = request.Query["lang"].ToString().Trim().ToLowerInvariant();
-        if (query is Arabic or English) return query;
-        return FromAcceptLanguage(request.Headers.AcceptLanguage.ToString()) ?? Arabic;
-    }
-
-    /// <summary>The first of Arabic or English in the header, by quality then order; null when it names neither.</summary>
-    public static string? FromAcceptLanguage(string header)
-    {
-        if (string.IsNullOrWhiteSpace(header)) return null;
-        var tags = header.Split(',')
-            .Select((part, index) =>
-            {
-                var pieces = part.Split(';');
-                var q = 1.0;
-                foreach (var p in pieces.Skip(1))
-                    if (p.Trim().StartsWith("q=", StringComparison.OrdinalIgnoreCase) &&
-                        double.TryParse(p.Trim()[2..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v))
-                        q = v;
-                return (Tag: pieces[0].Trim().ToLowerInvariant(), Q: q, Index: index);
-            })
-            .Where(t => t.Q > 0)
-            .OrderByDescending(t => t.Q).ThenBy(t => t.Index);
-        foreach (var t in tags)
-        {
-            if (t.Tag == Arabic || t.Tag.StartsWith("ar-", StringComparison.Ordinal)) return Arabic;
-            if (t.Tag == English || t.Tag.StartsWith("en-", StringComparison.Ordinal)) return English;
-        }
-        return null;
+        return query is Arabic or English ? query : Arabic;
     }
 
     /// <summary>
