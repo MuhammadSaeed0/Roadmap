@@ -25,10 +25,39 @@ export function runnerAssetUrl(url: string, baseUri: string): URL | null {
   return parsed;
 }
 
-export async function loadRunnerAsset(url: URL): Promise<RunnerAsset> {
+/** The C# engine (about 12 MB compressed) is also on the CDN that serves the app's code (deploy/publish.ps1, step 3b). */
+const ON_CDN = /^\/runners\/csharp\//;
+
+/**
+ * The CDN copy of an engine file, when the app's own code came from the CDN (its main script names the CDN's
+ * address; a browser that couldn't reach the CDN gets the site's copies, and then this is null too).
+ */
+export function cdnCopy(url: URL, doc: Document = document): URL | null {
+  if (!ON_CDN.test(url.pathname)) return null;
+  const main = doc.querySelector<HTMLScriptElement>('script[type="module"][src]');
+  if (!main) return null;
+  const origin = new URL(main.src, doc.baseURI).origin;
+  return origin === url.origin ? null : new URL(url.pathname, origin);
+}
+
+/**
+ * An engine file: from the cache when it is still current, otherwise downloaded (from the CDN when there is one,
+ * else from the site). The cache is keyed by the site's address either way, so it outlives the CDN's per-deploy
+ * addresses and a switch between the two.
+ */
+export async function loadRunnerAsset(url: URL, doc: Document = document): Promise<RunnerAsset> {
   const cache = await openCache();
   const cached = cache ? await cache.match(url.href) : undefined;
   if (cached && FINGERPRINTED.test(url.pathname)) return read(cached);
+
+  const cdn = cdnCopy(url, doc);
+  if (cdn) {
+    try {
+      return await fromCdn(url, cdn, cache, cached);
+    } catch {
+      // The CDN didn't answer: the site has the same files.
+    }
+  }
 
   // Other files (the reference assemblies, sql-wasm.wasm) can change with a new version of the site: ask the
   // server whether the cached copy is still current. Offline, the cached copy is used.
@@ -48,17 +77,37 @@ export async function loadRunnerAsset(url: URL): Promise<RunnerAsset> {
     if (cached) return read(cached);
     throw new Error(`${url.pathname}: HTTP ${response.status}`);
   }
+  return keep(cache, url, response);
+}
+
+/**
+ * From the CDN. A conditional GET would need a CORS preflight the CDN doesn't answer, so a cached copy is checked with
+ * HEAD instead: the CDN's ETag is the content's hash, the same in every deploy (Access-Control-Expose-Headers: ETag).
+ */
+async function fromCdn(url: URL, cdn: URL, cache: Cache | null, cached: Response | undefined): Promise<RunnerAsset> {
+  const etag = cached?.headers.get('etag');
+  if (cached && etag) {
+    const head = await fetch(cdn.href, { method: 'HEAD', credentials: 'omit', cache: 'no-store' });
+    if (head.ok && head.headers.get('etag') === etag) return read(cached);
+  }
+  const response = await fetch(cdn.href, { credentials: 'omit', cache: 'no-store' });
+  if (!response.ok) throw new Error(`${cdn.pathname}: HTTP ${response.status}`);
+  return keep(cache, url, response);
+}
+
+/** Reads a download and stores it under the site's address, with what is needed to check it later. */
+async function keep(cache: Cache | null, url: URL, response: Response): Promise<RunnerAsset> {
   const body = await response.arrayBuffer();
   const contentType = response.headers.get('content-type') ?? 'application/octet-stream';
   if (cache) {
-    const keep: Record<string, string> = { 'content-type': contentType };
+    const kept: Record<string, string> = { 'content-type': contentType };
     const newEtag = response.headers.get('etag'), newModified = response.headers.get('last-modified');
-    if (newEtag) keep['etag'] = newEtag;
-    if (newModified) keep['last-modified'] = newModified;
+    if (newEtag) kept['etag'] = newEtag;
+    if (newModified) kept['last-modified'] = newModified;
     // Stored in the background: the engine gets the file now instead of waiting for the (one at a time) cache writes.
     const copy = body.slice(0);
     inBackground(async () => {
-      await cache.put(url.href, new Response(copy, { headers: keep }));
+      await cache.put(url.href, new Response(copy, { headers: kept }));
       if (FINGERPRINTED.test(url.pathname)) await dropOlderVersions(cache, url);
     });
   }

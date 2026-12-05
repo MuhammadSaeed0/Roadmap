@@ -7,7 +7,8 @@ namespace DevPath.Api.Services;
 /// this host sends about 20 KB/s, the CDN 50 times more. Only index.html changes: its stylesheet, its module preloads
 /// and its main script point at Frontend:CdnOrigin. The lazy pages and the fonts follow by themselves, because the
 /// bundles import them with addresses relative to their own (./chunk-…, ./media/…). The page itself, the API and the
-/// sign-in cookie stay on this site; Monaco and the code runners too (they resolve against the page's address).
+/// sign-in cookie stay on this site; Monaco and the code runners too (they resolve against the page's address), except
+/// that the app downloads the C# engine's large files from the CDN's copy (core/runners/runner-assets.ts).
 ///
 /// deploy/publish.ps1 uploads the bundles and sets Frontend:CdnOrigin to that upload's own address
 /// (https://&lt;id&gt;.&lt;project&gt;.pages.dev), which never changes, so a tab opened before a deploy still finds its files.

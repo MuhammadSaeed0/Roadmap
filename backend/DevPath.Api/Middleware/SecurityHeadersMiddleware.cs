@@ -15,15 +15,15 @@ public class SecurityHeadersMiddleware(RequestDelegate next, IConfiguration conf
     public const string RunnersPath = "/runners/";
     public const string PreviewPath = "/runners/preview/";
 
-    // The app's code may come from the CDN in Frontend:CdnOrigin (Services/CdnAssets.cs): its scripts, styles, fonts and
-    // the images its stylesheet names. Nothing else is allowed from there.
+    // The app's code may come from the CDN in Frontend:CdnOrigin (Services/CdnAssets.cs): its scripts, styles, fonts, the
+    // images its stylesheet names, and the C# engine's files the app downloads for the runner (core/runners/runner-assets.ts).
     private readonly string _appPolicy = AppPolicy(Services.CdnAssets.Origin(config));
 
     private static string AppPolicy(string? cdn)
     {
         var code = cdn is null ? "" : $" {cdn}";
         return $"default-src 'self'; script-src 'self'{code}; style-src 'self' 'unsafe-inline'{code}; img-src 'self' data: https://i.ytimg.com{code}; " +
-               $"font-src 'self' data:{code}; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; " +
+               $"font-src 'self' data:{code}; connect-src 'self'{code}; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; " +
                "worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
     }
 

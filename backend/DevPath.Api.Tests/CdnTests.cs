@@ -50,7 +50,7 @@ public class CdnTests : IAsyncLifetime
         var csp = response.Headers.GetValues("Content-Security-Policy").Single();
         Assert.Contains($"script-src 'self' {Cdn};", csp);
         Assert.Contains($"font-src 'self' data: {Cdn};", csp);
-        Assert.Contains("connect-src 'self';", csp);                // the API stays same-origin only
+        Assert.Contains($"connect-src 'self' {Cdn};", csp);         // the C# engine's files (core/runners/runner-assets.ts)
     }
 
     [Fact]
