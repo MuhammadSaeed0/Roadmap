@@ -159,3 +159,26 @@
   .tasks, .pager { grid-template-columns: minmax(0, 1fr); }
   .pager-link.next { grid-column: auto; }
 }
+
+/* Phones and small tablets: the section list and the related links are tap targets of at least 44px (styles.css, Touch sizes). */
+@media (max-width: 960px) {
+  .toc-list a { min-height: 44px; }
+  .rows li > a { display: flex; align-items: center; min-height: 44px; }
+  .rows li > .icon { margin-top: 14px; }
+}
+
+/* The bar of actions at the bottom of a lesson (phones and small tablets), just above the tab bar (skins.css, 58px). */
+.lesson-bar { display: none; }
+@media (max-width: 960px) {
+  :host { display: block; padding-bottom: 68px; }
+  .lesson-bar {
+    display: flex; gap: 8px; position: fixed; inset-inline: 0; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 44;
+    padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -6px 18px -14px rgb(0 0 0 / 0.35);
+  }
+  .lesson-bar > .btn, .lesson-bar > .lesson-bar-done { flex: 1 1 0; min-width: 0; min-height: 44px; }
+  .lesson-bar-label { overflow: hidden; text-overflow: ellipsis; }
+  .lesson-bar-done {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--radius-sm);
+    background: var(--success-soft); color: var(--success); font-weight: 600; font-size: 0.9rem;
+  }
+}

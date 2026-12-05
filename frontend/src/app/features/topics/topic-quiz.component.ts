@@ -6,6 +6,7 @@ import { LocalizePipe, TranslatePipe } from '../../core/i18n/pipes';
 import { Quiz, QuizLevel, QuizLevelInfo, QuizQuestion, QuizResult, QuizResultItem } from '../../core/models';
 import { isolateLatin } from '../../shared/bidi';
 import { IconComponent } from '../../shared/icon.component';
+import { FoldBodyDirective, FoldHeadComponent } from './lesson-sections';
 import { ErrorStateComponent, SkeletonComponent } from '../../shared/ui.components';
 
 /**
@@ -17,12 +18,13 @@ import { ErrorStateComponent, SkeletonComponent } from '../../shared/ui.componen
 @Component({
   selector: 'app-topic-quiz',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, TranslatePipe, LocalizePipe, SkeletonComponent, ErrorStateComponent],
+  imports: [IconComponent, TranslatePipe, LocalizePipe, SkeletonComponent, ErrorStateComponent, FoldHeadComponent, FoldBodyDirective],
   template: `
     <section class="card content-section quiz" id="quiz" aria-labelledby="quiz-h" data-tour="topic-quiz">
       <div class="card-head">
-        <h2 id="quiz-h" class="section-title"><app-icon name="target" /> {{ 'quiz.title' | t }}</h2>
+        <h2 id="quiz-h" class="section-title" [appFoldHead]="'quiz'"><app-icon name="target" /> {{ 'quiz.title' | t }}</h2>
       </div>
+        <div [appFoldBody]="'quiz'">
       <p class="muted small">{{ 'quiz.intro' | t: { pct: passPercent() } }}</p>
 
       @if (levels().length) {
@@ -114,6 +116,7 @@ import { ErrorStateComponent, SkeletonComponent } from '../../shared/ui.componen
           </div>
         }
       }
+  </div>
     </section>
   `,
 })

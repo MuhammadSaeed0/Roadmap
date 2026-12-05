@@ -10,6 +10,7 @@ import { GlossaryService, TermSpan, markTerms, termMatcher } from '../../core/gl
 import { lessonTemplate } from '../../core/workspace/templates';
 import { CodeBlockComponent } from '../../shared/code-block.component';
 import { IconComponent } from '../../shared/icon.component';
+import { FoldBodyDirective, FoldHeadComponent, LessonSections } from './lesson-sections';
 
 interface Span { text: string; code: boolean; }
 interface Block { kind: 'p' | 'ul'; lines: Span[][]; }
@@ -47,7 +48,7 @@ export function lessonBlocks(body: string): Block[] {
 @Component({
   selector: 'app-topic-tutorial',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, IconComponent, TranslatePipe, LocalizePipe, CodeBlockComponent],
+  imports: [RouterLink, NgTemplateOutlet, IconComponent, TranslatePipe, LocalizePipe, CodeBlockComponent, FoldHeadComponent, FoldBodyDirective],
   styles: `
     .tutorial-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
     .lesson-nav { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
@@ -83,6 +84,7 @@ export function lessonBlocks(body: string): Block[] {
     @media (max-width: 860px) {
       .tutorial-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
       .lesson-nav { flex-direction: row; overflow-x: auto; }
+      .lesson-nav button { min-height: 44px; }
       .lesson-nav button { width: auto; white-space: nowrap; }
     }
     @media (max-width: 640px) {
@@ -95,7 +97,8 @@ export function lessonBlocks(body: string): Block[] {
   template: `
     @if (lessons().length > 0) {
       <section class="card content-section tutorial" id="tutorial" aria-labelledby="tutorial-h" data-tour="topic-tutorial">
-        <h2 id="tutorial-h" class="section-title"><app-icon name="book" /> {{ 'tutorial.title' | t }}</h2>
+        <h2 id="tutorial-h" class="section-title" [appFoldHead]="'tutorial'"><app-icon name="book" /> {{ 'tutorial.title' | t }}</h2>
+        <div [appFoldBody]="'tutorial'">
         <div class="tutorial-layout">
           <ol class="lesson-nav" [attr.aria-label]="'tutorial.lessons' | t">
             @for (l of lessons(); track l.id; let i = $index) {
@@ -164,6 +167,7 @@ export function lessonBlocks(body: string): Block[] {
             </article>
           }
         </div>
+  </div>
       </section>
     }
   `,
@@ -192,6 +196,11 @@ export class TopicTutorialComponent {
 
   constructor() {
     void this.glossary.load();
+    // A topic without a written lesson opens its videos first on a phone (lesson-sections.ts).
+    const sections = inject(LessonSections, { optional: true });
+    effect(() => {
+      if (sections && this.data.value() && this.lessons().length === 0) sections.noTutorial();
+    });
     effect(() => {
       this.topicId();
       untracked(() => { this.index.set(0); this.open.set(null); void this.data.reload(); });

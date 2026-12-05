@@ -17,6 +17,7 @@ import { TopicQuizComponent } from './topic-quiz.component';
 import { TopicDiscussionsComponent } from './topic-discussions.component';
 import { TopicTutorialComponent } from './topic-tutorial.component';
 import { TopicVideosComponent } from './topic-videos.component';
+import { FoldBodyDirective, FoldHeadComponent, LessonSections } from './lesson-sections';
 
 const PANELS_KEY = 'devpath.topicPanels';
 
@@ -33,7 +34,10 @@ function readClosedPanels(): ReadonlySet<string> {
   selector: 'app-topic-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, ReactiveFormsModule, IconComponent, TranslatePipe, LocalizePipe, DurationPipe, FormatDatePipe,
-    ConfidencePickerComponent, SkeletonComponent, ErrorStateComponent, TopicVideosComponent, TopicQuizComponent, TopicDiscussionsComponent, TopicTutorialComponent],
+    ConfidencePickerComponent, SkeletonComponent, ErrorStateComponent, TopicVideosComponent, TopicQuizComponent, TopicDiscussionsComponent, TopicTutorialComponent,
+    FoldHeadComponent, FoldBodyDirective],
+  // Which long sections are open on a phone (lesson-sections.ts); shared with the tutorial, videos and quiz sections.
+  providers: [LessonSections],
   templateUrl: './topic-detail.page.html',
   styleUrl: './topic-detail.page.css',
 })
@@ -43,6 +47,7 @@ export default class TopicDetailPage {
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly sessions = inject(SessionDialogService);
+  protected readonly sections = inject(LessonSections);
 
   /** Route parameter :id, bound via withComponentInputBinding(). */
   readonly id = input.required<string>();
@@ -105,6 +110,7 @@ export default class TopicDetailPage {
         this.api.prefetchTopic(this.topicId());
         void this.data.reload(); void this.notes.reload();
         this.showNoteForm.set(false); this.allQuestions.set(false); this.activeSection.set('overview');
+        this.sections.reset();
       });
     });
     // Highlight the section being read once the sections are on the page.
@@ -176,7 +182,9 @@ export default class TopicDetailPage {
   /** Scrolls to a section without changing the route. */
   protected goTo(event: Event, id: string): void {
     event.preventDefault();
-    this.host.querySelector<HTMLElement>('#' + id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    // A folded section opens first (on a phone), then the page scrolls to it once it is drawn.
+    this.sections.open(id);
+    setTimeout(() => this.host.querySelector<HTMLElement>('#' + id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
     this.activeSection.set(id);
   }
 
