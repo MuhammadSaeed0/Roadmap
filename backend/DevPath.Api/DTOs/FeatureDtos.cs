@@ -170,7 +170,14 @@ public record ActivityDto(string Kind, string TitleEn, string TitleAr, DateTime 
 public record DashboardDto(
     OverallProgressDto Overall, RecommendationDto? Recommendation, IReadOnlyList<ProjectSummaryDto> Projects,
     IReadOnlyList<SkillProgressDto> Skills, IReadOnlyList<ActivityDto> RecentActivity,
-    int ReviewsDue, int MinutesThisWeek, int StreakDays, int DailyGoalMinutes, int MinutesToday);
+    int ReviewsDue, int MinutesThisWeek, int StreakDays, int DailyGoalMinutes, int MinutesToday,
+    ResumeTopicDto? Resume = null, IReadOnlyList<WeekPlanTopicDto>? WeekPlan = null);
+
+/// <summary>The topic the learner was last working on (in progress, most recently touched), for "pick up where you left off".</summary>
+public record ResumeTopicDto(int TopicId, string TitleEn, string TitleAr, DateTime At);
+
+/// <summary>One topic of the week's plan: the next topics in recommendation order, up to a week of the daily goal.</summary>
+public record WeekPlanTopicDto(int TopicId, string TitleEn, string TitleAr, int Minutes, string PhaseTitleEn, string PhaseTitleAr);
 
 public record PhaseProgressDto(int Id, int Order, string TitleEn, string TitleAr, double Percent, int Done, int Total);
 

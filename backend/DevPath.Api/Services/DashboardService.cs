@@ -36,7 +36,43 @@ public class DashboardService(
             sessionDays.Where(d => d.Date >= weekStart && d.Date <= today).Sum(d => d.Minutes),
             Streak(sessionDays.Select(d => d.Date).ToHashSet(), today),
             pref.DailyGoalMinutes,
-            sessionDays.Where(d => d.Date == today).Sum(d => d.Minutes));
+            sessionDays.Where(d => d.Date == today).Sum(d => d.Minutes),
+            await ResumeAsync(state, ct),
+            WeekPlan(state, ranked.Select(r => r.Topic), pref.DailyGoalMinutes));
+    }
+
+    /// <summary>The in-progress topic of this roadmap the learner touched last, or null.</summary>
+    private async Task<ResumeTopicDto?> ResumeAsync(LearningState state, CancellationToken ct)
+    {
+        var rows = await db.TopicProgress.AsNoTracking()
+            .Where(p => p.Status == TopicStatus.InProgress)
+            .OrderByDescending(p => p.UpdatedAt).Take(10)
+            .Select(p => new { p.TopicId, p.UpdatedAt })
+            .ToListAsync(ct);
+        var row = rows.FirstOrDefault(r => state.ById.ContainsKey(r.TopicId));
+        if (row is null) return null;
+        var topic = state.ById[row.TopicId];
+        return new ResumeTopicDto(topic.Id, topic.TitleEn, topic.TitleAr, row.UpdatedAt);
+    }
+
+    /// <summary>
+    /// The week ahead: the next unfinished topics in the order the recommendations rank them, until they fill seven days
+    /// of the daily goal (at least one topic, at most twelve).
+    /// </summary>
+    public static IReadOnlyList<WeekPlanTopicDto> WeekPlan(LearningState state, IEnumerable<TopicState> rankedTopics, int dailyGoalMinutes)
+    {
+        var budget = Math.Max(30, dailyGoalMinutes) * 7;
+        var phases = state.Phases.ToDictionary(p => p.Id);
+        var plan = new List<WeekPlanTopicDto>();
+        var used = 0;
+        foreach (var t in rankedTopics.Where(t => !t.IsDone))
+        {
+            if (plan.Count >= 12 || (plan.Count > 0 && used + t.Minutes > budget)) break;
+            phases.TryGetValue(t.PhaseId, out var phase);
+            plan.Add(new WeekPlanTopicDto(t.Id, t.TitleEn, t.TitleAr, t.Minutes, phase?.TitleEn ?? "", phase?.TitleAr ?? ""));
+            used += t.Minutes;
+        }
+        return plan;
     }
 
     /// <summary>Consecutive days with at least one study session, ending today (or yesterday).</summary>

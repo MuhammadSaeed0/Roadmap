@@ -264,6 +264,8 @@
 [data-skin='snap'] .tabs { gap: 8px; border-bottom: 0; }
 [data-skin='snap'] .tabs button { margin: 0; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--text-2); }
 [data-skin='snap'] .tabs button.active { background: var(--accent); color: var(--on-accent); }
+/* Phones: the pills wrap onto a second row, so every tab shows (scrolled sideways, the last one was cut at the edge). */
+@media (max-width: 560px) { [data-skin='snap'] .tabs { flex-wrap: wrap; overflow: visible; } }
 [data-skin='snap'] .btn { border-radius: 999px; }
 
 /* =====================================================================
@@ -495,10 +497,18 @@
 .timeline > .phase { scroll-margin-top: calc(var(--topbar-h) + 20px); }
 
 /* ---------- Main menu: five pages, "More", and the phone tab bar ---------- */
-/* The "More" panel on wide screens: the groups side by side. */
-.more-panel { inset-inline: auto 0; display: none; grid-template-columns: repeat(2, minmax(190px, 1fr)); gap: 4px 16px; padding: 12px; min-width: 440px; }
-.more-panel.show { display: grid; }
-@media (hover: hover) and (min-width: 961px) { .more-menu:hover .more-panel { display: grid; } }
+/* The "More" panel on wide screens: the groups flow down two balanced columns, so the panel stays short (a grid put the
+   fifth group in a third row, below the bottom of a laptop window), and it never runs past the bottom of the window: on
+   a short screen it scrolls inside instead. Two columns only: it opens toward the brand, and wider would leave the window. */
+.more-panel {
+  inset-inline: auto 0; display: none; padding: 12px; min-width: 440px;
+  max-height: calc(100dvh - var(--topbar-h) - 16px); overflow-y: auto; overscroll-behavior: contain;
+}
+/* The columns sit inside the scrolling box: a multi-column box with a capped height adds columns sideways instead. */
+.more-cols { columns: 2 190px; column-gap: 16px; }
+.more-panel.show { display: block; }
+@media (hover: hover) and (min-width: 961px) { .more-menu:hover .more-panel { display: block; } }
+.more-group { break-inside: avoid; }
 .more-group ul { list-style: none; margin: 0; padding: 0; }
 .more-label { margin: 6px 8px 4px; font-size: 0.76rem; font-weight: 650; color: var(--muted); }
 .more-group a {

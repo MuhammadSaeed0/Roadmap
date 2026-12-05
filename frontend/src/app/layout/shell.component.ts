@@ -108,7 +108,7 @@ const NARROW_MAX = 960;
                 {{ 'nav.more' | t }} <app-icon name="chevron-down" [size]="14" />
               </button>
               <div class="menu nav-panel more-panel" id="more-panel" [class.show]="openGroup() === 'more'">
-                <ng-container *ngTemplateOutlet="moreGroups" />
+                <div class="more-cols"><ng-container *ngTemplateOutlet="moreGroups" /></div>
               </div>
             </div>
           </nav>
@@ -136,8 +136,6 @@ const NARROW_MAX = 960;
                   @if (auth.isAdmin()) {
                     <button type="button" role="menuitem" (click)="go('/admin')"><app-icon name="shield" [size]="16" /> {{ 'nav.admin' | t }}</button>
                     <button type="button" role="menuitem" (click)="go('/marketing')"><app-icon name="share" [size]="16" /> {{ 'nav.marketing' | t }}</button>
-                  } @else {
-                    <button type="button" role="menuitem" (click)="go('/marketing')"><app-icon name="share" [size]="16" /> {{ 'nav.invite' | t }}</button>
                   }
                   <button type="button" role="menuitem" (click)="go('/settings')"><app-icon name="settings" [size]="16" /> {{ 'nav.settings' | t }}</button>
                   <button type="button" role="menuitem" (click)="signOut()"><app-icon name="log-out" [size]="16" /> {{ 'auth.signOut' | t }}</button>
@@ -394,6 +392,7 @@ export class ShellComponent {
       while (r.firstChild) r = r.firstChild;
       this.titleKey.set((r.snapshot.data['titleKey'] as string) ?? 'app.name');
       this.i18n.pageKey.set((r.snapshot.data['titleKey'] as string) ?? null);
+      this.i18n.pageName.set(null);
       this.i18n.descriptionKey.set((r.snapshot.data['descriptionKey'] as string) ?? null);
       // Pages for everyone (About, Privacy, Terms…) use the public layout for a visitor and the app's, with its menus,
       // for a signed-in learner (route data `appLayoutWhenSignedIn`).

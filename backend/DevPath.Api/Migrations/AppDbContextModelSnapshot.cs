@@ -961,12 +961,18 @@ namespace DevPath.Api.Migrations
                     b.Property<bool>("AllowSkippingPrerequisites")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("ComebackReminder")
+                        .HasColumnType("bit");
+
                     b.Property<int>("DailyGoalMinutes")
                         .HasColumnType("int");
 
                     b.Property<string>("FocusSkill")
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime?>("LastComebackSentAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("LastDigestSentAt")
                         .HasColumnType("datetime2");

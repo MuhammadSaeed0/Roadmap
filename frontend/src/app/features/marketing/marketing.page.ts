@@ -7,7 +7,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { PageHeaderComponent } from '../../shared/ui.components';
 import {
   APP_URL, HASHTAGS, KIT, KIT_KINDS, KitItem, LEARNER_POST_AR, LEARNER_POST_EN, LEARNER_SOURCES, MarketingShot, POST_AR, POST_EN,
-  SHORT_AR, SHORT_EN, SHOTS, SOURCES, shotUrl, trackedUrl,
+  SHORT_AR, SHORT_EN, SHOTS, SOURCES, shotThumbUrl, shotUrl, trackedUrl,
 } from './marketing.content';
 
 type PostLang = 'ar' | 'en';
@@ -42,6 +42,7 @@ export default class MarketingPage {
   protected readonly kind = signal<KitItem['kind']>(this.kinds[0]);
   protected readonly items = computed(() => this.kit.filter(i => i.kind === this.kind()));
   protected readonly url = shotUrl;
+  protected readonly thumb = shotThumbUrl;
   protected readonly facebookUrl = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(this.appUrl);
 
   protected readonly postLang = signal<PostLang>(this.i18n.lang() === 'en' ? 'en' : 'ar');

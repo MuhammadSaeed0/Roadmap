@@ -21,18 +21,31 @@ public class WeeklyDigestSender(AppDbContext db, IAccountEmailSender sender, Acc
     private const string Purpose = "devpath.weekly-digest.unsubscribe";
     private readonly IDataProtector _protector = protection.CreateProtector(Purpose);
 
+    private const string ComebackPrefix = "comeback:";
+
     /// <summary>A signed token naming the account, for the unsubscribe link. It can't be forged or changed.</summary>
     public string UnsubscribeToken(string userId) => _protector.Protect(userId);
+
+    /// <summary>The same, for the comeback email: the link turns that email off instead of the weekly one.</summary>
+    public string ComebackUnsubscribeToken(string userId) => _protector.Protect(ComebackPrefix + userId);
 
     /// <summary>Turns the weekly email off for the account the token names. False when the token is not one of ours.</summary>
     public async Task<bool> UnsubscribeAsync(string token, CancellationToken ct)
     {
-        string userId;
-        try { userId = _protector.Unprotect(token); }
+        string payload;
+        try { payload = _protector.Unprotect(token); }
         catch (System.Security.Cryptography.CryptographicException) { return false; }
+        var comeback = payload.StartsWith(ComebackPrefix, StringComparison.Ordinal);
+        var userId = comeback ? payload[ComebackPrefix.Length..] : payload;
         var pref = await db.LearningPreferences.IgnoreQueryFilters().SingleOrDefaultAsync(p => p.UserId == userId, ct);
-        if (pref is null) return true;   // nothing to turn off
-        pref.WeeklyDigest = false;
+        if (pref is null)
+        {
+            if (!comeback) return true;   // the weekly email is off without a row; the comeback one is on, so keep a row saying off
+            if (!await db.Users.AnyAsync(u => u.Id == userId, ct)) return true;
+            pref = new LearningPreference { UserId = userId };
+            db.LearningPreferences.Add(pref);
+        }
+        if (comeback) pref.ComebackReminder = false; else pref.WeeklyDigest = false;
         pref.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
         return true;
@@ -43,7 +56,7 @@ public class WeeklyDigestSender(AppDbContext db, IAccountEmailSender sender, Acc
     {
         var now = clock.GetUtcNow().UtcDateTime;
         var maxPerDay = Math.Max(0, config.GetValue("Digest:MaxPerDay", 250));
-        var sentLastDay = await db.LearningPreferences.IgnoreQueryFilters().CountAsync(p => p.LastDigestSentAt > now.AddDays(-1), ct);
+        var sentLastDay = await SentLastDayAsync(now, ct);
         var budget = maxPerDay - sentLastDay;
         if (budget <= 0) return 0;
 
@@ -79,6 +92,96 @@ public class WeeklyDigestSender(AppDbContext db, IAccountEmailSender sender, Acc
         }
         if (sent > 0) logger.LogInformation("Sent {Count} weekly emails", sent);
         return sent;
+    }
+
+    /// <summary>Emails of both kinds sent in the last 24 hours, for the provider's daily limit.</summary>
+    private Task<int> SentLastDayAsync(DateTime now, CancellationToken ct) =>
+        db.LearningPreferences.IgnoreQueryFilters().CountAsync(p => p.LastDigestSentAt > now.AddDays(-1) || p.LastComebackSentAt > now.AddDays(-1), ct);
+
+    /// <summary>Days away before the comeback email, and the longest absence it is still sent for.</summary>
+    public const int ComebackAfterDays = 3, ComebackUntilDays = 30;
+
+    /// <summary>
+    /// The comeback email: learners who studied before (a topic touched or a study session logged) and have been away
+    /// from 3 to 30 days get one email pointing at where they left off. One per absence: another waits until they have
+    /// been active since. Not within two days of a weekly email, and only to approved accounts with a confirmed email
+    /// that didn't turn it off. Returns how many went out.
+    /// </summary>
+    public async Task<int> SendComebackDueAsync(CancellationToken ct)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var maxPerDay = Math.Max(0, config.GetValue("Digest:MaxPerDay", 250));
+        var budget = maxPerDay - await SentLastDayAsync(now, ct);
+        if (budget <= 0) return 0;
+
+        var lastTopic = await db.TopicProgress.IgnoreQueryFilters()
+            .GroupBy(p => p.UserId).Select(g => new { UserId = g.Key, At = g.Max(p => p.UpdatedAt) }).ToListAsync(ct);
+        var lastSession = await db.StudySessions.IgnoreQueryFilters()
+            .GroupBy(s => s.UserId).Select(g => new { UserId = g.Key, At = g.Max(s => s.CreatedAt) }).ToListAsync(ct);
+        var lastActive = new Dictionary<string, DateTime>();
+        foreach (var row in lastTopic.Concat(lastSession))
+            if (!lastActive.TryGetValue(row.UserId, out var at) || row.At > at) lastActive[row.UserId] = row.At;
+
+        var from = now.AddDays(-ComebackUntilDays);
+        var until = now.AddDays(-ComebackAfterDays);
+        var away = lastActive.Where(kv => kv.Value >= from && kv.Value <= until).ToDictionary(kv => kv.Key, kv => kv.Value);
+        if (away.Count == 0) return 0;
+        var ids = away.Keys.ToList();
+        var users = await db.Users.Where(u => ids.Contains(u.Id) && u.Status == AccountStatus.Approved && u.EmailConfirmed && u.Email != null)
+            .Select(u => new { u.Id, Email = u.Email!, u.FullName, u.LastSignInAt }).ToListAsync(ct);
+        var prefs = await db.LearningPreferences.IgnoreQueryFilters().Where(p => ids.Contains(p.UserId)).ToDictionaryAsync(p => p.UserId, ct);
+
+        var due = users
+            .Select(u => new { User = u, Away = Max(away[u.Id], u.LastSignInAt), Pref = prefs.GetValueOrDefault(u.Id) })
+            .Where(x => x.Away <= until
+                && (x.Pref is null || (x.Pref.ComebackReminder
+                    && (x.Pref.LastComebackSentAt is null || x.Pref.LastComebackSentAt < x.Away)
+                    && (x.Pref.LastDigestSentAt is null || x.Pref.LastDigestSentAt < now.AddDays(-2)))))
+            .OrderBy(x => x.Away).Take(budget).ToList();
+
+        var sent = 0;
+        foreach (var x in due)
+        {
+            var message = await BuildComebackAsync(x.User.Id, x.User.Email, x.User.FullName, x.Away, now, ct);
+            try { await sender.SendAsync(message, ct); }
+            catch (EmailDeliveryException e)
+            {
+                logger.LogWarning("Comeback email stopped after {Sent}: {Reason}", sent, e.Message);
+                break;
+            }
+            var pref = x.Pref ?? await db.LearningPreferences.IgnoreQueryFilters().SingleOrDefaultAsync(p => p.UserId == x.User.Id, ct);
+            if (pref is null)
+            {
+                pref = new LearningPreference { UserId = x.User.Id, UpdatedAt = now };
+                db.LearningPreferences.Add(pref);
+            }
+            pref.LastComebackSentAt = now;
+            await db.SaveChangesAsync(ct);
+            sent++;
+        }
+        if (sent > 0) logger.LogInformation("Sent {Count} comeback emails", sent);
+        return sent;
+    }
+
+    private static DateTime Max(DateTime a, DateTime? b) => b is { } v && v > a ? v : a;
+
+    private async Task<EmailMessage> BuildComebackAsync(string userId, string email, string name, DateTime away, DateTime now, CancellationToken ct)
+    {
+        var days = Math.Max(ComebackAfterDays, (int)(now - away).TotalDays);
+        var current = await db.TopicProgress.IgnoreQueryFilters()
+            .Where(p => p.UserId == userId && p.Status == TopicStatus.InProgress && !p.Topic.IsDraft)
+            .OrderByDescending(p => p.UpdatedAt)
+            .Select(p => new { p.TopicId, p.Topic.TitleEn, p.Topic.TitleAr }).FirstOrDefaultAsync(ct);
+        var ar = new List<string> { $"آخر مرة ذاكرت كانت من {days} أيام. ربع ساعة النهارده كفاية ترجعك للمسار." };
+        var en = new List<string> { $"Your last study was {days} days ago. Fifteen minutes today is enough to get back on track." };
+        if (current is not null)
+        {
+            ar.Add($"كنت واقف عند: {(string.IsNullOrWhiteSpace(current.TitleAr) ? current.TitleEn : current.TitleAr)}.");
+            en.Add($"You stopped at: {current.TitleEn}.");
+        }
+        var link = current is not null ? emails.Link($"/topics/{current.TopicId}") : emails.Link("/");
+        return emails.Comeback(email, name, [.. ar], [.. en], "كمّل من مكان ما وقفت", "Pick up where you left off", link,
+            emails.Link("/unsubscribe", ComebackUnsubscribeToken(userId)) + "&kind=comeback");
     }
 
     private async Task<EmailMessage> BuildAsync(string userId, string email, string name, DateTime now, CancellationToken ct)
@@ -147,7 +250,9 @@ public class WeeklyDigestService(IServiceScopeFactory scopes, ILogger<WeeklyDige
             try
             {
                 using var scope = scopes.CreateScope();
-                await scope.ServiceProvider.GetRequiredService<WeeklyDigestSender>().SendDueAsync(stoppingToken);
+                var digest = scope.ServiceProvider.GetRequiredService<WeeklyDigestSender>();
+                await digest.SendDueAsync(stoppingToken);
+                await digest.SendComebackDueAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
             catch (Exception e)

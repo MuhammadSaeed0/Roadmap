@@ -1,6 +1,6 @@
 /**
  * The words of /faq, in Arabic and English. Every answer describes what the site does today; anything that depends
- * on the owner (the contact address, the learners' group links) comes from core/site-owner.ts and Community:Links,
+ * on the owner (the contact address and WhatsApp number, the learners' group links) comes from core/site-owner.ts and Community:Links,
  * and is left out when empty. No promise about jobs or salaries.
  *
  * {hours} is the total of the published roadmap's lesson estimates (the same sum /roadmap shows); while it can't be
@@ -62,7 +62,7 @@ const AR: FaqDoc = {
     },
     {
       id: 'contact', question: 'لقيت غلطة أو عندي سؤال، أعمل إيه؟',
-      answer: ['ابعتلنا في جروب المتعلمين، أو على الإيميل لو موجود تحت. قول اسم الدرس والغلطة فين، وهنصلّحها.'],
+      answer: ['ابعتلنا على واتساب أو في جروب المتعلمين من الزراير اللي تحت. قول اسم الدرس والغلطة فين، وهنصلّحها.'],
     },
   ],
 };
@@ -119,7 +119,7 @@ const EN: FaqDoc = {
     },
     {
       id: 'contact', question: 'How do I report a mistake or ask a question?',
-      answer: ['Post in the learners’ group, or write to the email below if there is one. Name the lesson and where the mistake is, and we will fix it.'],
+      answer: ['Message us on WhatsApp or post in the learners’ group, with the buttons below. Name the lesson and where the mistake is, and we will fix it.'],
     },
   ],
 };

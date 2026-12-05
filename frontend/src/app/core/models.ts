@@ -231,7 +231,7 @@ export interface ReviewItem {
 }
 export interface ReviewQueue { due: ReviewItem[]; upcoming: ReviewItem[]; suggested: TopicRef[]; rules: { confidence: number; days: number }[]; }
 
-export interface Preferences { dailyGoalMinutes: number; allowSkippingPrerequisites: boolean; focusSkill: SkillArea | null; weekStartsOn: DayOfWeek; weeklyDigest: boolean; }
+export interface Preferences { dailyGoalMinutes: number; allowSkippingPrerequisites: boolean; focusSkill: SkillArea | null; weekStartsOn: DayOfWeek; weeklyDigest: boolean; comebackReminder?: boolean; }
 
 export interface OverallProgress { percent: number; doneTopics: number; remainingTopics: number; totalTopics: number; remainingMinutes: number; currentPhase: PhaseRef | null; }
 export interface SkillProgress { skill: SkillArea; percent: number; done: number; total: number; averageConfidence: number | null; weight: number; }
@@ -241,7 +241,13 @@ export interface Dashboard {
   overall: OverallProgress; recommendation: Recommendation | null; projects: ProjectSummary[]; skills: SkillProgress[];
   recentActivity: Activity[]; reviewsDue: number; minutesThisWeek: number; streakDays: number;
   dailyGoalMinutes: number; minutesToday: number;
+  /** The topic in progress the learner touched last, for "pick up where you left off". */
+  resume?: ResumeTopic | null;
+  /** The next topics, up to a week of the daily goal, for the printable week plan. */
+  weekPlan?: WeekPlanTopic[];
 }
+export interface ResumeTopic { topicId: number; titleEn: string; titleAr: string; at: string; }
+export interface WeekPlanTopic { topicId: number; titleEn: string; titleAr: string; minutes: number; phaseTitleEn: string; phaseTitleAr: string; }
 
 export interface WeakTopic { topic: TopicRef; confidence: number | null; reason: string; }
 export interface Achievement { code: string; params: Record<string, string>; at: string | null; }

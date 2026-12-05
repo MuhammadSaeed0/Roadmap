@@ -118,6 +118,8 @@ export const SHOTS: readonly MarketingShot[] = [
 ];
 
 export const shotUrl = (file: string) => `marketing/${file}`;
+/** A 560px-wide copy for the gallery grid (public/marketing/thumbs, made with ffmpeg); the full file opens, downloads and posts. */
+export const shotThumbUrl = (file: string) => `marketing/thumbs/${file}`;
 
 /** One ready-to-post piece of the growth kit. Nothing here is posted automatically: the owner copies it. */
 export interface KitItem {

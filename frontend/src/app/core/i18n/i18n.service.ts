@@ -49,6 +49,11 @@ export class I18nService {
   readonly pageKey = signal<string | null>(null);
   /** Translation key of the page's meta description (route data.descriptionKey); null = the site's description. */
   readonly descriptionKey = signal<string | null>(null);
+  /**
+   * A page's own name in both languages (a topic's title), shown in the browser tab instead of the route's pageKey;
+   * the shell clears it on every navigation and the page sets it once its data arrives.
+   */
+  readonly pageName = signal<{ en: string; ar: string } | null>(null);
 
   constructor() {
     effect(() => {
@@ -62,7 +67,8 @@ export class I18nService {
       // title that needs them falls back to the site name and a description to the site's own description.
       const numbers = this.siteStats.params() ?? undefined;
       const filled = (key: string) => this.t(key, numbers);
-      const pageName = page ? filled(page) : '';
+      const own = this.pageName();
+      const pageName = own ? (lang === 'ar' && own.ar.trim() ? own.ar : own.en) : page ? filled(page) : '';
       const name = pageName.includes('{') ? '' : pageName;
       const wanted = filled(this.descriptionKey() ?? 'app.description');
       const description = wanted.includes('{') ? this.t('app.description') : wanted;

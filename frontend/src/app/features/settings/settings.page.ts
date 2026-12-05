@@ -83,6 +83,10 @@ import { ErrorStateComponent, PageHeaderComponent, SkeletonComponent } from '../
               <input type="checkbox" formControlName="weeklyDigest" />
               <span>{{ 'settings.weeklyDigest' | t }}<br /><small class="muted">{{ 'settings.weeklyDigestHelp' | t }}</small></span>
             </label>
+            <label class="checkbox">
+              <input type="checkbox" formControlName="comebackReminder" />
+              <span>{{ 'settings.comebackReminder' | t }}<br /><small class="muted">{{ 'settings.comebackReminderHelp' | t }}</small></span>
+            </label>
             <div><button type="submit" class="btn btn-primary" [disabled]="saving()">{{ (saving() ? 'common.saving' : 'common.save') | t }}</button></div>
           </form>
         }
@@ -101,6 +105,15 @@ import { ErrorStateComponent, PageHeaderComponent, SkeletonComponent } from '../
       </section>
 
       <app-profile-settings />
+
+      <!-- Invite friends: moved here from the account menu, where it sat beside the account's own items. -->
+      @if (!auth.isAdmin()) {
+        <section class="card stack" aria-labelledby="inv-h">
+          <h2 id="inv-h" class="card-title"><app-icon name="share" /> {{ 'settings.inviteTitle' | t }}</h2>
+          <p class="muted">{{ 'settings.inviteText' | t }}</p>
+          <div><a routerLink="/marketing" class="btn btn-secondary">{{ 'settings.inviteAction' | t }}</a></div>
+        </section>
+      }
 
       <section class="card" aria-labelledby="ab-h" data-tour="settings-about">
         <h2 id="ab-h" class="card-title"><app-icon name="database" /> {{ 'settings.about' | t }}</h2>
@@ -128,6 +141,7 @@ export default class SettingsPage {
     weekStartsOn: ['Monday' as DayOfWeek],
     allowSkippingPrerequisites: [false],
     weeklyDigest: [false],
+    comebackReminder: [true],
   });
 
   protected readonly auth = inject(AuthService);

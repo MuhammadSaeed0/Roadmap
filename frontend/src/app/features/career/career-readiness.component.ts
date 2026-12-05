@@ -42,13 +42,17 @@ const AREA_ICONS: Record<string, string> = {
 
       <div class="grid grid-2" data-tour="career-areas">
         @for (a of r.areas; track a.key) {
-          <article class="card area-card" [id]="'area-' + a.key" [attr.data-level]="a.level">
-            <div class="area-head">
-              <span class="area-icon"><app-icon [name]="icon(a.key)" /></span>
-              <h2 class="grow">{{ 'career.areas.' + a.key + '.title' | t }}</h2>
-              <span class="level-pill" [attr.data-level]="a.level">{{ 'career.levels.' + a.level | t }}</span>
-            </div>
-            <app-progress-bar [value]="a.score" [tone]="tone(a)" [label]="'career.areas.' + a.key + '.title' | t" />
+          <!-- Each area folds: its name, level and score show; the reasons and evidence open on a tap. The first gap starts open. -->
+          <details class="card area-card" [id]="'area-' + a.key" [attr.data-level]="a.level" [open]="a.key === r.topGaps[0]">
+            <summary class="area-summary">
+              <div class="area-head">
+                <span class="area-icon"><app-icon [name]="icon(a.key)" /></span>
+                <h2 class="grow">{{ 'career.areas.' + a.key + '.title' | t }}</h2>
+                <span class="level-pill" [attr.data-level]="a.level">{{ 'career.levels.' + a.level | t }}</span>
+                <app-icon class="area-chevron" name="chevron-down" [size]="16" />
+              </div>
+              <app-progress-bar [value]="a.score" [tone]="tone(a)" [label]="'career.areas.' + a.key + '.title' | t" />
+            </summary>
             <p class="small"><strong>{{ 'career.why' | t }}:</strong> {{ 'career.areas.' + a.key + '.why' | t }}</p>
             <p class="label">{{ 'career.evidenceTitle' | t }}</p>
             <ul class="evidence" role="list">
@@ -60,12 +64,17 @@ const AREA_ICONS: Record<string, string> = {
               @if (stepLink(a.nextStep); as link) { <a [routerLink]="link">{{ stepText(a.nextStep) }}</a> }
               @else { <span>{{ stepText(a.nextStep) }}</span> }
             </p>
-          </article>
+          </details>
         }
       </div>
 
-      <section class="card" id="portfolio" aria-labelledby="port-h" data-tour="career-portfolio">
-        <h2 id="port-h" class="card-title"><app-icon name="award" /> {{ 'career.portfolio' | t }}</h2>
+      <!-- The portfolio checklist is long: folded until asked for, with how much is ticked on the summary. -->
+      <details class="card portfolio-fold" id="portfolio" data-tour="career-portfolio">
+        <summary>
+          <h2 id="port-h" class="card-title"><app-icon name="award" /> {{ 'career.portfolio' | t }}</h2>
+          <span class="muted small">{{ doneItems(r.portfolio) }} / {{ allItems(r.portfolio) }}</span>
+          <app-icon class="area-chevron" name="chevron-down" [size]="16" />
+        </summary>
         <p class="muted small">{{ 'career.portfolioIntro' | t }}</p>
         <div class="table-scroll">
           <table class="table portfolio-table">
@@ -91,8 +100,24 @@ const AREA_ICONS: Record<string, string> = {
             </tbody>
           </table>
         </div>
-      </section>
+      </details>
     }
+  `,
+  styles: `
+    .area-summary, .portfolio-fold > summary { list-style: none; cursor: pointer; }
+    .area-summary::-webkit-details-marker, .portfolio-fold > summary::-webkit-details-marker { display: none; }
+    .area-summary { display: flex; flex-direction: column; gap: 10px; min-height: 44px; }
+    .area-chevron { flex: none; color: var(--muted); transition: transform .15s; }
+    details[open] > summary .area-chevron { transform: rotate(180deg); }
+    .portfolio-fold > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+    .portfolio-fold > summary .card-title { margin: 0; flex: 1; min-width: 0; }
+    .portfolio-fold[open] > summary { margin-bottom: 10px; }
+    .chip-link { min-height: 36px; display: inline-flex; align-items: center; }
+    @media (max-width: 960px) {
+      .next-step a { display: inline-flex; align-items: center; min-height: 44px; }
+      .chip-link { min-height: 44px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .area-chevron { transition: none; } }
   `,
 })
 /** Job readiness: eight evidence-based areas, the top gaps and the portfolio checklist. A tab of the Developer Level page. */
@@ -103,6 +128,8 @@ export class CareerReadinessComponent {
   protected readonly data = createLoader(() => this.api.careerReadiness());
 
   protected icon(key: string): string { return AREA_ICONS[key] ?? 'target'; }
+  protected allItems(portfolio: { items: PortfolioItem[] }[]): number { return portfolio.reduce((n, p) => n + p.items.length, 0); }
+  protected doneItems(portfolio: { items: PortfolioItem[] }[]): number { return portfolio.reduce((n, p) => n + p.items.filter(i => i.isDone).length, 0); }
   protected tone(a: ReadinessArea): 'danger' | 'warning' | 'accent' | 'success' {
     return a.level === 'gap' ? 'danger' : a.level === 'developing' ? 'warning' : a.level === 'solid' ? 'accent' : 'success';
   }

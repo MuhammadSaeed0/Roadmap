@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../core/i18n/i18n.service';
 import { TranslatePipe } from '../core/i18n/pipes';
-import { SITE_OWNER } from '../core/site-owner';
+import { SITE_OWNER, whatsappUrl } from '../core/site-owner';
 
 /**
- * The footer of every page, public and signed-in (shell.component.ts): the site's own pages, the channel and contact
- * address when core/site-owner.ts has them (empty ones are left out), the language toggle and the year. On phones the
+ * The footer of every page, public and signed-in (shell.component.ts): the site's own pages, the channel, contact
+ * address and WhatsApp number when core/site-owner.ts has them (empty ones are left out), the language toggle and the year. On phones the
  * signed-in pages keep it above the tab bar (skins.css).
  */
 @Component({
@@ -22,6 +22,7 @@ import { SITE_OWNER } from '../core/site-owner';
         <a routerLink="/jobs">{{ 'footer.jobs' | t }}</a>
         @if (owner.youtubeUrl) { <a [href]="owner.youtubeUrl" target="_blank" rel="noopener">{{ 'footer.channel' | t }}</a> }
         @if (owner.email) { <a [href]="'mailto:' + owner.email">{{ 'footer.contact' | t }}</a> }
+        @if (whatsapp) { <a [href]="whatsapp" target="_blank" rel="noopener noreferrer">{{ 'footer.whatsapp' | t }}</a> }
         <a routerLink="/privacy">{{ 'footer.privacy' | t }}</a>
         <a routerLink="/terms">{{ 'footer.terms' | t }}</a>
       </nav>
@@ -50,5 +51,6 @@ import { SITE_OWNER } from '../core/site-owner';
 export class SiteFooterComponent {
   protected readonly i18n = inject(I18nService);
   protected readonly owner = SITE_OWNER;
+  protected readonly whatsapp = whatsappUrl(SITE_OWNER.whatsapp);
   protected readonly year = new Date().getFullYear();
 }

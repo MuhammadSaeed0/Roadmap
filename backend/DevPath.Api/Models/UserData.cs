@@ -190,6 +190,13 @@ public class LearningPreference : IUserOwned
     public bool WeeklyDigest { get; set; }
     /// <summary>When the last weekly email went out; the next one waits a week from here.</summary>
     public DateTime? LastDigestSentAt { get; set; }
+    /// <summary>
+    /// The "we miss you" email after a few days away (Services/WeeklyDigestSender.cs): on unless the learner turns it
+    /// off in Settings or from the email's link. One per absence.
+    /// </summary>
+    public bool ComebackReminder { get; set; } = true;
+    /// <summary>When the last comeback email went out; another waits until the learner has been active since.</summary>
+    public DateTime? LastComebackSentAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
 
