@@ -178,7 +178,8 @@ const NARROW_MAX = 960;
         <main id="main" class="content" tabindex="-1">
           <router-outlet />
         </main>
-        @if (authLayout() && !deciding()) { <app-site-footer /> }
+        <!-- Every page has the footer (About, Privacy, Terms, the language): signed-in pages keep it clear of the tab bar (skins.css). -->
+        @if (!deciding()) { <app-site-footer /> }
         @if (signupBar() && guest() && !deciding()) {
           <!-- Re-made for each page, so it watches that page's hero. -->
           @for (page of [pagePath()]; track page) { <app-guest-signup-bar [returnUrl]="page" /> }
@@ -270,7 +271,12 @@ export class ShellComponent {
    * dashboard, /pre-roadmap the public or the app page) until the first navigation settles, so no layout flashes.
    */
   protected readonly deciding = signal(['', '/', '/pre-roadmap'].includes(inject(Location).path().split(/[?#]/)[0]));
-  protected readonly authLayout = signal(/^\/(sign-in|sign-up|forgot-password|reset-password|verify-email|account-status|change-password)\b/.test(inject(Location).path()));
+  /** The route asks for the public layout (route data `layout: 'auth'`); the first guess, before routing, is by address. */
+  private readonly authRoute = signal(/^\/(sign-in|sign-up|forgot-password|reset-password|verify-email|account-status|change-password)\b/.test(inject(Location).path()));
+  /** The route is for everyone and takes the app's layout for a signed-in learner (route data `appLayoutWhenSignedIn`). */
+  private readonly appWhenSignedIn = signal(false);
+  /** Read again when the account arrives, which can be after the first page has opened. */
+  protected readonly authLayout = computed(() => this.authRoute() && !(this.appWhenSignedIn() && !!this.auth.account()));
   protected readonly initials = computed(() => {
     const words = this.auth.displayName().split(/[\s@._-]+/).filter(Boolean);
     return ((words[0]?.[0] ?? '') + (words.length > 1 ? words[1][0] : '')).toUpperCase() || '?';
@@ -328,6 +334,12 @@ export class ShellComponent {
       // While discussions are off, the same address invites learners to the group (features/community).
       { path: '/discussions', key: this.features.discussions ? 'nav.discussions' : 'nav.joinGroup', icon: 'message-square' },
     ] },
+    // The site's own pages, so a signed-in learner reaches them from every page, lessons included (also in the footer).
+    { key: 'nav.siteGroup', items: [
+      { path: '/about', key: 'footer.about', icon: 'info' },
+      { path: '/privacy', key: 'footer.privacy', icon: 'shield' },
+      { path: '/terms', key: 'footer.terms', icon: 'file' },
+    ] },
   ];
   protected readonly moreGroupList = computed<NavGroup[]>(() => this.allMoreGroups
     .map(g => ({ ...g, items: g.items.filter(i => !i.feature || this.features[i.feature]) }))
@@ -376,7 +388,10 @@ export class ShellComponent {
       this.titleKey.set((r.snapshot.data['titleKey'] as string) ?? 'app.name');
       this.i18n.pageKey.set((r.snapshot.data['titleKey'] as string) ?? null);
       this.i18n.descriptionKey.set((r.snapshot.data['descriptionKey'] as string) ?? null);
-      this.authLayout.set(r.snapshot.data['layout'] === 'auth');
+      // Pages for everyone (About, Privacy, Terms…) use the public layout for a visitor and the app's, with its menus,
+      // for a signed-in learner (route data `appLayoutWhenSignedIn`).
+      this.authRoute.set(r.snapshot.data['layout'] === 'auth');
+      this.appWhenSignedIn.set(r.snapshot.data['appLayoutWhenSignedIn'] === true);
       this.signupBar.set(r.snapshot.data['signupBar'] === true);
       this.deciding.set(false);
       // Each page borrows the look of a familiar app; styles in skins.css key off <html data-skin>.
@@ -393,6 +408,9 @@ export class ShellComponent {
     });
 
     void this.checkHealth();
+    // Pages without a guard (About, Privacy, Terms…) still need to know who is signed in, for the menus and the header.
+    // It runs once: the guards share the same answer.
+    void this.auth.restore();
 
     // While the menu panel is open, the page behind it doesn't scroll (see html.nav-locked in skins.css).
     effect(() => document.documentElement.classList.toggle('nav-locked', this.navOpen()));

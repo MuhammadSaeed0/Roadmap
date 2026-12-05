@@ -7,7 +7,7 @@ export const ar: Translations = {
   app: { name: 'مسار المبرمج', fullName: 'مسار المبرمج', description: 'خارطة طريق مجانية بالعربي والإنجليزي لتصبح مطوّر Full-Stack بـ .NET و Angular: دروس وفيديوهات وتمارين ومشاريع وتحضير للمقابلات.' },
   nav: {
     tab: { dashboard: 'الرئيسية', roadmap: 'الخارطة', practice: 'التدريب', videos: 'الفيديوهات', interviews: 'المقابلات' },
-    main: 'الأساسية', more: 'المزيد', allPages: 'كل الصفحات', careerGroup: 'المسار المهني', community: 'المجتمع',
+    main: 'الأساسية', siteGroup: 'عن الموقع', more: 'المزيد', allPages: 'كل الصفحات', careerGroup: 'المسار المهني', community: 'المجتمع',
     preRoadmap: 'قبل خارطة الطريق',
     guides: 'مكتبة المشاريع',
     dashboard: 'الرئيسية', glossary: 'قاموس المصطلحات', roadmap: 'خارطة طريقي', library: 'مكتبة التعلم', projects: 'المشاريع الرئيسية',

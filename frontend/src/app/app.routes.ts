@@ -85,9 +85,9 @@ export const routes: Routes = [
     data: { titleKey: 'publicRoadmap.tabTitle', descriptionKey: 'publicRoadmap.metaDescription', layout: 'auth', skin: 'threads', signupBar: true } },
   ...authRoutes.map((route) => ({ ...route, canActivate: [guestGuard], data: { ...route.data, layout: 'auth', skin: 'bird' } })),
   // About, privacy policy and terms: readable by anyone, signed in or not (words in features/legal/legal.content.ts).
-  { path: 'about', loadComponent: () => import('./features/legal/legal.page'), data: { doc: 'about', titleKey: 'legal.aboutTitle', descriptionKey: 'legal.aboutDescription', layout: 'auth', skin: 'bird' } },
-  { path: 'privacy', loadComponent: () => import('./features/legal/legal.page'), data: { doc: 'privacy', titleKey: 'legal.privacyTitle', descriptionKey: 'legal.privacyDescription', layout: 'auth', skin: 'bird' } },
-  { path: 'terms', loadComponent: () => import('./features/legal/legal.page'), data: { doc: 'terms', titleKey: 'legal.termsTitle', descriptionKey: 'legal.termsDescription', layout: 'auth', skin: 'bird' } },
+  { path: 'about', loadComponent: () => import('./features/legal/legal.page'), data: { doc: 'about', titleKey: 'legal.aboutTitle', descriptionKey: 'legal.aboutDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
+  { path: 'privacy', loadComponent: () => import('./features/legal/legal.page'), data: { doc: 'privacy', titleKey: 'legal.privacyTitle', descriptionKey: 'legal.privacyDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
+  { path: 'terms', loadComponent: () => import('./features/legal/legal.page'), data: { doc: 'terms', titleKey: 'legal.termsTitle', descriptionKey: 'legal.termsDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
   // A public profile: readable by anyone, signed in or not.
   { path: 'u/:handle', loadComponent: () => import('./features/profile/public-profile.page'), data: { titleKey: 'profile.title', layout: 'auth', skin: 'bird' } },
   // A phase certificate: verifiable by anyone with the link, signed in or not; printable to PDF.

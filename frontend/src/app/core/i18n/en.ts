@@ -6,7 +6,7 @@ export const en = {
   nav: {
     // The top bar and tab bar: five main pages, then "More" with the groups below.
     tab: { dashboard: 'Home', roadmap: 'Roadmap', practice: 'Practice', videos: 'Videos', interviews: 'Interviews' },
-    main: 'Main', more: 'More', allPages: 'All pages', careerGroup: 'Career', community: 'Community',
+    siteGroup: 'About the site', main: 'Main', more: 'More', allPages: 'All pages', careerGroup: 'Career', community: 'Community',
     preRoadmap: 'Pre-Roadmap',
     guides: 'Project library',
     dashboard: 'Home', glossary: 'Glossary', roadmap: 'My Roadmap', library: 'Learning Library', projects: 'Main Projects',
