@@ -8,8 +8,13 @@ import { PageHeaderComponent } from '../../shared/ui.components';
 import { beginnerFaqs } from './community.content';
 
 /** Which app the group link opens, for the button's words; "group" when the address is neither. */
-export function groupKind(url: string | null): 'telegram' | 'whatsapp' | 'group' {
-  const host = url ? new URL(url).hostname.replace(/^www\./, '') : '';
+export function groupKind(url: string): 'telegram' | 'whatsapp' | 'group' {
+  let host = '';
+  try {
+    host = new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    // not an address: the plain "Join the group" words
+  }
   if (host === 't.me' || host === 'telegram.me') return 'telegram';
   if (host === 'chat.whatsapp.com' || host === 'wa.me' || host === 'whatsapp.com') return 'whatsapp';
   return 'group';
@@ -17,8 +22,8 @@ export function groupKind(url: string | null): 'telegram' | 'whatsapp' | 'group'
 
 /**
  * /discussions while Features:Discussions is off (app.routes.ts): too few learners for discussions yet, so the page
- * invites them to the group (Community:GroupUrl in appsettings.json) and answers the five questions beginners ask
- * most. The discussions pages stay in features/discussions and come back when the switch is on.
+ * invites them to the WhatsApp and Telegram groups (Community:Links in appsettings.json, one button each, in that
+ * order) and answers the five questions beginners ask most. The discussions pages stay in features/discussions and come back when the switch is on.
  */
 @Component({
   selector: 'app-community-page',
@@ -29,6 +34,7 @@ export function groupKind(url: string | null): 'telegram' | 'whatsapp' | 'group'
     .join h2 { margin: 0; font-size: 1.15rem; }
     .join p { margin: 0; }
     .join-points { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+    .join-links { display: grid; gap: 10px; }
     .faq-list { display: grid; gap: 10px; }
     .faq { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
     .faq summary {
@@ -54,10 +60,15 @@ export function groupKind(url: string | null): 'telegram' | 'whatsapp' | 'group'
         <li>{{ 'community.point2' | t }}</li>
         <li>{{ 'community.point3' | t }}</li>
       </ul>
-      @if (url; as link) {
-        <a class="btn btn-primary btn-block" [href]="link" target="_blank" rel="noopener noreferrer">
-          <app-icon name="message-square" [size]="18" /> {{ 'community.join.' + kind | t }}
-        </a>
+      @if (links.length) {
+        <div class="join-links">
+          @for (link of links; track link.url; let first = $first) {
+            <a class="btn btn-block" [class.btn-primary]="first" [class.btn-secondary]="!first" [href]="link.url"
+               target="_blank" rel="noopener noreferrer">
+              <app-icon name="message-square" [size]="18" /> {{ 'community.join.' + link.kind | t }}
+            </a>
+          }
+        </div>
         <p class="muted small">{{ 'community.rules' | t }}</p>
       } @else {
         <p class="callout callout-info" role="status"><app-icon name="info" /> <span>{{ 'community.soon' | t }}</span></p>
@@ -84,7 +95,6 @@ export function groupKind(url: string | null): 'telegram' | 'whatsapp' | 'group'
 })
 export default class CommunityPage {
   private readonly i18n = inject(I18nService);
-  protected readonly url = inject(FeaturesService).flags.communityUrl;
-  protected readonly kind = groupKind(this.url);
+  protected readonly links = inject(FeaturesService).flags.communityLinks.map((url) => ({ url, kind: groupKind(url) }));
   protected readonly faqs = computed(() => beginnerFaqs(this.i18n.lang()));
 }

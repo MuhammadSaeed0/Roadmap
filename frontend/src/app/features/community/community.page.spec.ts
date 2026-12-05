@@ -6,7 +6,7 @@ describe('community page', () => {
     expect(groupKind('https://t.me/+AbC123')).toBe('telegram');
     expect(groupKind('https://chat.whatsapp.com/AbC123')).toBe('whatsapp');
     expect(groupKind('https://example.com/group')).toBe('group');
-    expect(groupKind(null)).toBe('group');
+    expect(groupKind('not a link')).toBe('group');
   });
 
   it('has the same five beginner questions in both languages, with the same links', () => {

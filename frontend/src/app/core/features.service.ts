@@ -5,11 +5,11 @@ import { Injectable, inject } from '@angular/core';
 export interface SiteFeatures {
   discussions: boolean;
   reviews: boolean;
-  /** The learners' Telegram or WhatsApp group (Community:GroupUrl on the server), shown while discussions are off. */
-  communityUrl: string | null;
+  /** The learners' WhatsApp and Telegram groups (Community:Links on the server), shown while discussions are off. */
+  communityLinks: readonly string[];
 }
 
-const OFF: SiteFeatures = { discussions: false, reviews: false, communityUrl: null };
+const OFF: SiteFeatures = { discussions: false, reviews: false, communityLinks: [] };
 
 /**
  * The menu switches from the "Features" section of the server's configuration (appsettings.json), written into
@@ -24,8 +24,10 @@ export class FeaturesService {
 function read(document: Document): SiteFeatures {
   try {
     const raw = JSON.parse(document.getElementById('site-features')?.textContent ?? 'null') as Partial<SiteFeatures> | null;
-    const url = typeof raw?.communityUrl === 'string' && raw.communityUrl.startsWith('https://') ? raw.communityUrl : null;
-    return { discussions: raw?.discussions === true, reviews: raw?.reviews === true, communityUrl: url };
+    const links = Array.isArray(raw?.communityLinks)
+      ? raw.communityLinks.filter((l): l is string => typeof l === 'string' && l.startsWith('https://'))
+      : [];
+    return { discussions: raw?.discussions === true, reviews: raw?.reviews === true, communityLinks: links };
   } catch {
     return OFF;
   }
