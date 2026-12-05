@@ -74,6 +74,7 @@ export const en = {
     forgotTitle: 'Reset your password', forgotBody: 'Enter your account email and we’ll send you a link to choose a new password.',
     resetTitle: 'Choose a new password', resetBody: 'Set a new password for {email}.', resetBodyGeneric: 'Choose a new password for your account.',
     fullName: 'Full name', email: 'Email address', password: 'Password', confirmPassword: 'Confirm password', newPassword: 'New password',
+    phone: 'Phone number', phoneHint: 'With the country code; Egyptian numbers can start with 01. Example:',
     currentPassword: 'Current password',
     showPassword: 'Show password', hidePassword: 'Hide password', passwordHint: 'At least 8 characters, with a letter and a number.',
     signIn: 'Sign in', signingIn: 'Signing in…', signUp: 'Create account', signingUp: 'Creating account…',
@@ -113,7 +114,7 @@ export const en = {
     title: 'Account status', steps: 'Account set-up steps', stepEmail: 'Confirm email', stepApproval: 'Administrator approval',
     PendingEmailVerification: {
       title: 'Confirm your email',
-      body: 'We sent a confirmation link to {email}. Open it to confirm your address. The link works once and expires in 24 hours. Check your spam folder if you can’t find it.',
+      body: 'We sent a confirmation link to {email}. Open it to confirm your address. The link works once and expires in 24 hours.',
     },
     PendingApproval: {
       title: 'Waiting for approval',
@@ -122,7 +123,9 @@ export const en = {
     Approved: { title: 'Your account is approved', body: 'Everything is ready. Open the app to start learning.' },
     Rejected: { title: 'Account request not approved', body: 'Sorry, an administrator did not approve this account. If you think this is a mistake, contact the site administrator.' },
     Suspended: { title: 'Account suspended', body: 'An administrator suspended this account, so you can’t use the app for now. Contact the site administrator if you have questions.' },
-    reason: 'Note from the administrator', resend: 'Send the confirmation email again', resent: 'A new confirmation link was sent to {email}.',
+    reason: 'Note from the administrator', resend: 'Send the confirmation email again',
+    spamTitle: 'Can’t find the email?',
+    spamBody: 'It can take a few minutes, and it sometimes lands in the Spam or Junk folder or Gmail’s Promotions tab. If it’s there, mark it “Not spam” so our next emails reach your inbox.', resent: 'A new confirmation link was sent to {email}.',
     refresh: 'Check my status again', nowApproved: 'Your account is approved. Welcome to DevPath!', unchanged: 'No change yet.',
   },
   verify: {
@@ -156,7 +159,7 @@ export const en = {
     actions: { approve: 'Approve', reject: 'Reject', suspend: 'Suspend', reactivate: 'Reactivate', 'resend-verification': 'Resend confirmation' },
     detail: {
       emailVerified: 'Email confirmed', confirmedBefore: 'Before verification existed', approved: 'Approved',
-      statusChanged: 'Status changed', lastSignIn: 'Last sign-in', reason: 'Note',
+      statusChanged: 'Status changed', phone: 'Phone', lastSignIn: 'Last sign-in', reason: 'Note',
     },
     manage: {
       title: 'Manage this account', nameLabel: 'Name', saveName: 'Save name', delete: 'Delete account',
@@ -267,7 +270,7 @@ export const en = {
   validation: {
     required: 'This field is required.', maxLength: 'Use at most {max} characters.', min: 'The minimum is {min}.',
     max: 'The maximum is {max}.', url: 'Enter a full URL starting with https://', integer: 'Enter a whole number.',
-    email: 'Enter a valid email address.', passwordMismatch: 'The passwords don’t match.',
+    email: 'Enter a valid email address.', passwordMismatch: 'The passwords don’t match.', phone: 'Enter a phone number with its country code, for example:',
   },
   skills: {
     CSharp: 'C#', AspNetCore: 'ASP.NET Core', EfCore: 'EF Core', SqlServer: 'SQL Server', TypeScript: 'TypeScript',

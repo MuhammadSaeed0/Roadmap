@@ -65,7 +65,7 @@ public class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Unauthorized, (await user.GetAsync("/api/auth/me")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/admin/users/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await factory.CreateClient().PostAsJsonAsync("/api/auth/register",
-            new { fullName = "Back again", email, password = ApiFactory.Password })).StatusCode);
+            new { fullName = "Back again", email, password = ApiFactory.Password, phone = "+201012345678" })).StatusCode);
     }
 
     [Fact]

@@ -43,6 +43,17 @@ import { AuthCardComponent, authErrorKey } from './auth-ui';
           </div>
         </div>
 
+        <!-- The confirmation email often lands in spam on a first send from a new site: say so plainly while the learner waits. -->
+        @if (account.status === 'PendingEmailVerification') {
+          <div class="callout callout-warn spam-hint" role="note">
+            <app-icon name="mail" />
+            <div>
+              <p><strong>{{ 'status.spamTitle' | t }}</strong></p>
+              <p>{{ 'status.spamBody' | t }}</p>
+            </div>
+          </div>
+        }
+
         @if (errorCode(); as code) {
           <div class="callout callout-danger" role="alert"><app-icon name="alert" /><p>{{ 'auth.errors.' + code | t }}</p></div>
         }

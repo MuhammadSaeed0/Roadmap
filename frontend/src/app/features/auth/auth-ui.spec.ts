@@ -6,7 +6,7 @@ import { ApiService } from '../../core/api.service';
 import { ApiError } from '../../core/api-error';
 import { safeReturnUrl } from '../../core/auth.guard';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { authErrorKey, matchingPasswords, normaliseEmail, passwordStrength } from './auth-ui';
+import { authErrorKey, matchingPasswords, normaliseEmail, normalisePhone, passwordStrength, phoneNumber } from './auth-ui';
 
 describe('passwordStrength', () => {
   const check = (value: string) => passwordStrength(new FormControl(value));
@@ -86,5 +86,26 @@ describe('Sign-in and sign-up pages', () => {
 describe('normaliseEmail()', () => {
   it('trims and lower-cases', () => {
     expect(normaliseEmail('  Sara@Example.COM ')).toBe('sara@example.com');
+  });
+});
+
+describe('normalisePhone', () => {
+  it('keeps a number with its country code in one international form, as the API does', () => {
+    expect(normalisePhone('+20 10 1234 5678')).toBe('+201012345678');
+    expect(normalisePhone('01012345678')).toBe('+201012345678');
+    expect(normalisePhone('٠١٠١٢٣٤٥٦٧٨')).toBe('+201012345678');
+    expect(normalisePhone('+20 01012345678')).toBe('+201012345678');
+    expect(normalisePhone('00966 50 123 4567')).toBe('+966501234567');
+    expect(normalisePhone('+44 (20) 7946 0958')).toBe('+442079460958');
+  });
+
+  it('rejects numbers without a country code, too short or too long, or with letters', () => {
+    for (const bad of ['', '12345', '0501234567', '+20 10 1234 567', '+1234567890123456', '+20 10 abcd 5678']) expect(normalisePhone(bad)).toBeNull();
+  });
+
+  it('is a form validator that leaves empty values to required', () => {
+    expect(phoneNumber(new FormControl(''))).toBeNull();
+    expect(phoneNumber(new FormControl('010 1234 5678'))).toBeNull();
+    expect(phoneNumber(new FormControl('12345'))).toEqual({ phone: true });
   });
 });

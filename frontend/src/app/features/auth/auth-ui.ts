@@ -24,6 +24,40 @@ export function matchingPasswords(password = 'password', confirm = 'confirmPassw
   };
 }
 
+/**
+ * A phone number as typed on a phone, in the international form (+ and up to 15 digits), or null. Spaces, dashes,
+ * dots and brackets are ignored, Arabic-Indic digits count, "00" works like "+", and an Egyptian mobile written the
+ * local way (01x xxxx xxxx) gets +20. The API applies the same rules (Services/PhoneNumbers.cs).
+ */
+export function normalisePhone(input: string | null | undefined): string | null {
+  const value = (input ?? '').trim();
+  if (!value || value.length > 30) return null;
+  let digits = '';
+  let plus = false;
+  for (const raw of value) {
+    const code = raw.charCodeAt(0);
+    const c = code >= 0x660 && code <= 0x669 ? String(code - 0x660) : code >= 0x6f0 && code <= 0x6f9 ? String(code - 0x6f0) : raw;
+    if (/[0-9]/.test(c)) digits += c;
+    else if (c === '+' && !digits && !plus) plus = true;
+    else if (!/[\s\-.()‎‏]/.test(c)) return null;
+  }
+  if (!plus && digits.startsWith('00')) { digits = digits.slice(2); plus = true; }
+  if (!plus) {
+    if (digits.length === 11 && digits.startsWith('01')) digits = '20' + digits.slice(1);
+    else return null;
+  }
+  if (digits.length === 13 && digits.startsWith('2001')) digits = '20' + digits.slice(3);
+  if (digits.length < 8 || digits.length > 15 || digits.startsWith('0')) return null;
+  if (digits.startsWith('201') && digits.length !== 12) return null;
+  return '+' + digits;
+}
+
+/** The control holds a phone number with its country code (see normalisePhone); `required` reports empty values. */
+export const phoneNumber: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const value = String(control.value ?? '');
+  return !value.trim() || normalisePhone(value) ? null : { phone: true };
+};
+
 /** The `auth.errors.*` key suffix for a failed auth call: the API's error code, "offline", or "generic". */
 export function authErrorKey(i18n: I18nService, error: unknown): string {
   const e = ApiError.from(error);

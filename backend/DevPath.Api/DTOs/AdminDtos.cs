@@ -11,7 +11,7 @@ public record AdminStatsDto(int Total, int PendingVerification, int PendingAppro
 public record AdminUserDto(
     string Id, string Email, string FullName, AccountStatus Status, bool EmailConfirmed, bool IsAdmin, bool IsOwner,
     DateTime CreatedAt, DateTime? EmailVerifiedAt, DateTime? ApprovedAt, string? ApprovedByEmail,
-    DateTime? StatusChangedAt, string? StatusChangedByEmail, string? StatusReason, DateTime? LastSignInAt);
+    DateTime? StatusChangedAt, string? StatusChangedByEmail, string? StatusReason, DateTime? LastSignInAt, string? PhoneNumber);
 
 public record AdminUserListDto(IReadOnlyList<AdminUserDto> Items, int Total, int Page, int PageSize);
 

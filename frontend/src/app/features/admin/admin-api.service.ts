@@ -13,7 +13,7 @@ export interface AdminStats {
 export interface AdminUser {
   id: string; email: string; fullName: string; status: AccountStatus; emailConfirmed: boolean; isAdmin: boolean; isOwner: boolean;
   createdAt: string; emailVerifiedAt: string | null; approvedAt: string | null; approvedByEmail: string | null;
-  statusChangedAt: string | null; statusChangedByEmail: string | null; statusReason: string | null; lastSignInAt: string | null;
+  statusChangedAt: string | null; statusChangedByEmail: string | null; statusReason: string | null; lastSignInAt: string | null; phoneNumber?: string | null;
 }
 
 export interface AdminUserList { items: AdminUser[]; total: number; page: number; pageSize: number; }

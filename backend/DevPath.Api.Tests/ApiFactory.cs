@@ -88,7 +88,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public async Task<HttpClient> RegisterAsync(string email, string password = Password)
     {
         var client = CreateClient();
-        var response = await client.PostAsJsonAsync("/api/auth/register", new { fullName = "Test User", email, password });
+        var response = await client.PostAsJsonAsync("/api/auth/register", new { fullName = "Test User", email, password, phone = "+201012345678" });
         response.EnsureSuccessStatusCode();
         return client;
     }
