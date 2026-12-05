@@ -884,7 +884,8 @@ export const en = {
     point3: 'Study partners who started when you did.',
     join: { telegram: 'Join the Telegram group', whatsapp: 'Join the WhatsApp community', group: 'Join the group' },
     rules: 'Be kind, stay on programming topics, and never share passwords or personal data.',
-    soon: 'The group opens soon. Come back to this page for the link.',
+    soon: 'The group isn’t open yet. Until it is, keep going with the roadmap.',
+    soonAction: 'Go to the roadmap',
     faqTitle: 'Questions beginners ask',
   },
   discussions: {

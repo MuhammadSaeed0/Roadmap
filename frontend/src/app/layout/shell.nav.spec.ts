@@ -55,11 +55,17 @@ describe('Main menu', () => {
   });
 
   it('leaves Peer reviews out until its switch is on, and lists the learners’ group in place of Discussions', async () => {
-    const el = await render({ discussions: false, reviews: false, communityLinks: [] });
+    const el = await render({ discussions: false, reviews: false, communityLinks: ['https://t.me/+AbC123'] });
     expect(hrefs(el, '.topnav a, .tabbar a')).not.toContain('/reviews');
     const more = [...el.querySelectorAll<HTMLAnchorElement>('.more-panel a')];
     expect(more.map(a => a.getAttribute('href'))).not.toContain('/reviews');
     expect(more.find(a => a.getAttribute('href') === '/discussions')?.textContent).toContain('Learners’ group');
+  });
+
+  it('leaves the learners’ group out of More, and drops the empty Community group, until there is a group link', async () => {
+    const el = await render({ discussions: false, reviews: false, communityLinks: [] });
+    expect(hrefs(el, '.more-panel a')).not.toContain('/discussions');
+    expect([...el.querySelectorAll('.more-panel .more-label')].map(l => l.textContent?.trim())).not.toContain('Community');
   });
 
   it('keeps a hidden page reachable by its address', async () => {

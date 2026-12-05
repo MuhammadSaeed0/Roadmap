@@ -29,6 +29,8 @@ import { UsageTracker } from '../core/usage-tracker.service';
 /** A page in the menus. `tab` is the short name in the bar; `feature` hides it until that switch is on. */
 interface NavItem { path: string; key: string; icon: string; tab?: string; feature?: keyof SiteFeatures; }
 interface NavGroup { key: string; items: NavItem[]; }
+/** A switch is on when it is true; a list (the group links) when it has something in it. */
+const featureOn = (value: boolean | readonly string[]) => Array.isArray(value) ? value.length > 0 : value === true;
 
 /** Up to this width the sidebar is a drawer and the tab bar replaces the top menu (keep in step with the max-width: 960px rules in styles.css and skins.css). */
 const NARROW_MAX = 960;
@@ -331,8 +333,11 @@ export class ShellComponent {
     ] },
     { key: 'nav.community', items: [
       { path: '/reviews', key: 'nav.reviews', icon: 'check-circle', feature: 'reviews' },
-      // While discussions are off, the same address invites learners to the group (features/community).
-      { path: '/discussions', key: this.features.discussions ? 'nav.discussions' : 'nav.joinGroup', icon: 'message-square' },
+      // While discussions are off, the same address invites learners to the group (features/community), and the entry
+      // shows only once Community:Links has a group to join.
+      this.features.discussions
+        ? { path: '/discussions', key: 'nav.discussions', icon: 'message-square' }
+        : { path: '/discussions', key: 'nav.joinGroup', icon: 'message-square', feature: 'communityLinks' },
     ] },
     // The site's own pages, so a signed-in learner reaches them from every page, lessons included (also in the footer).
     { key: 'nav.siteGroup', items: [
@@ -342,7 +347,7 @@ export class ShellComponent {
     ] },
   ];
   protected readonly moreGroupList = computed<NavGroup[]>(() => this.allMoreGroups
-    .map(g => ({ ...g, items: g.items.filter(i => !i.feature || this.features[i.feature]) }))
+    .map(g => ({ ...g, items: g.items.filter(i => !i.feature || featureOn(this.features[i.feature])) }))
     .filter(g => g.items.length > 0));
   /** For designs with a side menu: the main pages first, then the same groups as "More". */
   protected readonly groups = computed<NavGroup[]>(() => [{ key: 'nav.main', items: [...this.primary] }, ...this.moreGroupList()]);
