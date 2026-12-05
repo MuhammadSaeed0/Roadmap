@@ -58,6 +58,44 @@ export const phoneNumber: ValidatorFn = (control: AbstractControl): ValidationEr
   return !value.trim() || normalisePhone(value) ? null : { phone: true };
 };
 
+export const NAME_MIN_LENGTH = 3;
+export const NAME_MAX_LENGTH = 100;
+
+/** At least 3 characters once trimmed (the API's Services/SignUpRules.cs checks the same); `required` reports empty values. */
+export const nameLength: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const value = String(control.value ?? '').trim();
+  if (!String(control.value ?? '')) return null;
+  if (!value) return { required: true };
+  if (value.length < NAME_MIN_LENGTH) return { tooShort: true };
+  return value.length > NAME_MAX_LENGTH ? { tooLong: true } : null;
+};
+
+/** something@something.something without spaces: the same shape the API checks. */
+export const emailShape: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const value = String(control.value ?? '').trim();
+  return !value || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value) ? null : { email: true };
+};
+
+/** A field's message: a translation key and its parameters. */
+export interface FieldMessage { key: string; params?: Record<string, number> }
+
+/**
+ * The message for a control's first error. The form's own checks and the codes the API returns for the same rule
+ * (`server` errors, from Services/SignUpRules.cs) give the same message, so the visitor reads one wording either way.
+ */
+export function fieldMessage(errors: ValidationErrors | null | undefined): FieldMessage | null {
+  if (!errors) return null;
+  const server = typeof errors['server'] === 'string' ? errors['server'] : null;
+  if (errors['required'] || server === 'required') return { key: 'validation.required' };
+  if (errors['tooShort'] || server === 'too_short') return { key: 'validation.nameShort', params: { min: NAME_MIN_LENGTH } };
+  if (errors['tooLong'] || errors['maxlength'] || server === 'too_long') return { key: 'validation.maxLength', params: { max: NAME_MAX_LENGTH } };
+  if (errors['email'] || server === 'invalid_email') return { key: 'validation.email' };
+  if (errors['passwordWeak'] || server === 'weak') return { key: 'validation.passwordWeak' };
+  if (errors['passwordMismatch'] || server === 'mismatch') return { key: 'validation.passwordMismatch' };
+  if (errors['phone'] || server === 'invalid_phone') return { key: 'validation.phone' };
+  return { key: 'validation.invalid' };
+}
+
 /** The `auth.errors.*` key suffix for a failed auth call: the API's error code, "offline", or "generic". */
 export function authErrorKey(i18n: I18nService, error: unknown): string {
   const e = ApiError.from(error);

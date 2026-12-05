@@ -23,7 +23,8 @@ export function groupKind(url: string): 'telegram' | 'whatsapp' | 'group' {
 /**
  * /discussions while Features:Discussions is off (app.routes.ts): too few learners for discussions yet, so the page
  * invites them to the WhatsApp and Telegram groups (Community:Links in appsettings.json, one button each, in that
- * order) and answers the five questions beginners ask most. The discussions pages stay in features/discussions and come back when the switch is on.
+ * order) and answers the five questions beginners ask most. With no links yet it says the group isn't open and points
+ * to the roadmap; the More menu leaves the page out until then (shell.component.ts). The discussions pages stay in features/discussions and come back when the switch is on.
  */
 @Component({
   selector: 'app-community-page',
@@ -35,6 +36,8 @@ export function groupKind(url: string): 'telegram' | 'whatsapp' | 'group' {
     .join p { margin: 0; }
     .join-points { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
     .join-links { display: grid; gap: 10px; }
+    .soon { display: grid; gap: 10px; justify-items: start; }
+    .soon .btn { min-height: 44px; }
     .faq-list { display: grid; gap: 10px; }
     .faq { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
     .faq summary {
@@ -71,7 +74,13 @@ export function groupKind(url: string): 'telegram' | 'whatsapp' | 'group' {
         </div>
         <p class="muted small">{{ 'community.rules' | t }}</p>
       } @else {
-        <p class="callout callout-info" role="status"><app-icon name="info" /> <span>{{ 'community.soon' | t }}</span></p>
+        <div class="callout callout-info" role="status">
+          <app-icon name="info" />
+          <div class="soon">
+            <p>{{ 'community.soon' | t }}</p>
+            <a class="btn btn-primary" routerLink="/roadmap">{{ 'community.soonAction' | t }}</a>
+          </div>
+        </div>
       }
     </section>
 

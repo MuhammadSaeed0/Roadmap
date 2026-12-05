@@ -67,7 +67,7 @@ function arabic(kind: DocKind, owner: Owner): LegalDoc {
           {
             heading: 'البيانات اللي بنحتفظ بيها',
             items: [
-              'حسابك: اسمك وبريدك الإلكتروني ورقم هاتفك وكلمة المرور. كلمة المرور بتتخزن مشفّرة تشفيرًا لا يمكن عكسه، ومحدش يقدر يقراها، ولا إحنا.',
+              'حسابك: اسمك وبريدك الإلكتروني وكلمة المرور، ورقم موبايلك لو كتبته (هو اختياري). كلمة المرور بتتخزن مشفّرة تشفيرًا لا يمكن عكسه، ومحدش يقدر يقراها، ولا إحنا.',
               'تقدّمك في التعلّم: المواضيع اللي خلّصتها، ونتايج الاختبارات، والتمارين اللي سلّمتها، وتقييمك لأسئلة المقابلات، وجلسات المذاكرة والمراجعة.',
               'اللي بتكتبه: ملاحظاتك، وبيانات سيرتك الذاتية، ومشاريع ساحة الكود اللي بتحفظها، وروابط مستودعات مشاريعك.',
               'إحصاءات عامة: عدد زيارات كل صفحة في اليوم، والمصدر اللي الزوّار جايين منه (زي يوتيوب). الأرقام دي مش مربوطة باسمك ولا بحسابك.',
@@ -77,7 +77,7 @@ function arabic(kind: DocKind, owner: Owner): LegalDoc {
             heading: 'مين يقدر يشوف بياناتك',
             items: [
               'بريدك وتقدّمك وملاحظاتك وسيرتك الذاتية ومشاريعك المحفوظة خاصة بحسابك، ومحدش غيرك يشوفها.',
-              'رقم هاتفك مش بيظهر لأي حد على الموقع. بيشوفه مسؤولو الموقع بس، وبنستخدمه للتواصل معاك بخصوص حسابك لو الإيميل موصلش.',
+              'رقم موبايلك، لو كتبته، مش بيظهر لأي حد على الموقع. بيشوفه مسؤولو الموقع بس، وبنستخدمه للتواصل معاك بخصوص حسابك لو الإيميل موصلش.',
               'اللي بتختار تنشره بس هو اللي بيظهر لغيرك: ملفك العام لو فعّلته، والشهادة لما تشارك رابطها (أي حد معاه الرابط يقدر يتأكد منها)، وأي حاجة تكتبها في المناقشات أو مراجعات المشاريع.',
               'مش بنبيع بياناتك، ومش بنشاركها مع معلنين.',
             ],
@@ -197,7 +197,7 @@ function english(kind: DocKind, owner: Owner): LegalDoc {
           {
             heading: 'What we keep',
             items: [
-              'Your account: your name, email, phone number and password. The password is stored hashed, so no one can read it, including us.',
+              'Your account: your name, email and password, and your phone number if you gave one (it is optional). The password is stored hashed, so no one can read it, including us.',
               'Your learning progress: the topics you finished, quiz results, the exercises you submitted, your interview question ratings, and your study and review sessions.',
               'What you write: your notes, your CV details, the playground projects you save and the links to your project repositories.',
               'General statistics: how many times each page is visited per day, and where visitors come from (such as YouTube). These numbers are not linked to your name or your account.',
@@ -207,7 +207,7 @@ function english(kind: DocKind, owner: Owner): LegalDoc {
             heading: 'Who can see your data',
             items: [
               'Your email, progress, notes, CV and saved projects are private to your account. No one else sees them.',
-              'Your phone number is never shown on the site. Only the site administrators see it, and we use it only to reach you about your account when email doesn’t get through.',
+              'Your phone number, if you gave one, is never shown on the site. Only the site administrators see it, and we use it only to reach you about your account when email doesn’t get through.',
               'Only what you choose to publish is visible to others: your public profile if you turn it on, a certificate when you share its link (anyone with the link can verify it), and anything you write in discussions or project reviews.',
               'We do not sell your data or share it with advertisers.',
             ],

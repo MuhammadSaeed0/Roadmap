@@ -71,6 +71,7 @@ export class I18nService {
       this.title.setTitle(title);
       // The link preview tags follow the page's language too (the server writes them for crawlers; see PageLanguage.cs).
       this.meta.updateTag({ property: 'og:title', content: title });
+      this.meta.updateTag({ property: 'og:site_name', content: app });
       this.meta.updateTag({ property: 'og:description', content: description });
       this.meta.updateTag({ property: 'og:locale', content: lang === 'ar' ? 'ar_EG' : 'en_US' });
       this.meta.updateTag({ property: 'og:locale:alternate', content: lang === 'ar' ? 'en_US' : 'ar_EG' });
@@ -187,10 +188,10 @@ export class I18nService {
 /**
  * The language a page opens in. Mirrored in public/boot.js (before the app starts) and Services/PageLanguage.cs (the
  * server, which can't read localStorage):
- * 1. ?lang=ar|en in the address: a link's choice (YouTube descriptions use ?lang=ar), saved like the toggle;
+ * 1. ?lang=ar|en in the address: a link's choice (YouTube descriptions use ?lang=ar or ?lang=en), saved like the toggle;
  * 2. the saved choice (devpath.lang);
- * 3. the browser's languages: the first of Arabic or English it lists;
- * 4. Arabic.
+ * 3. Arabic. The audience is Arabic-speaking, so a first visit opens in Arabic whatever the browser's languages are;
+ *    the EN / العربية toggle switches and saves.
  */
 export function initialLang(search = typeof location === 'undefined' ? '' : location.search): Lang {
   const param = new URLSearchParams(search).get('lang')?.toLowerCase();
@@ -201,22 +202,8 @@ export function initialLang(search = typeof location === 'undefined' ? '' : loca
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'ar' || saved === 'en') return saved;
-  } catch { /* storage unavailable: fall back to the browser's language */ }
-  return browserLang() ?? 'ar';
-}
-
-/** The first of Arabic or English in the browser's languages (the Accept-Language list); null when it lists neither. */
-export function browserLang(): Lang | null {
-  try {
-    const tags = typeof navigator === 'undefined' ? [] : [...(navigator.languages ?? []), navigator.language];
-    for (const t of tags) {
-      if (typeof t !== 'string') continue;
-      const tag = t.toLowerCase();
-      if (tag === 'ar' || tag.startsWith('ar-')) return 'ar';
-      if (tag === 'en' || tag.startsWith('en-')) return 'en';
-    }
-  } catch { /* no navigator: fall through to Arabic */ }
-  return null;
+  } catch { /* storage unavailable: Arabic */ }
+  return 'ar';
 }
 
 function lookup(dict: unknown, key: string): unknown {

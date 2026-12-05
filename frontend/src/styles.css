@@ -837,7 +837,25 @@ button.stat-card:hover { border-color: var(--accent); }
 /* ---------- Account pages ---------- */
 .shell.auth-layout { grid-template-columns: minmax(0, 1fr); }
 .auth-topbar { justify-content: space-between; }
-.auth-brand { padding: 0; }
+.auth-brand { padding: 0; display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.auth-brand-mark { display: none; }
+/* A visitor's "Sign in" and "Start free" in the public header: phones and small tablets only (the desktop header is
+   unchanged). The name gives way to the mark on phones, and the mark to the buttons on the narrowest ones. */
+.guest-cta { display: none; }
+@media (max-width: 960px) {
+  .auth-brand-mark { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+  .guest-cta { display: flex; align-items: center; gap: 8px; }
+  .guest-signin { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; font-weight: 600; color: inherit; white-space: nowrap; }
+  .guest-start { white-space: nowrap; padding-inline: 12px; }
+  /* On the coloured top bar the main button takes the bar's text colour, so it stands out like the hero's button. */
+  .auth-topbar .guest-start, .auth-topbar .guest-start:hover:not(:disabled) { background: var(--bar-text, var(--accent)); color: var(--bar-bg, var(--on-accent)); border-color: transparent; }
+  .auth-topbar .topbar-actions { gap: 6px; }
+}
+@media (max-width: 520px) { .auth-brand .brand-text { display: none; } }
+@media (max-width: 359px) { .auth-brand { display: none; } .auth-topbar { justify-content: flex-end; } }
+/* The sign-up bar at the bottom of public pages (layout/guest-signup-bar.component.ts): while it shows, the page keeps
+   its height free at the bottom, so the last line and the footer are never under it. */
+html.has-signup-bar body { padding-bottom: var(--signup-bar-h, 72px); }
 .auth-layout .content { display: flex; justify-content: center; align-items: flex-start; padding-top: clamp(24px, 6vh, 64px); }
 .auth-card { width: 100%; max-width: 440px; padding: 32px; display: flex; flex-direction: column; gap: 16px; }
 .auth-mark { align-self: center; display: inline-flex; }

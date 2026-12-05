@@ -11,7 +11,7 @@ import { I18nService } from '../core/i18n/i18n.service';
 @Component({ template: 'page' }) class Page {}
 
 const paths = ['', 'roadmap', 'practice', 'videos', 'interviews', 'pre-roadmap', 'paths', 'glossary', 'resources', 'notes',
-  'projects', 'project-library', 'playground', 'skills', 'cv', 'reviews', 'discussions'];
+  'projects', 'project-library', 'playground', 'skills', 'cv', 'reviews', 'discussions', 'about', 'privacy', 'terms'];
 
 async function render(flags: SiteFeatures, url = '/') {
   TestBed.configureTestingModule({
@@ -38,24 +38,34 @@ async function render(flags: SiteFeatures, url = '/') {
 const hrefs = (el: HTMLElement, selector: string) => [...el.querySelectorAll(selector)].map(a => a.getAttribute('href'));
 
 describe('Main menu', () => {
-  it('shows five pages in the top bar and the tab bar, and the rest under More in four groups', async () => {
+  it('shows five pages in the top bar and the tab bar, and the rest under More in five groups', async () => {
     const el = await render({ discussions: true, reviews: true, communityLinks: [] });
     const five = ['/', '/roadmap', '/practice', '/videos', '/interviews'];
     expect(hrefs(el, '.topnav > a')).toEqual(five);
     expect(hrefs(el, '.tabbar a.tab')).toEqual(five);
     expect([...el.querySelectorAll('.tabbar .tab-label')].map(t => t.textContent?.trim()))
       .toEqual(['Home', 'Roadmap', 'Practice', 'Videos', 'Interviews', 'More']);
-    expect([...el.querySelectorAll('.more-panel .more-label')].map(l => l.textContent?.trim())).toEqual(['Learn', 'Build', 'Career', 'Community']);
-    // Every one of the 17 pages is still in a menu.
-    expect(new Set([...five, ...hrefs(el, '.more-panel a')]).size).toBe(17);
+    expect([...el.querySelectorAll('.more-panel .more-label')].map(l => l.textContent?.trim())).toEqual(['Learn', 'Build', 'Career', 'Community', 'About the site']);
+    // Every one of the 20 pages is in a menu, About, Privacy and Terms included.
+    expect(new Set([...five, ...hrefs(el, '.more-panel a')]).size).toBe(20);
+    expect(hrefs(el, '.more-panel a')).toEqual(expect.arrayContaining(['/about', '/privacy', '/terms']));
+    // And the footer is on the signed-in page too, with the language toggle.
+    expect(hrefs(el, '.site-footer nav a')).toEqual(expect.arrayContaining(['/about', '/privacy', '/terms']));
+    expect(el.querySelectorAll('.site-footer-lang button').length).toBe(2);
   });
 
   it('leaves Peer reviews out until its switch is on, and lists the learners’ group in place of Discussions', async () => {
-    const el = await render({ discussions: false, reviews: false, communityLinks: [] });
+    const el = await render({ discussions: false, reviews: false, communityLinks: ['https://t.me/+AbC123'] });
     expect(hrefs(el, '.topnav a, .tabbar a')).not.toContain('/reviews');
     const more = [...el.querySelectorAll<HTMLAnchorElement>('.more-panel a')];
     expect(more.map(a => a.getAttribute('href'))).not.toContain('/reviews');
     expect(more.find(a => a.getAttribute('href') === '/discussions')?.textContent).toContain('Learners’ group');
+  });
+
+  it('leaves the learners’ group out of More, and drops the empty Community group, until there is a group link', async () => {
+    const el = await render({ discussions: false, reviews: false, communityLinks: [] });
+    expect(hrefs(el, '.more-panel a')).not.toContain('/discussions');
+    expect([...el.querySelectorAll('.more-panel .more-label')].map(l => l.textContent?.trim())).not.toContain('Community');
   });
 
   it('keeps a hidden page reachable by its address', async () => {

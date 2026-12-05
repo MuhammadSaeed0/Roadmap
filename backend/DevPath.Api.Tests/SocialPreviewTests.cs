@@ -17,6 +17,7 @@ public class SocialPreviewTests : IAsyncLifetime
     {
         File.Copy(Path.Combine(Frontend, "src", "index.html"), Path.Combine(_webRoot, "index.html"));
         File.Copy(Path.Combine(Frontend, "public", "og-image.jpg"), Path.Combine(_webRoot, "og-image.jpg"));
+        File.Copy(Path.Combine(Frontend, "public", "og-image-en.jpg"), Path.Combine(_webRoot, "og-image-en.jpg"));
         File.Copy(Path.Combine(Frontend, "public", "robots.txt"), Path.Combine(_webRoot, "robots.txt"));
         File.Copy(Path.Combine(Frontend, "public", "sitemap.xml"), Path.Combine(_webRoot, "sitemap.xml"));
         _factory = new HostingTests.WebRootFactory(_webRoot);
@@ -29,10 +30,12 @@ public class SocialPreviewTests : IAsyncLifetime
         Directory.Delete(_webRoot, recursive: true);
     }
 
-    [Fact]
-    public async Task The_preview_image_is_public_jpeg_1200_by_630_and_small()
+    [Theory]
+    [InlineData("/og-image.jpg")]
+    [InlineData("/og-image-en.jpg")]
+    public async Task The_preview_image_is_public_jpeg_1200_by_630_and_small(string image)
     {
-        var response = await _factory.CreateClient().GetAsync("/og-image.jpg");
+        var response = await _factory.CreateClient().GetAsync(image);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/jpeg", response.Content.Headers.ContentType?.MediaType);
 
@@ -59,6 +62,19 @@ public class SocialPreviewTests : IAsyncLifetime
         Assert.Matches(@"[؀-ۿ]", Meta("og:title")!);
         // .NET inside Arabic text needs a left-to-right mark, or the dot shows on the wrong side.
         Assert.Contains("‎.NET", Meta("og:description")!);
+        Assert.Equal("مسار المبرمج", Meta("og:site_name"));
+    }
+
+    [Fact]
+    public async Task The_english_page_uses_one_english_name_and_the_english_image()
+    {
+        var html = await _factory.CreateClient().GetStringAsync("/?lang=en");
+        string? Meta(string key) =>
+            Regex.Match(html, $"<meta (?:property|name)=\"{Regex.Escape(key)}\" content=\"([^\"]*)\"") is { Success: true } m ? m.Groups[1].Value : null;
+        Assert.Equal("DevPath", Meta("og:site_name"));
+        Assert.Equal("https://dotnetfullstackroadmap.runasp.net/og-image-en.jpg", Meta("og:image"));
+        Assert.Equal("https://dotnetfullstackroadmap.runasp.net/og-image-en.jpg", Meta("twitter:image"));
+        Assert.DoesNotMatch(@"[؀-ۿ]", Meta("og:title")!);
     }
 
     [Fact]
@@ -100,20 +116,19 @@ public class SocialPreviewTests : IAsyncLifetime
     [Theory]
     [InlineData("/", null, "ar")]                                  // no header: Arabic
     [InlineData("/", "fr-FR,fr;q=0.9", "ar")]                      // neither Arabic nor English: Arabic
-    [InlineData("/", "en-US,en;q=0.9", "en")]                      // the browser asks for English
+    [InlineData("/", "en-US,en;q=0.9", "ar")]                      // a browser set to English still opens in Arabic
     [InlineData("/", "ar-EG,ar;q=0.9,en;q=0.8", "ar")]
-    [InlineData("/", "fr,en;q=0.4,ar;q=0.6", "ar")]                // by quality, not by order
-    [InlineData("/?lang=ar", "en-US", "ar")]                      // the link wins over the browser
-    [InlineData("/?lang=en", "ar-EG", "en")]
+    [InlineData("/?lang=ar", "en-US", "ar")]
+    [InlineData("/?lang=en", "ar-EG", "en")]                      // only the link (or the toggle) chooses English
     [InlineData("/pre-roadmap?lang=en", null, "en")]
-    [InlineData("/roadmap", null, "ar")]
+    [InlineData("/roadmap", "en-US", "ar")]
     [InlineData("/roadmap?lang=en", "ar-EG", "en")]
-    [InlineData("/?lang=xx", "en-US", "en")]                       // an unknown value is ignored
+    [InlineData("/?lang=xx", "en-US", "ar")]                       // an unknown value is ignored
     public async Task The_page_and_its_preview_tags_come_in_one_language(string url, string? acceptLanguage, string expected)
     {
         var (html, response) = await PageAsync(url, acceptLanguage);
         Assert.Contains($"<html lang=\"{expected}\" dir=\"{(expected == "ar" ? "rtl" : "ltr")}\">", html);
-        Assert.Contains("Accept-Language", response.Headers.Vary);
+        Assert.DoesNotContain("Accept-Language", response.Headers.Vary);
         var arabic = new Regex("[؀-ۿ]");
         foreach (var key in new[] { "description", "og:title", "og:description", "twitter:title", "twitter:description" })
         {
@@ -215,16 +230,6 @@ public class SocialPreviewTests : IAsyncLifetime
             Assert.DoesNotMatch(@"[{}0-9]", text);
             Assert.DoesNotContain("  ", text);
         }
-    }
-
-    [Fact]
-    public void Accept_language_picks_the_first_of_arabic_or_english()
-    {
-        Assert.Equal("ar", DevPath.Api.Services.PageLanguage.FromAcceptLanguage("ar"));
-        Assert.Equal("en", DevPath.Api.Services.PageLanguage.FromAcceptLanguage("de-DE, en-GB;q=0.8, ar;q=0.7"));
-        Assert.Equal("ar", DevPath.Api.Services.PageLanguage.FromAcceptLanguage("en;q=0, ar-SA"));
-        Assert.Null(DevPath.Api.Services.PageLanguage.FromAcceptLanguage("de, fr"));
-        Assert.Null(DevPath.Api.Services.PageLanguage.FromAcceptLanguage(""));
     }
 
     /// <summary>Width and height from the first start-of-frame marker of a JPEG.</summary>

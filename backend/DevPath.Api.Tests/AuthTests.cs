@@ -74,21 +74,46 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Sign_up_needs_a_phone_number_and_stores_it_in_the_international_form()
+    public async Task The_phone_number_is_optional_and_stored_in_the_international_form_when_given()
     {
         var client = factory.CreateClient();
-        var missing = await client.PostAsJsonAsync("/api/auth/register", new { fullName = "No Phone", email = NewEmail(), password = ApiFactory.Password });
-        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        var noPhone = NewEmail();
+        var missing = await client.PostAsJsonAsync("/api/auth/register", new { fullName = "No Phone", email = noPhone, password = ApiFactory.Password });
+        Assert.Equal(HttpStatusCode.Created, missing.StatusCode);
+        var blank = await factory.CreateClient().PostAsJsonAsync("/api/auth/register",
+            new { fullName = "Blank Phone", email = NewEmail(), password = ApiFactory.Password, confirmPassword = ApiFactory.Password, phone = "" });
+        Assert.Equal(HttpStatusCode.Created, blank.StatusCode);
 
-        var wrong = await client.PostAsJsonAsync("/api/auth/register", new { fullName = "Bad Phone", email = NewEmail(), password = ApiFactory.Password, phone = "12345" });
+        var wrong = await factory.CreateClient().PostAsJsonAsync("/api/auth/register", new { fullName = "Bad Phone", email = NewEmail(), password = ApiFactory.Password, phone = "12345" });
         Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
-        Assert.Contains("phone", await wrong.Content.ReadAsStringAsync());
+        Assert.Equal("invalid", (await Json(wrong))["fields"]!["phone"]!.GetValue<string>());
 
         var email = NewEmail();
-        Assert.Equal(HttpStatusCode.Created, (await Register(client, email)).StatusCode);   // typed as 01012345678
+        Assert.Equal(HttpStatusCode.Created, (await Register(factory.CreateClient(), email)).StatusCode);   // typed as 01012345678
         using var scope = factory.Services.CreateScope();
-        var user = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.SingleAsync(u => u.Email == email);
-        Assert.Equal("+201012345678", user.PhoneNumber);
+        var users = scope.ServiceProvider.GetRequiredService<AppDbContext>().Users;
+        Assert.Equal("+201012345678", (await users.SingleAsync(u => u.Email == email)).PhoneNumber);
+        Assert.Null((await users.SingleAsync(u => u.Email == noPhone)).PhoneNumber);
+    }
+
+    [Fact]
+    public async Task Sign_up_reports_every_broken_rule_with_a_code_per_field()
+    {
+        var response = await factory.CreateClient().PostAsJsonAsync("/api/auth/register",
+            new { fullName = "Al", email = "not-an-email", password = "onlyletters", confirmPassword = "different1" });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await Json(response);
+        Assert.Equal("validation_failed", body["code"]!.GetValue<string>());
+        var fields = body["fields"]!;
+        Assert.Equal("too_short", fields["fullName"]!.GetValue<string>());
+        Assert.Equal("invalid", fields["email"]!.GetValue<string>());
+        Assert.Equal("weak", fields["password"]!.GetValue<string>());
+        Assert.Equal("mismatch", fields["confirmPassword"]!.GetValue<string>());
+
+        var empty = await Json(await factory.CreateClient().PostAsJsonAsync("/api/auth/register", new { }));
+        Assert.Equal("required", empty["fields"]!["fullName"]!.GetValue<string>());
+        Assert.Equal("required", empty["fields"]!["email"]!.GetValue<string>());
+        Assert.Equal("required", empty["fields"]!["password"]!.GetValue<string>());
     }
 
     [Fact]

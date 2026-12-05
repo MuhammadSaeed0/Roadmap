@@ -527,8 +527,10 @@
   .tab.current .icon { color: var(--accent); }
   .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 10px; }
   .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* Room for the bar under the page; the floating help button and the toasts sit above it. */
-  main.content { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
+  /* Room for the bar under the page: the footer comes last, so it keeps the bar's height free under its last line.
+     The floating help button and the toasts sit above the bar. */
+  .shell:not(.auth-layout) main.content { padding-bottom: 24px !important; }
+  .shell:not(.auth-layout) app-site-footer { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
   .help-floating { bottom: calc(72px + env(safe-area-inset-bottom)) !important; }
   .toasts { bottom: calc(76px + env(safe-area-inset-bottom)); }
 

@@ -1,4 +1,5 @@
 import { SiteFooterComponent } from './site-footer.component';
+import { GuestSignupBarComponent } from './guest-signup-bar.component';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -28,6 +29,8 @@ import { UsageTracker } from '../core/usage-tracker.service';
 /** A page in the menus. `tab` is the short name in the bar; `feature` hides it until that switch is on. */
 interface NavItem { path: string; key: string; icon: string; tab?: string; feature?: keyof SiteFeatures; }
 interface NavGroup { key: string; items: NavItem[]; }
+/** A switch is on when it is true; a list (the group links) when it has something in it. */
+const featureOn = (value: boolean | readonly string[]) => Array.isArray(value) ? value.length > 0 : value === true;
 
 /** Up to this width the sidebar is a drawer and the tab bar replaces the top menu (keep in step with the max-width: 960px rules in styles.css and skins.css). */
 const NARROW_MAX = 960;
@@ -36,7 +39,7 @@ const NARROW_MAX = 960;
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, TranslatePipe, GlobalSearchComponent, SideNavComponent,
-    ToastHostComponent, ConfirmDialogComponent, SessionDialogComponent, HelpMenuComponent, NotificationBellComponent, TourOverlayComponent, TourWelcomeComponent, SiteFooterComponent],
+    ToastHostComponent, ConfirmDialogComponent, SessionDialogComponent, HelpMenuComponent, NotificationBellComponent, TourOverlayComponent, TourWelcomeComponent, SiteFooterComponent, GuestSignupBarComponent],
   template: `
     <a class="skip-link" href="#main">{{ 'common.skipToContent' | t }}</a>
 
@@ -54,10 +57,28 @@ const NARROW_MAX = 960;
         @if (!deciding()) {
         @if (authLayout()) {
           <header class="topbar auth-topbar">
-            <span class="brand auth-brand">
+            <a class="brand auth-brand" routerLink="/" [attr.aria-label]="'app.name' | t">
+              <!-- Phones show the mark (the name is in the tab title); wide screens keep the name as before. -->
+              <span class="auth-brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" width="32" height="32">
+                  <rect width="32" height="32" rx="9" fill="var(--bar-mark, var(--accent))" />
+                  <path d="M9 21.5 14 16l-5-5.5M16.5 22h7" fill="none" stroke="var(--bar-mark-ink, #fff)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
               <span class="brand-text"><strong>{{ 'app.name' | t }}</strong></span>
-            </span>
+            </a>
             <div class="topbar-actions">
+              @if (guest()) {
+                <!-- Phones only (styles.css): a visitor can sign in or start from the top of every public page. -->
+                <nav class="guest-cta" [attr.aria-label]="'guestBar.accountLabel' | t">
+                  @if (pagePath() !== '/sign-in') {
+                    <a class="guest-signin" routerLink="/sign-in" [queryParams]="guestReturn()">{{ 'guestBar.signIn' | t }}</a>
+                  }
+                  @if (pagePath() !== '/sign-up') {
+                    <a class="btn btn-primary btn-sm guest-start" routerLink="/sign-up" [queryParams]="guestReturn()">{{ 'guestBar.start' | t }}</a>
+                  }
+                </nav>
+              }
               <ng-container *ngTemplateOutlet="prefs" />
             </div>
           </header>
@@ -159,7 +180,12 @@ const NARROW_MAX = 960;
         <main id="main" class="content" tabindex="-1">
           <router-outlet />
         </main>
-        @if (authLayout() && !deciding()) { <app-site-footer /> }
+        <!-- Every page has the footer (About, Privacy, Terms, the language): signed-in pages keep it clear of the tab bar (skins.css). -->
+        @if (!deciding()) { <app-site-footer /> }
+        @if (signupBar() && guest() && !deciding()) {
+          <!-- Re-made for each page, so it watches that page's hero. -->
+          @for (page of [pagePath()]; track page) { <app-guest-signup-bar [returnUrl]="page" /> }
+        }
 
         @if (!authLayout() && !deciding() && auth.account()) {
           <!-- Phones and tablets: the same five pages as a tab bar, and "More" opens every other page in a sheet. -->
@@ -247,7 +273,12 @@ export class ShellComponent {
    * dashboard, /pre-roadmap the public or the app page) until the first navigation settles, so no layout flashes.
    */
   protected readonly deciding = signal(['', '/', '/pre-roadmap'].includes(inject(Location).path().split(/[?#]/)[0]));
-  protected readonly authLayout = signal(/^\/(sign-in|sign-up|forgot-password|reset-password|verify-email|account-status|change-password)\b/.test(inject(Location).path()));
+  /** The route asks for the public layout (route data `layout: 'auth'`); the first guess, before routing, is by address. */
+  private readonly authRoute = signal(/^\/(sign-in|sign-up|forgot-password|reset-password|verify-email|account-status|change-password)\b/.test(inject(Location).path()));
+  /** The route is for everyone and takes the app's layout for a signed-in learner (route data `appLayoutWhenSignedIn`). */
+  private readonly appWhenSignedIn = signal(false);
+  /** Read again when the account arrives, which can be after the first page has opened. */
+  protected readonly authLayout = computed(() => this.authRoute() && !(this.appWhenSignedIn() && !!this.auth.account()));
   protected readonly initials = computed(() => {
     const words = this.auth.displayName().split(/[\s@._-]+/).filter(Boolean);
     return ((words[0]?.[0] ?? '') + (words.length > 1 ? words[1][0] : '')).toUpperCase() || '?';
@@ -260,6 +291,18 @@ export class ShellComponent {
   private reviewsCheckedAt = 0;
 
   private readonly features = inject(FeaturesService).flags;
+
+  /** A visitor without an account, once the session check has answered (so a signed-in learner never sees a flash of it). */
+  protected readonly guest = computed(() => this.auth.ready() && !this.auth.account());
+  /** The page asks for the sign-up bar at the bottom (route data `signupBar`: the front page, /pre-roadmap, /roadmap). */
+  protected readonly signupBar = signal(false);
+  /** The address without its query, e.g. "/roadmap". */
+  protected readonly pagePath = computed(() => this.url().split(/[?#]/)[0] || '/');
+  /** Sign-in and sign-up come back to the public page the visitor was reading (not to the account pages themselves). */
+  protected readonly guestReturn = computed(() => {
+    const path = this.pagePath();
+    return path === '/' || /^\/(sign-in|sign-up|forgot-password|reset-password)/.test(path) ? {} : { returnUrl: path };
+  });
 
   /** The five pages a beginner uses most: in the top bar on wide screens and the tab bar on phones. */
   protected readonly primary: readonly NavItem[] = [
@@ -290,12 +333,21 @@ export class ShellComponent {
     ] },
     { key: 'nav.community', items: [
       { path: '/reviews', key: 'nav.reviews', icon: 'check-circle', feature: 'reviews' },
-      // While discussions are off, the same address invites learners to the group (features/community).
-      { path: '/discussions', key: this.features.discussions ? 'nav.discussions' : 'nav.joinGroup', icon: 'message-square' },
+      // While discussions are off, the same address invites learners to the group (features/community), and the entry
+      // shows only once Community:Links has a group to join.
+      this.features.discussions
+        ? { path: '/discussions', key: 'nav.discussions', icon: 'message-square' }
+        : { path: '/discussions', key: 'nav.joinGroup', icon: 'message-square', feature: 'communityLinks' },
+    ] },
+    // The site's own pages, so a signed-in learner reaches them from every page, lessons included (also in the footer).
+    { key: 'nav.siteGroup', items: [
+      { path: '/about', key: 'footer.about', icon: 'info' },
+      { path: '/privacy', key: 'footer.privacy', icon: 'shield' },
+      { path: '/terms', key: 'footer.terms', icon: 'file' },
     ] },
   ];
   protected readonly moreGroupList = computed<NavGroup[]>(() => this.allMoreGroups
-    .map(g => ({ ...g, items: g.items.filter(i => !i.feature || this.features[i.feature]) }))
+    .map(g => ({ ...g, items: g.items.filter(i => !i.feature || featureOn(this.features[i.feature])) }))
     .filter(g => g.items.length > 0));
   /** For designs with a side menu: the main pages first, then the same groups as "More". */
   protected readonly groups = computed<NavGroup[]>(() => [{ key: 'nav.main', items: [...this.primary] }, ...this.moreGroupList()]);
@@ -341,7 +393,11 @@ export class ShellComponent {
       this.titleKey.set((r.snapshot.data['titleKey'] as string) ?? 'app.name');
       this.i18n.pageKey.set((r.snapshot.data['titleKey'] as string) ?? null);
       this.i18n.descriptionKey.set((r.snapshot.data['descriptionKey'] as string) ?? null);
-      this.authLayout.set(r.snapshot.data['layout'] === 'auth');
+      // Pages for everyone (About, Privacy, Terms…) use the public layout for a visitor and the app's, with its menus,
+      // for a signed-in learner (route data `appLayoutWhenSignedIn`).
+      this.authRoute.set(r.snapshot.data['layout'] === 'auth');
+      this.appWhenSignedIn.set(r.snapshot.data['appLayoutWhenSignedIn'] === true);
+      this.signupBar.set(r.snapshot.data['signupBar'] === true);
       this.deciding.set(false);
       // Each page borrows the look of a familiar app; styles in skins.css key off <html data-skin>.
       const skin = r.snapshot.data['skin'] as string | undefined;
@@ -357,6 +413,9 @@ export class ShellComponent {
     });
 
     void this.checkHealth();
+    // Pages without a guard (About, Privacy, Terms…) still need to know who is signed in, for the menus and the header.
+    // It runs once: the guards share the same answer.
+    void this.auth.restore();
 
     // While the menu panel is open, the page behind it doesn't scroll (see html.nav-locked in skins.css).
     effect(() => document.documentElement.classList.toggle('nav-locked', this.navOpen()));

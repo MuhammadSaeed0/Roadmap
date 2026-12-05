@@ -6,7 +6,7 @@ export const en = {
   nav: {
     // The top bar and tab bar: five main pages, then "More" with the groups below.
     tab: { dashboard: 'Home', roadmap: 'Roadmap', practice: 'Practice', videos: 'Videos', interviews: 'Interviews' },
-    main: 'Main', more: 'More', allPages: 'All pages', careerGroup: 'Career', community: 'Community',
+    siteGroup: 'About the site', main: 'Main', more: 'More', allPages: 'All pages', careerGroup: 'Career', community: 'Community',
     preRoadmap: 'Pre-Roadmap',
     guides: 'Project library',
     dashboard: 'Home', glossary: 'Glossary', roadmap: 'My Roadmap', library: 'Learning Library', projects: 'Main Projects',
@@ -29,7 +29,7 @@ export const en = {
     lastUpdated: 'Updated {date}', filters: 'Filters', yes: 'Yes', no: 'No', percent: '{n}%', breadcrumb: 'Breadcrumb', mode: 'Mode',
   },
   errors: {
-    title: 'Something went wrong', offline: 'Cannot reach the DevPath API.', server: 'The server had a problem. Please try again.',
+    title: 'Something went wrong', offline: 'Can’t reach DevPath right now. Check your connection and try again.', server: 'The server had a problem. Please try again.',
     notFound: 'We couldn’t find that page or record.', generic: 'Unexpected error.',
     codes: {
       phase_not_finished: 'Complete or skip every topic of this phase first.', certificate_revoked: 'This certificate was revoked.',
@@ -42,8 +42,8 @@ export const en = {
       quiz_invalid_answers: 'Answer every question once, then submit again.',
       not_found: 'That record no longer exists.', attempt_required: 'Write and save your own attempt before revealing the solution.',
       no_more_hints: 'All hints are already revealed.', task_locked: 'This change request is still locked.',
-      validation_failed: 'Please fix the highlighted fields.', database_error: 'The database is unavailable. Is SQL Server running?',
-      server_error: 'The server had a problem. Please try again.', offline: 'Cannot reach the DevPath API. Is the backend running?',
+      validation_failed: 'Please fix the highlighted fields.', database_error: 'We couldn’t save or load that just now. Try again in a moment.',
+      server_error: 'The server had a problem. Please try again.', offline: 'Can’t reach DevPath right now. Check your connection and try again.',
       concurrency_conflict: 'Someone else changed this record. Reload and try again.', request_failed: 'The request failed.',
       required: 'This field is required.', notFound: 'The linked item doesn’t exist.', futureDate: 'The date can’t be in the future.',
       unknown: 'Unexpected error.',
@@ -66,7 +66,7 @@ export const en = {
     },
   },
   apiBanner: {
-    title: 'The API is offline', body: 'Start the backend with “dotnet run” in backend/DevPath.Api, then try again.', retry: 'Check again',
+    title: 'Can’t reach DevPath', body: 'Check your internet connection, then try again.', retry: 'Check again',
   },
   auth: {
     signInTitle: 'Sign in to DevPath', signInBody: 'Welcome back. Pick up where you left off.',
@@ -74,7 +74,7 @@ export const en = {
     forgotTitle: 'Reset your password', forgotBody: 'Enter your account email and we’ll send you a link to choose a new password.',
     resetTitle: 'Choose a new password', resetBody: 'Set a new password for {email}.', resetBodyGeneric: 'Choose a new password for your account.',
     fullName: 'Full name', email: 'Email address', password: 'Password', confirmPassword: 'Confirm password', newPassword: 'New password',
-    phone: 'Phone number', phoneHint: 'With the country code; Egyptian numbers can start with 01. Example:',
+    phone: 'Phone number', optional: '(optional)', phoneHint: 'With the country code; Egyptian numbers can start with 01. Example:',
     currentPassword: 'Current password',
     showPassword: 'Show password', hidePassword: 'Hide password', passwordHint: 'At least 8 characters, with a letter and a number.',
     signIn: 'Sign in', signingIn: 'Signing in…', signUp: 'Create account', signingUp: 'Creating account…',
@@ -102,7 +102,7 @@ export const en = {
       wrong_password: 'The current password is incorrect.',
       rate_limited: 'Too many attempts. Wait a minute and try again.',
       validation_failed: 'Check the highlighted fields and try again.',
-      offline: 'Cannot reach the DevPath API. Is the backend running?',
+      offline: 'Can’t reach DevPath right now. Check your connection and try again.',
       generic: 'Something went wrong. Please try again.',
     },
   },
@@ -268,7 +268,8 @@ export const en = {
     openRoadmap: 'Open my roadmap', toDashboard: 'Go to Home', retake: 'Take the check again',
   },
   validation: {
-    required: 'This field is required.', maxLength: 'Use at most {max} characters.', min: 'The minimum is {min}.',
+    required: 'This field is required.', invalid: 'Check this field.', nameShort: 'Enter at least {min} characters.',
+    passwordWeak: 'Use at least 8 characters, with a letter and a number.', maxLength: 'Use at most {max} characters.', min: 'The minimum is {min}.',
     max: 'The maximum is {max}.', url: 'Enter a full URL starting with https://', integer: 'Enter a whole number.',
     email: 'Enter a valid email address.', passwordMismatch: 'The passwords don’t match.', phone: 'Enter a phone number with its country code, for example:',
   },
@@ -632,7 +633,7 @@ export const en = {
     searchPlaceholder: 'Search resources…', empty: 'No resources match these filters.', verifyHelp: 'Requires an internet connection.',
   },
   notes: {
-    title: 'My Notes', subtitle: 'Your personal knowledge base, stored in SQL Server.', new: 'New note', titleLabel: 'Title',
+    title: 'My Notes', subtitle: 'Your own notes on what you learn, saved to your account.', new: 'New note', titleLabel: 'Title',
     contentLabel: 'Content', linkTo: 'Linked to', linkNone: 'Not linked', linkTopic: 'Topic', linkProject: 'Project',
     searchPlaceholder: 'Search notes…', empty: 'No notes yet', emptyHint: 'Capture what you learn — notes can be linked to topics, projects, tasks and interview questions.',
     deleteConfirm: 'Delete the note “{title}”? This can’t be undone.', deleted: 'Note deleted', saved: 'Note saved',
@@ -872,6 +873,9 @@ export const en = {
     ask: 'Ask for a peer review', askAgain: 'Ask for another review', asked: 'Review requested. You will be notified when someone takes it.',
     waiting: 'Your request is waiting for a reviewer.', inReview: '{name} is reviewing your project.', done: 'Reviewed by {name}.',
   },
+  guestBar: {
+    label: 'Create an account', accountLabel: 'Your account', text: 'Create a free account to save your progress', start: 'Start free', signIn: 'Sign in',
+  },
   community: {
     title: 'Learners’ group', subtitle: 'Ask, share what you built and learn with others on the same roadmap.',
     joinTitle: 'Join the DevPath learners’ group',
@@ -880,7 +884,8 @@ export const en = {
     point3: 'Study partners who started when you did.',
     join: { telegram: 'Join the Telegram group', whatsapp: 'Join the WhatsApp community', group: 'Join the group' },
     rules: 'Be kind, stay on programming topics, and never share passwords or personal data.',
-    soon: 'The group opens soon. Come back to this page for the link.',
+    soon: 'The group isn’t open yet. Until it is, keep going with the roadmap.',
+    soonAction: 'Go to the roadmap',
     faqTitle: 'Questions beginners ask',
   },
   discussions: {
