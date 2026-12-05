@@ -83,6 +83,7 @@ export function lessonBlocks(body: string): Block[] {
     @media (max-width: 860px) {
       .tutorial-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
       .lesson-nav { flex-direction: row; overflow-x: auto; }
+      .lesson-nav button { min-height: 44px; }
       .lesson-nav button { width: auto; white-space: nowrap; }
     }
     @media (max-width: 640px) {

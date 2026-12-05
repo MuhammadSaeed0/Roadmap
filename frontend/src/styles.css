@@ -1462,3 +1462,28 @@ fieldset:disabled .quiz-option { cursor: default; }
 /* The learner's roadmap, named above the phases (roadmap page) and in settings. */
 .track-line, .settings-track { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 16px; color: var(--text-2); }
 .track-line .icon, .settings-track .icon { color: var(--accent); }
+
+/* ---------- Touch sizes ----------
+   Phones and small tablets (up to 960px, where the tab bar shows): every control is at least 44 x 44px, the size a
+   fingertip hits reliably (WCAG 2.5.5). Links inside running text keep their line height: making them taller would
+   break the lines, and WCAG 2.5.8 exempts them. Wider screens keep the compact sizes above. */
+@media (max-width: 960px) {
+  .btn, .btn-sm, .btn-xs { height: auto; min-height: 44px; }
+  .btn-sm, .btn-xs { min-width: 44px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .chip-btn, button.chip, a.chip, .chip-link { min-height: 44px; }
+  .brand-link, .avatar-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+  .lang-switch { padding: 0; }
+  .lang-switch button { min-width: 44px; min-height: 44px; }
+  .conf-dot { width: 44px; height: 44px; }
+  /* Links that stand alone on their line (a resource, a topic in a list) get the full height. */
+  .resource-link, a.topic-title { display: inline-flex; align-items: center; min-height: 44px; }
+  .video-actions .icon-btn { width: 44px; height: 44px; }
+  .chip-btn { min-width: 44px; justify-content: center; }
+  .segmented button { min-height: 44px; }
+  .breadcrumb a, .video-topic h3 a { display: inline-flex; align-items: center; min-height: 44px; }
+  .input, .input-sm { min-height: 44px; }
+  /* A checkbox or radio is hit through its label, which takes the full height. */
+  input[type='checkbox'], input[type='radio'], .check-label input { width: 22px; height: 22px; }
+  .check-label { min-height: 44px; }
+}

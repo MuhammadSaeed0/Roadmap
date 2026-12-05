@@ -159,3 +159,10 @@
   .tasks, .pager { grid-template-columns: minmax(0, 1fr); }
   .pager-link.next { grid-column: auto; }
 }
+
+/* Phones and small tablets: the section list and the related links are tap targets of at least 44px (styles.css, Touch sizes). */
+@media (max-width: 960px) {
+  .toc-list a { min-height: 44px; }
+  .rows li > a { display: flex; align-items: center; min-height: 44px; }
+  .rows li > .icon { margin-top: 14px; }
+}
