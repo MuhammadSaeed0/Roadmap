@@ -344,6 +344,12 @@ export const en = {
     todayGoal: '{done} of {goal} min today', dueBanner: '{n|topic is|topics are} due for review today. A short review now keeps them fresh.', reviewNow: 'Review now', reviewsDue: '{n|review|reviews} due', noReviews: 'No reviews due',
     greetingName: '{greeting}, {name}', weightInfo: 'How is this percentage calculated?',
     firstSession: 'Log your first study session to start a streak.',
+    resumeTitle: 'Pick up where you left off', resumeAction: 'Continue',
+    lastStudy: 'Your last study was {n|day|days} ago',
+    skillsLink: 'Your skills in detail',
+    weekPlanAction: 'Week plan (print or save as PDF)', weekPlanTitle: 'Your week plan',
+    weekPlanGoal: 'Your goal: {n} min a day', weekPlanTopic: 'Topic', weekPlanPhase: 'Phase', weekPlanTime: 'Time',
+    weekPlanTotal: 'Total: {time}. Tick each topic as you finish it.',
   },
   activity: {
     topicCompleted: 'Completed topic', topicSkipped: 'Marked as already known', noteCreated: 'Created note',
@@ -819,6 +825,8 @@ export const en = {
     dailyGoal: 'Daily study goal (minutes)', allowSkip: 'Allow recommending topics with unfinished prerequisites',
     weeklyDigest: 'Send me a weekly summary by email',
     weeklyDigestHelp: 'Once a week: the topics due for review, your study time and where you left off. Every email has an unsubscribe link.',
+    comebackReminder: 'Remind me when I’m away', comebackReminderHelp: 'One email after 3 days without study, with the lesson you stopped at.',
+    inviteTitle: 'Invite friends', inviteText: 'Ready-made posts and your own link to send to friends who want to learn to code.', inviteAction: 'Open the invite page',
     allowSkipHelp: 'Turn on if you prefer to explore freely.', focusSkill: 'Focus skill', focusNone: 'No focus — follow the roadmap',
     focusHelp: 'Recommendations favour this skill.', weekStart: 'Week starts on', saved: 'Preferences saved',
     about: 'About your data', aboutText: 'Your progress, notes, study sessions and videos are stored with your account and only you can see them. The language and theme are saved in this browser.',
@@ -930,6 +938,10 @@ export const en = {
     title: 'Weekly email', ready: 'Stop the weekly summary email? You can turn it on again any time in Settings.', confirm: 'Unsubscribe',
     working: 'Unsubscribing…', done: 'Done. You won’t get the weekly email any more.', failed: 'This link isn’t valid. Sign in and turn the weekly email off in Settings.',
     toSettings: 'Open Settings', home: 'Go to DevPath',
+  },
+  unsubscribeComeback: {
+    title: 'Comeback email', ready: 'Stop the email you get after a few days away? You can turn it on again any time in Settings.',
+    done: 'Done. You won’t get that email any more.', failed: 'This link isn’t valid. Sign in and turn the reminder off in Settings.',
   },
 };
 /** Same shape as `en`, but every leaf is any string (so Arabic can differ). */

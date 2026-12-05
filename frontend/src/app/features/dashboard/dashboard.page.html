@@ -14,6 +14,17 @@
 } @else if (data.value(); as d) {
   <div class="dash">
     <div class="dash-main">
+      <!-- Pick up where you left off: the topic in progress, first thing on the page -->
+      @if (d.resume; as r) {
+        <section class="card resume-card" aria-labelledby="resume-h" data-tour="dashboard-resume">
+          <div class="resume-text">
+            <p id="resume-h" class="resume-label">{{ 'dashboard.resumeTitle' | t }}</p>
+            <a class="resume-title" [routerLink]="['/topics', r.topicId]" [innerHTML]="text(r.titleEn, r.titleAr)"></a>
+            @if (daysAway() >= 2) { <p class="small muted">{{ 'dashboard.lastStudy' | t: { n: daysAway() } }}</p> }
+          </div>
+          <a class="btn btn-primary" [routerLink]="['/topics', r.topicId]"><app-icon name="play" [size]="15" /> {{ 'dashboard.resumeAction' | t }}</a>
+        </section>
+      }
       @if (d.reviewsDue > 0) {
         <div class="callout callout-warn due-banner" role="status">
           <app-icon name="repeat" />
@@ -44,6 +55,8 @@
             <div><dt>{{ 'dashboard.remainingTopics' | t }}</dt><dd>{{ d.overall.remainingTopics | fmtNum }}</dd></div>
             <div><dt>{{ 'dashboard.remainingTime' | t }}</dt><dd>{{ d.overall.remainingMinutes | duration }}</dd></div>
           </dl>
+          <!-- Each skill's progress lives on the skills page; the dashboard links to it instead of repeating it. -->
+          <a class="hero-skills-link" routerLink="/skills" [queryParams]="{ tab: 'progress' }">{{ 'dashboard.skillsLink' | t }} <app-icon name="chevron-right" [size]="14" /></a>
         </div>
         <app-progress-ring [value]="d.overall.percent" [size]="128" [stroke]="11" [label]="'dashboard.overall' | t" />
       </section>
@@ -112,6 +125,18 @@
             }
           </div>
         </div>
+        <!-- Today in one line (it used to be a card of its own that repeated the plan): streak, minutes against the goal, the week. -->
+        <div class="plan-today" data-tour="dashboard-today">
+          <p class="small">
+            <app-icon name="flame" [size]="15" />
+            <span>{{ d.streakDays > 0 ? ('dashboard.streak' | t: { n: d.streakDays }) : ('dashboard.noStreak' | t) }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ 'dashboard.todayGoal' | t: { done: d.minutesToday, goal: d.dailyGoalMinutes } }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ 'dashboard.weekMinutes' | t: { n: d.minutesThisWeek } }}</span>
+          </p>
+          <app-progress-bar [value]="todayPercent()" tone="success" [small]="true" [label]="'dashboard.todayGoal' | t: { done: d.minutesToday, goal: d.dailyGoalMinutes }" />
+        </div>
         @if (plan.initialLoading() || plan.loading()) {
           <app-skeleton [rows]="3" [height]="40" />
         } @else if (plan.value(); as p) {
@@ -141,25 +166,13 @@
             </ol>
           }
         }
-      </section>
-
-      <!-- Skills overview -->
-      <section class="card" aria-labelledby="skills-h" data-tour="dashboard-skills">
-        <div class="card-head">
-          <h2 id="skills-h" class="card-title"><app-icon name="layers" /> {{ 'dashboard.skills' | t }}</h2>
-          <a routerLink="/skills" [queryParams]="{ tab: 'progress' }" class="link-sm">{{ 'common.viewAll' | t }}</a>
-        </div>
-        <ul class="skill-grid" role="list">
-          @for (s of d.skills; track s.skill) {
-            <li>
-              <div class="skill-row">
-                <span class="skill-name" [attr.data-skill]="s.skill" [innerHTML]="iso('skills.' + s.skill | t)"></span>
-                <span class="skill-meta">{{ s.done }}/{{ s.total }} · {{ s.percent | fmtNum }}%</span>
-              </div>
-              <app-progress-bar [value]="s.percent" [small]="true" [label]="'skills.' + s.skill | t" />
-            </li>
+        <div class="plan-actions">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="logSession()"><app-icon name="clock" [size]="15" /> {{ 'quickAdd.session' | t }}</button>
+          @if (d.weekPlan?.length) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="printWeek()"><app-icon name="download" [size]="15" /> {{ 'dashboard.weekPlanAction' | t }}</button>
           }
-        </ul>
+        </div>
+        @if (d.recentActivity.length === 0) { <p class="muted small">{{ 'dashboard.firstSession' | t }}</p> }
       </section>
 
       <!-- Recent activity: only once there is some -->
@@ -185,27 +198,6 @@
     </div>
 
     <aside class="dash-side">
-      <!-- Today -->
-      <section class="card today-card" aria-labelledby="today-h" data-tour="dashboard-today">
-        <h2 id="today-h" class="card-title"><app-icon name="flame" /> {{ 'common.today' | t }}</h2>
-        <p class="streak">{{ d.streakDays > 0 ? ('dashboard.streak' | t: { n: d.streakDays }) : ('dashboard.noStreak' | t) }}</p>
-        <p class="small">{{ 'dashboard.todayGoal' | t: { done: d.minutesToday, goal: d.dailyGoalMinutes } }}</p>
-        <app-progress-bar [value]="todayPercent()" tone="success" [label]="'dashboard.todayGoal' | t: { done: d.minutesToday, goal: d.dailyGoalMinutes }" />
-        <ul class="mini-list" role="list">
-          <li><app-icon name="calendar" [size]="16" /> {{ 'dashboard.weekMinutes' | t: { n: d.minutesThisWeek } }}</li>
-          <li>
-            <app-icon name="repeat" [size]="16" />
-            <a routerLink="/skills" [queryParams]="{ tab: 'reviews', view: 'review' }">
-              {{ d.reviewsDue > 0 ? ('dashboard.reviewsDue' | t: { n: d.reviewsDue }) : ('dashboard.noReviews' | t) }}
-            </a>
-          </li>
-        </ul>
-        @if (d.recentActivity.length === 0) { <p class="muted small">{{ 'dashboard.firstSession' | t }}</p> }
-        <button type="button" class="btn btn-secondary btn-block" (click)="logSession()">
-          <app-icon name="clock" [size]="16" /> {{ 'quickAdd.session' | t }}
-        </button>
-      </section>
-
       <!-- Projects -->
       <section class="card" aria-labelledby="projects-h" data-tour="dashboard-projects">
         <div class="card-head">
@@ -288,4 +280,27 @@
       }
     </aside>
   </div>
+
+  <!-- The week's plan, printed or saved as PDF from the browser's print dialog (printWeek); hidden on screen. -->
+  @if (d.weekPlan?.length) {
+    <section class="week-print" aria-hidden="true">
+      <h1>{{ 'dashboard.weekPlanTitle' | t }}</h1>
+      <p>{{ weekRange() }} · {{ 'dashboard.weekPlanGoal' | t: { n: d.dailyGoalMinutes } }}</p>
+      <table>
+        <thead><tr><th></th><th>{{ 'dashboard.weekPlanTopic' | t }}</th><th>{{ 'dashboard.weekPlanPhase' | t }}</th><th>{{ 'dashboard.weekPlanTime' | t }}</th></tr></thead>
+        <tbody>
+          @for (t of d.weekPlan; track t.topicId) {
+            <tr>
+              <td class="week-box">☐</td>
+              <td [innerHTML]="text(t.titleEn, t.titleAr)"></td>
+              <td [innerHTML]="text(t.phaseTitleEn, t.phaseTitleAr)"></td>
+              <td>{{ t.minutes | duration }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p>{{ 'dashboard.weekPlanTotal' | t: { time: (weekMinutes() | duration) } }}</p>
+      <p class="week-site">{{ 'app.name' | t }} · {{ origin }}</p>
+    </section>
+  }
 }

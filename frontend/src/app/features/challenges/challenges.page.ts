@@ -28,6 +28,24 @@ import { EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, Progress
     .num { font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
     .solved-mark { color: var(--success); }
     td a { font-weight: 500; }
+    /* Phones: the table and the domain cards give way to one folding list per domain, the first one open. */
+    .ch-groups { display: none; }
+    .ch-group > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; list-style: none; font-weight: 600; }
+    .ch-group > summary::-webkit-details-marker { display: none; }
+    .ch-group > summary .grow { flex: 1; min-width: 0; }
+    .ch-group > summary .icon { flex: none; color: var(--muted); transition: transform .15s; }
+    .ch-group[open] > summary .icon { transform: rotate(180deg); }
+    .ch-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+    .ch-row { display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text); text-decoration: none; }
+    .ch-row:hover { background: var(--surface-2); text-decoration: none; }
+    .ch-title { font-weight: 600; }
+    .ch-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.8rem; color: var(--muted); }
+    @media (max-width: 640px) {
+      .domains, .table-card { display: none; }
+      .ch-groups { display: grid; gap: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .ch-group > summary .icon { transition: none; } }
   `,
   template: `
     @if (!embedded()) {
@@ -104,6 +122,33 @@ import { EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, Progress
               </table>
             </div>
           </section>
+          <div class="ch-groups">
+            @for (g of groups(); track g.key; let first = $first) {
+              <details class="card ch-group" [open]="first">
+                <summary>
+                  <span class="grow">{{ domainName(g.key) }}</span>
+                  <span class="num small muted">{{ g.solved }}/{{ g.items.length }}</span>
+                  <app-icon name="chevron-down" [size]="16" />
+                </summary>
+                <ul class="ch-list" role="list">
+                  @for (c of g.items; track c.id) {
+                    <li>
+                      <a class="ch-row" [routerLink]="['/practice', c.id]">
+                        <span class="ch-title">{{ c | loc: 'title' }}</span>
+                        <span class="ch-meta">
+                          <span class="chip chip-sm" [attr.data-difficulty]="c.difficulty">{{ 'difficulty.' + c.difficulty | t }}</span>
+                          <span>{{ c.estimatedMinutes | duration }}</span>
+                          <span>{{ c.points }} {{ 'challenges.points' | t }}</span>
+                          @if (c.solved) { <span class="solved-mark"><app-icon name="check-circle" [size]="14" /> {{ 'challenges.statusSolved' | t }}</span> }
+                          @else if (c.submissions > 0) { <span>{{ 'challenges.statusTried' | t: { score: c.bestScore ?? 0 } }}</span> }
+                        </span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              </details>
+            }
+          </div>
         }
       }
 
@@ -124,6 +169,16 @@ export default class ChallengesPage {
     (!this.domain() || c.domain === this.domain()) &&
     (!this.difficulty() || c.difficulty === this.difficulty()) &&
     (!this.unsolvedOnly() || !c.solved)));
+
+  /** The visible challenges by domain, in the order of the domain cards, for the phone list. */
+  protected readonly groups = computed(() => {
+    const order = (this.data.value()?.domains ?? []).map(d => d.key);
+    const byDomain = new Map<string, Challenge[]>();
+    for (const c of this.visible()) byDomain.set(c.domain, [...(byDomain.get(c.domain) ?? []), c]);
+    return [...byDomain.entries()]
+      .sort(([a], [b]) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999))
+      .map(([key, items]) => ({ key, items, solved: items.filter(c => c.solved).length }));
+  });
 
   /** Challenge sets such as Algorithms have their own names; the other domains are roadmap technologies. */
   protected domainName(key: string): string {

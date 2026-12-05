@@ -162,6 +162,13 @@ public class AccountEmails(IConfiguration config)
             footerAr: "تصلك هذه الرسالة لأنك فعّلت الملخص الأسبوعي من الإعدادات.", footerEn: "You get this email because you turned on the weekly summary in Settings.",
             unsubscribe: unsubscribe);
 
+    /// <summary>The comeback email after a few days away (Services/WeeklyDigestSender.cs).</summary>
+    public EmailMessage Comeback(string to, string name, string[] ar, string[] en, string buttonAr, string buttonEn, string link, string unsubscribe) =>
+        Build("comeback", to, name, "وحشتنا في مسار المبرمج · Pick up where you left off — DevPath", ar, en, buttonAr, buttonEn, link,
+            footerAr: "بتوصلك الرسالة دي مرة واحدة لما تغيب كام يوم. تقدر تقفلها من الإعدادات أو من اللينك ده.",
+            footerEn: "You get this email once when you've been away a few days. Turn it off in Settings or with this link.",
+            unsubscribe: unsubscribe);
+
     private static EmailMessage Build(string kind, string to, string name, string subject, string[] ar, string[] en,
         string? buttonAr = null, string? buttonEn = null, string? link = null, string? footerAr = null, string? footerEn = null,
         string? unsubscribe = null)

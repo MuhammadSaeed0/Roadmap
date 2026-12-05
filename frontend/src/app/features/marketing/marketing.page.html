@@ -136,7 +136,7 @@
     @for (shot of shots; track shot.file; let i = $index) {
       <li class="mk-shot" [class.mk-shot-mobile]="shot.device === 'mobile'">
         <button type="button" class="mk-thumb" (click)="open(i)" [attr.aria-label]="('marketing.view' | t) + ': ' + caption(shot)">
-          <img [src]="url(shot.file)" [alt]="caption(shot)" loading="lazy" decoding="async" />
+          <img [src]="thumb(shot.file)" [alt]="caption(shot)" loading="lazy" decoding="async" />
           <span class="mk-order">{{ i + 1 }}</span>
         </button>
         <div class="mk-shot-body">

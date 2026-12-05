@@ -1090,15 +1090,8 @@ html.has-signup-bar body { padding-bottom: var(--signup-bar-h, 72px); }
 @keyframes tour-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 640px) {
   .topbar-prefs { gap: 6px; }
-  .help-in-topbar { display: none; }
-  .help-floating { display: block; position: fixed; bottom: 16px; inset-inline-start: 16px; z-index: 40; }
-  .help-floating .help-btn {
-    width: 48px; height: 48px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent);
-    box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--accent) 70%, transparent), var(--shadow-lg);
-  }
-  .help-floating .help-btn:hover { background: var(--accent-hover); color: var(--on-accent); }
-  .help-floating .help-menu { top: auto; bottom: calc(100% + 10px); inset-inline-end: auto; inset-inline-start: 0; }
-  main.content { padding-bottom: 84px; }   /* room for the floating help button */
+  /* The help button sits in the top bar on phones too: floating over the page, it covered buttons (2026-12-05 review). */
+  .help-in-topbar .help-btn { width: 44px; height: 44px; }
   .tour-card { width: calc(100vw - 24px); }
   .tour-pick-banner { top: auto; bottom: 14px; font-size: 0.82rem; }
   .help-menu { min-width: min(290px, calc(100vw - 32px)); }
@@ -1160,6 +1153,15 @@ html.has-signup-bar body { padding-bottom: var(--signup-bar-h, 72px); }
   /* Public pages (a certificate) print on their own: no layout padding, plain white page. */
   body:has(.auth-layout) { background: #fff; }
   .auth-layout .content, .auth-layout .main-col { padding: 0 !important; margin: 0 !important; min-height: 0 !important; }
+  /* The dashboard's week plan prints alone (dashboard.page.ts printWeek): everything that neither is it nor holds it
+     goes, and what holds it loses its frame. */
+  body.printing-week *:not(:has(.week-print)):not(.week-print):not(.week-print *) { display: none !important; }
+  body.printing-week *:has(.week-print) {
+    display: block !important; padding: 0 !important; margin: 0 !important; min-height: 0 !important; border: 0 !important;
+    box-shadow: none !important; background: none !important; overflow: visible !important;
+  }
+  body.printing-week { background: #fff !important; }
+  body.printing-week .week-print { display: block !important; }
 }
 
 /* ---------- Topic quiz ---------- */
@@ -1511,10 +1513,11 @@ fieldset:disabled .quiz-option { cursor: default; }
   .breadcrumb a, .video-topic h3 a { display: inline-flex; align-items: center; min-height: 44px; }
   .input, .input-sm { min-height: 44px; }
   /* A checkbox or radio is hit through its label, which takes the full height. */
-  input[type='checkbox'], input[type='radio'], .check-label input { width: 22px; height: 22px; }
-  .check-label { min-height: 44px; }
+  input[type='checkbox'], input[type='radio'], .check-label input, .checkbox input { width: 24px; height: 24px; }
+  .check-label, .checkbox { min-height: 44px; align-items: center; }
   /* Links that stand alone on their line or in a heading: the full height, by padding, with the same font. */
-  .link-sm, .rec-title a, .project-title a, .auth-switch a, .row-between > a.small, .resource-card h3 a, .card-title a, .mini-list li > a {
+  .link-sm, .rec-title a, .project-title a, .auth-switch a, .row-between > a.small, .resource-card h3 a, .card-title a, .mini-list li > a,
+  .activity-text a, ul.actions li a {
     display: inline-flex; align-items: center; min-height: 44px;
   }
   .quick-action { min-height: 44px; }
@@ -1538,3 +1541,8 @@ fieldset:disabled .quiz-option { cursor: default; }
   body:has(.lesson-bar) .toasts { bottom: calc(136px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .fold-toggle .fold-chev { transition: none; } }
+
+/* Touch screens wider than a phone (tablets, touch laptops): buttons get the full 44px too; with a mouse they stay compact. */
+@media (pointer: coarse) and (min-width: 961px) {
+  .btn, .btn-sm, .segmented button, .chip-btn, .tabs button { min-height: 44px; }
+}

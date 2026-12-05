@@ -34,6 +34,26 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyncLif
         }
     }
 
+    [Fact]
+    public async Task The_dashboard_offers_where_to_pick_up_and_a_week_of_topics()
+    {
+        var client = await factory.CreateUserClientAsync();
+        var dash = JsonNode.Parse(await client.GetStringAsync("/api/dashboard"))!;
+        Assert.Null(dash["resume"]);
+        var plan = dash["weekPlan"]!.AsArray();
+        Assert.NotEmpty(plan);
+        Assert.True(plan.Count <= 12);
+        var goal = dash["dailyGoalMinutes"]!.GetValue<int>();
+        var minutes = plan.Sum(t => t!["minutes"]!.GetValue<int>());
+        Assert.True(plan.Count == 1 || minutes <= goal * 7);
+        Assert.All(plan, t => Assert.False(string.IsNullOrEmpty(t!["phaseTitleEn"]!.GetValue<string>())));
+
+        var topicId = plan[0]!["topicId"]!.GetValue<int>();
+        (await client.PutAsJsonAsync($"/api/topics/{topicId}/progress", new { status = "InProgress", knowledge = "Unassessed" })).EnsureSuccessStatusCode();
+        dash = JsonNode.Parse(await client.GetStringAsync("/api/dashboard"))!;
+        Assert.Equal(topicId, dash["resume"]!["topicId"]!.GetValue<int>());
+    }
+
     [Theory]
     [InlineData("/api/health")]
     [InlineData("/api/dashboard")]

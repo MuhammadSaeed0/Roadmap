@@ -39,6 +39,42 @@ async function render(fullName: string, library: CurrentGuidedProject | null = n
 }
 
 describe('DashboardPage', () => {
+  it('opens with where to pick up, and how long the learner has been away', async () => {
+    const away = new Date(Date.now() - 5 * 86_400_000).toISOString();
+    const el = await render('Mohamed', null, {
+      ...dashboard,
+      resume: { topicId: 7, titleEn: 'Operators', titleAr: 'العوامل', at: away },
+      recentActivity: [{ kind: 'topicCompleted', titleEn: 'Variables', titleAr: 'المتغيرات', at: away, entityId: 3, parentId: null, minutes: null }],
+    } as unknown as Dashboard);
+    const card = el.querySelector('.resume-card')!;
+    expect(el.querySelector('.dash-main > *')).toBe(card);
+    expect(card.querySelector('a')!.getAttribute('href')).toBe('/topics/7');
+    expect(card.textContent).toContain('Operators');
+    expect(card.textContent).toContain('Your last study was 5 days ago');
+  });
+
+  it('keeps today in one line of the plan, links skills instead of listing them, and prints the week plan', async () => {
+    const el = await render('Mohamed', null, {
+      ...dashboard,
+      weekPlan: [{ topicId: 4, titleEn: 'Loops', titleAr: 'الحلقات', minutes: 90, phaseTitleEn: 'C# basics', phaseTitleAr: 'أساسيات' }],
+    } as unknown as Dashboard);
+    expect(el.querySelector('.today-card')).toBeNull();
+    expect(el.querySelector('[data-tour="dashboard-skills"]')).toBeNull();
+    expect(el.querySelector('.plan-today')!.textContent).toContain('0 of 60 min today');
+    expect(el.querySelector('.hero-skills-link')!.getAttribute('href')).toContain('/skills');
+    expect(el.querySelector('.week-print td:nth-child(2)')!.textContent).toContain('Loops');
+
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {
+      expect(document.body.classList).toContain('printing-week');
+    });
+    const button = [...el.querySelectorAll<HTMLButtonElement>('.plan-actions button')].find(b => b.textContent!.includes('Week plan'))!;
+    button.click();
+    expect(print).toHaveBeenCalled();
+    window.dispatchEvent(new Event('afterprint'));
+    expect(document.body.classList).not.toContain('printing-week');
+    print.mockRestore();
+  });
+
   it('greets the learner by first name', async () => {
     const el = await render('Mohamed Abdelaziz');
     expect(el.querySelector('h1')?.textContent).toMatch(/^Good (morning|afternoon|evening), Mohamed$/);

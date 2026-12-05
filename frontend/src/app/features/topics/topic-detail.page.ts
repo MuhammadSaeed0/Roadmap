@@ -117,7 +117,12 @@ export default class TopicDetailPage {
     effect(() => {
       if (this.data.value()) untracked(() => setTimeout(() => this.watchSections()));
     });
-    inject(DestroyRef).onDestroy(() => this.observer?.disconnect());
+    // The browser tab shows the lesson's name ("Operators and expressions · DevPath"), not just "My roadmap".
+    effect(() => {
+      const t = this.data.value();
+      if (t && t.id === this.topicId()) untracked(() => this.i18n.pageName.set({ en: t.titleEn, ar: t.titleAr }));
+    });
+    inject(DestroyRef).onDestroy(() => { this.observer?.disconnect(); this.i18n.pageName.set(null); });
     effect(() => {
       if (this.sessions.savedCount() > 0) untracked(() => void this.data.reload());
     });

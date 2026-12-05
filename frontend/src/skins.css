@@ -264,6 +264,8 @@
 [data-skin='snap'] .tabs { gap: 8px; border-bottom: 0; }
 [data-skin='snap'] .tabs button { margin: 0; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--text-2); }
 [data-skin='snap'] .tabs button.active { background: var(--accent); color: var(--on-accent); }
+/* Phones: the pills wrap onto a second row, so every tab shows (scrolled sideways, the last one was cut at the edge). */
+@media (max-width: 560px) { [data-skin='snap'] .tabs { flex-wrap: wrap; overflow: visible; } }
 [data-skin='snap'] .btn { border-radius: 999px; }
 
 /* =====================================================================

@@ -120,7 +120,7 @@ public record CompleteReviewRequest([Required, Range(0, 5)] int? Confidence);
 
 // ---------- Preferences ----------
 
-public record PreferencesDto(int DailyGoalMinutes, bool AllowSkippingPrerequisites, SkillArea? FocusSkill, DayOfWeek WeekStartsOn, bool WeeklyDigest);
+public record PreferencesDto(int DailyGoalMinutes, bool AllowSkippingPrerequisites, SkillArea? FocusSkill, DayOfWeek WeekStartsOn, bool WeeklyDigest, bool ComebackReminder = true);
 
 public record UpdatePreferencesRequest(
     [Required, Range(10, 600)] int? DailyGoalMinutes,
@@ -128,7 +128,9 @@ public record UpdatePreferencesRequest(
     SkillArea? FocusSkill,
     [Required] DayOfWeek? WeekStartsOn,
     /// <summary>Null leaves the weekly email setting as it is (older clients don't send it).</summary>
-    bool? WeeklyDigest = null);
+    bool? WeeklyDigest = null,
+    /// <summary>Null leaves the comeback email setting as it is.</summary>
+    bool? ComebackReminder = null);
 
 /// <summary>
 /// One flashcard for a quick review. Kind "question" comes from the topic's quiz bank: the front is the question and

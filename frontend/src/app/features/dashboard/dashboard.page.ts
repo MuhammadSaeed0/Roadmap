@@ -86,6 +86,38 @@ export default class DashboardPage {
   /** "Resume" only when a project is under way; before that the same link starts the first project. */
   protected readonly projectKey = computed(() => this.activeProject()?.status === 'active' ? 'dashboard.resumeProject' : 'dashboard.startProject');
 
+  /** Whole days since the last thing the learner did (the newest recent activity), 0 when there is none. */
+  protected readonly daysAway = computed(() => {
+    const at = this.data.value()?.recentActivity[0]?.at;
+    return at ? Math.max(0, Math.floor((Date.now() - new Date(at).getTime()) / 86_400_000)) : 0;
+  });
+
+  protected readonly weekMinutes = computed(() => (this.data.value()?.weekPlan ?? []).reduce((n, t) => n + t.minutes, 0));
+
+  /** Today to six days ahead, in the current language: the dates the printed week plan covers. */
+  protected readonly weekRange = computed(() => {
+    const from = new Date();
+    const to = new Date(from.getTime() + 6 * 86_400_000);
+    const f = new Intl.DateTimeFormat(this.i18n.lang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long' });
+    return `${f.format(from)} – ${f.format(to)}`;
+  });
+
+  protected readonly origin = typeof location === 'undefined' ? '' : location.host;
+
+  /**
+   * Prints the week plan alone (the browser's dialog also saves it as PDF): the page is marked so the print styles
+   * (styles.css, body.printing-week) show only the .week-print section, and the mark goes once the dialog closes.
+   */
+  protected printWeek(): void {
+    const body = document.body;
+    body.classList.add('printing-week');
+    const done = () => body.classList.remove('printing-week');
+    window.addEventListener('afterprint', done, { once: true });
+    window.print();
+    // Browsers that print synchronously have closed the dialog by now; afterprint may not fire in all of them.
+    setTimeout(done, 1000);
+  }
+
   protected readonly todayPercent = computed(() => {
     const d = this.data.value();
     return d ? Math.min(100, (d.minutesToday / Math.max(1, d.dailyGoalMinutes)) * 100) : 0;
