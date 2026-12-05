@@ -635,7 +635,11 @@ export const en = {
   notes: {
     title: 'My Notes', subtitle: 'Your own notes on what you learn, saved to your account.', new: 'New note', titleLabel: 'Title',
     contentLabel: 'Content', linkTo: 'Linked to', linkNone: 'Not linked', linkTopic: 'Topic', linkProject: 'Project',
-    searchPlaceholder: 'Search notes…', empty: 'No notes yet', emptyHint: 'Capture what you learn — notes can be linked to topics, projects, tasks and interview questions.',
+    searchPlaceholder: 'Search notes…', empty: 'No notes yet', emptyHint: 'Write down what you learn in your own words, and link a note to a topic or project to find it again.',
+    noMatch: 'No notes match. Try another word.', exampleLabel: 'An example note',
+    exampleTitle: 'class vs struct',
+    exampleBody: 'A class is passed by reference, a struct by value. Use a struct for small values that don’t change, like a point on the screen.',
+    useExample: 'Start from this example',
     deleteConfirm: 'Delete the note “{title}”? This can’t be undone.', deleted: 'Note deleted', saved: 'Note saved',
     selectNote: 'Select a note or create a new one.', updated: 'Updated {date}', choose: 'Choose…', unsaved: 'You have unsaved changes.',
   },
