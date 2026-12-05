@@ -75,6 +75,7 @@ export const ar: Translations = {
     forgotTitle: 'إعادة تعيين كلمة المرور', forgotBody: 'أدخل البريد الإلكتروني لحسابك وسنرسل لك رابطًا لاختيار كلمة مرور جديدة.',
     resetTitle: 'اختر كلمة مرور جديدة', resetBody: 'عيّن كلمة مرور جديدة للحساب {email}.', resetBodyGeneric: 'اختر كلمة مرور جديدة لحسابك.',
     fullName: 'الاسم الكامل', email: 'البريد الإلكتروني', password: 'كلمة المرور', confirmPassword: 'تأكيد كلمة المرور', newPassword: 'كلمة المرور الجديدة',
+    phone: 'رقم الهاتف', phoneHint: 'مع كود الدولة، والأرقام المصرية يمكن كتابتها بـ 01. مثال:',
     currentPassword: 'كلمة المرور الحالية',
     showPassword: 'إظهار كلمة المرور', hidePassword: 'إخفاء كلمة المرور', passwordHint: '8 أحرف على الأقل، وتحتوي على حرف ورقم.',
     signIn: 'تسجيل الدخول', signingIn: 'جارٍ تسجيل الدخول…', signUp: 'إنشاء الحساب', signingUp: 'جارٍ إنشاء الحساب…',
@@ -114,7 +115,7 @@ export const ar: Translations = {
     title: 'حالة الحساب', steps: 'خطوات تفعيل الحساب', stepEmail: 'تأكيد البريد', stepApproval: 'موافقة المسؤول',
     PendingEmailVerification: {
       title: 'أكّد بريدك الإلكتروني',
-      body: 'أرسلنا رابط تأكيد إلى {email}. افتحه لتأكيد عنوانك. يعمل الرابط مرة واحدة وتنتهي صلاحيته بعد 24 ساعة. راجع مجلد الرسائل غير المرغوب فيها إن لم تجده.',
+      body: 'أرسلنا رابط تأكيد إلى {email}. افتحه لتأكيد عنوانك. يعمل الرابط مرة واحدة وتنتهي صلاحيته بعد 24 ساعة.',
     },
     PendingApproval: {
       title: 'بانتظار الموافقة',
@@ -123,7 +124,9 @@ export const ar: Translations = {
     Approved: { title: 'تمت الموافقة على حسابك', body: 'كل شيء جاهز. افتح التطبيق وابدأ التعلم.' },
     Rejected: { title: 'لم تتم الموافقة على طلب الحساب', body: 'نأسف، لم يوافق المسؤول على هذا الحساب. إن كنت تظن أن هذا خطأ فتواصل مع مسؤول المنصة.' },
     Suspended: { title: 'الحساب موقوف', body: 'أوقف أحد المسؤولين هذا الحساب، لذلك لا يمكنك استخدام التطبيق حاليًا. تواصل مع مسؤول المنصة إن كانت لديك أسئلة.' },
-    reason: 'ملاحظة من المسؤول', resend: 'إعادة إرسال رسالة التأكيد', resent: 'أُرسل رابط تأكيد جديد إلى {email}.',
+    reason: 'ملاحظة من المسؤول', resend: 'إعادة إرسال رسالة التأكيد',
+    spamTitle: 'لم تجد الرسالة؟',
+    spamBody: 'قد تتأخر بضع دقائق، وأحيانًا تصل إلى مجلد الرسائل المزعجة، واسمه Spam أو Junk، أو إلى تبويب العروض في Gmail. إن وجدتها هناك فاضغط «ليست رسالة مزعجة» لتصل رسائلنا القادمة إلى البريد الوارد.', resent: 'أُرسل رابط تأكيد جديد إلى {email}.',
     refresh: 'تحقّق من حالتي مجددًا', nowApproved: 'تمت الموافقة على حسابك. أهلًا بك في مسار المبرمج!', unchanged: 'لا جديد حتى الآن.',
   },
   verify: {
@@ -157,7 +160,7 @@ export const ar: Translations = {
     actions: { approve: 'موافقة', reject: 'رفض', suspend: 'إيقاف', reactivate: 'إعادة تفعيل', 'resend-verification': 'إعادة إرسال التأكيد' },
     detail: {
       emailVerified: 'تأكيد البريد', confirmedBefore: 'قبل تفعيل خاصية التأكيد', approved: 'الموافقة',
-      statusChanged: 'آخر تغيير للحالة', lastSignIn: 'آخر تسجيل دخول', reason: 'الملاحظة',
+      statusChanged: 'آخر تغيير للحالة', phone: 'الهاتف', lastSignIn: 'آخر تسجيل دخول', reason: 'الملاحظة',
     },
     manage: {
       title: 'إدارة هذا الحساب', nameLabel: 'الاسم', saveName: 'حفظ الاسم', delete: 'حذف الحساب',
@@ -268,7 +271,7 @@ export const ar: Translations = {
   validation: {
     required: 'هذا الحقل مطلوب.', maxLength: 'استخدم {max|حرف|أحرف|حرفًا} كحد أقصى.', min: 'الحد الأدنى هو {min}.',
     max: 'الحد الأقصى هو {max}.', url: 'أدخل رابطًا كاملًا يبدأ بـ https://', integer: 'أدخل رقمًا صحيحًا.',
-    email: 'أدخل بريدًا إلكترونيًا صحيحًا.', passwordMismatch: 'كلمتا المرور غير متطابقتين.',
+    email: 'أدخل بريدًا إلكترونيًا صحيحًا.', passwordMismatch: 'كلمتا المرور غير متطابقتين.', phone: 'أدخل رقم هاتف صحيحًا مع كود الدولة، مثال:',
   },
   skills: {
     CSharp: 'C#', AspNetCore: 'ASP.NET Core', EfCore: 'EF Core', SqlServer: 'SQL Server', TypeScript: 'TypeScript',

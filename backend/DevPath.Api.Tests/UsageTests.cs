@@ -105,7 +105,7 @@ public class UsageTests(ApiFactory factory) : IClassFixture<ApiFactory>
         for (var i = 0; i < 2; i++)
             Assert.Equal(HttpStatusCode.NoContent, (await guest.PostAsJsonAsync("/api/usage/visits", new { source = "linkedin" })).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await factory.CreateClient().PostAsJsonAsync("/api/auth/register",
-            new { fullName = "Source Test", email = $"src-{Guid.NewGuid():N}@example.com", password = "Passw0rd!x", source = "linkedin" })).StatusCode);
+            new { fullName = "Source Test", email = $"src-{Guid.NewGuid():N}@example.com", password = "Passw0rd!x", phone = "+201012345678", source = "linkedin" })).StatusCode);
 
         var after = await Linkedin();
         Assert.Equal(before.Visits + 2, after.Visits);

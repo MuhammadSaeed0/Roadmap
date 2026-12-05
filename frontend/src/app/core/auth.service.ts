@@ -63,8 +63,8 @@ export class AuthService {
     return this.account();
   }
 
-  async signUp(fullName: string, email: string, password: string): Promise<void> {
-    this.account.set(await this.call<Account>('POST', '/auth/register', { fullName, email, password, source: rememberedSource() }));
+  async signUp(fullName: string, email: string, phone: string, password: string): Promise<void> {
+    this.account.set(await this.call<Account>('POST', '/auth/register', { fullName, email, phone, password, source: rememberedSource() }));
   }
 
   async signIn(email: string, password: string): Promise<void> {

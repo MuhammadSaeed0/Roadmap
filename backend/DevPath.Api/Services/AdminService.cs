@@ -283,6 +283,6 @@ public class AdminService(
             u.Id, u.Email!, u.FullName, u.Status, u.EmailConfirmed, adminIds.Contains(u.Id), u.IsOwner,
             u.CreatedAt, u.EmailVerifiedAt, u.ApprovedAt, db.Users.Where(a => a.Id == u.ApprovedById).Select(a => a.Email).FirstOrDefault(),
             u.StatusChangedAt, db.Users.Where(a => a.Id == u.StatusChangedById).Select(a => a.Email).FirstOrDefault(),
-            u.StatusReason, u.LastSignInAt)).ToListAsync(ct);
+            u.StatusReason, u.LastSignInAt, u.PhoneNumber)).ToListAsync(ct);
     }
 }

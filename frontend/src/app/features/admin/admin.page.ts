@@ -145,6 +145,8 @@ const PAGE_SIZE = 20;
                               <dd>{{ u.emailVerifiedAt ? (u.emailVerifiedAt | fmtDate) : ((u.emailConfirmed ? 'admin.detail.confirmedBefore' : 'common.no') | t) }}</dd></div>
                             <div><dt>{{ 'admin.detail.statusChanged' | t }}</dt>
                               <dd>{{ u.statusChangedAt ? (u.statusChangedAt | fmtDate) : '—' }}@if (u.statusChangedByEmail) { · <span dir="ltr">{{ u.statusChangedByEmail }}</span> }</dd></div>
+                            <div><dt>{{ 'admin.detail.phone' | t }}</dt>
+                              <dd>@if (u.phoneNumber) { <a dir="ltr" [href]="'tel:' + u.phoneNumber">{{ u.phoneNumber }}</a> } @else { — }</dd></div>
                             <div><dt>{{ 'admin.detail.lastSignIn' | t }}</dt><dd>{{ u.lastSignInAt ? (u.lastSignInAt | fmtDate) : '—' }}</dd></div>
                             @if (u.statusReason) { <div class="wide"><dt>{{ 'admin.detail.reason' | t }}</dt><dd>{{ u.statusReason }}</dd></div> }
                           </dl>

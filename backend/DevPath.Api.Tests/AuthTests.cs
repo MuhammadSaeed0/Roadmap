@@ -18,7 +18,7 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private static string NewEmail() => $"auth-{Guid.NewGuid():N}@example.com";
 
     private static Task<HttpResponseMessage> Register(HttpClient client, string email, string password = ApiFactory.Password, string fullName = "Sara Ali") =>
-        client.PostAsJsonAsync("/api/auth/register", new { fullName, email, password });
+        client.PostAsJsonAsync("/api/auth/register", new { fullName, email, password, phone = "01012345678" });
 
     private static Task<HttpResponseMessage> Login(HttpClient client, string email, string password = ApiFactory.Password) =>
         client.PostAsJsonAsync("/api/auth/login", new { email, password });
@@ -71,6 +71,24 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var user = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.SingleAsync(u => u.Email == email);
         Assert.NotNull(user.PasswordHash);
         Assert.DoesNotContain(ApiFactory.Password, user.PasswordHash);
+    }
+
+    [Fact]
+    public async Task Sign_up_needs_a_phone_number_and_stores_it_in_the_international_form()
+    {
+        var client = factory.CreateClient();
+        var missing = await client.PostAsJsonAsync("/api/auth/register", new { fullName = "No Phone", email = NewEmail(), password = ApiFactory.Password });
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+
+        var wrong = await client.PostAsJsonAsync("/api/auth/register", new { fullName = "Bad Phone", email = NewEmail(), password = ApiFactory.Password, phone = "12345" });
+        Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+        Assert.Contains("phone", await wrong.Content.ReadAsStringAsync());
+
+        var email = NewEmail();
+        Assert.Equal(HttpStatusCode.Created, (await Register(client, email)).StatusCode);   // typed as 01012345678
+        using var scope = factory.Services.CreateScope();
+        var user = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.SingleAsync(u => u.Email == email);
+        Assert.Equal("+201012345678", user.PhoneNumber);
     }
 
     [Fact]

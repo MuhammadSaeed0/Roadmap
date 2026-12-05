@@ -19,4 +19,4 @@ export const SITE_OWNER: Readonly<SiteOwner> = {
 };
 
 /** The date the privacy policy and terms were last changed (shown on both pages). */
-export const LEGAL_UPDATED = '2026-12-04';
+export const LEGAL_UPDATED = '2026-12-05';

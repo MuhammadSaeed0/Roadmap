@@ -7,9 +7,9 @@ import { TranslatePipe } from '../../core/i18n/pipes';
 import { AuthService } from '../../core/auth.service';
 import { ToastService } from '../../core/ui-services';
 import { IconComponent } from '../../shared/icon.component';
-import { AuthCardComponent, authErrorKey, matchingPasswords, normaliseEmail, PasswordInputComponent, passwordStrength } from './auth-ui';
+import { AuthCardComponent, authErrorKey, matchingPasswords, normaliseEmail, normalisePhone, PasswordInputComponent, passwordStrength, phoneNumber } from './auth-ui';
 
-type Field = 'fullName' | 'email' | 'password' | 'confirmPassword';
+type Field = 'fullName' | 'email' | 'phone' | 'password' | 'confirmPassword';
 
 /** Creates an account. Every new account starts with empty progress, notes and videos. */
 @Component({
@@ -51,6 +51,16 @@ type Field = 'fullName' | 'email' | 'password' | 'confirmPassword';
                 {{ (form.controls.email.hasError('required') ? 'validation.required' : 'validation.email') | t }}
               </small>
             }
+          </div>
+
+          <div class="field">
+            <label for="su-phone">{{ 'auth.phone' | t }}</label>
+            <input id="su-phone" type="tel" class="input" formControlName="phone" autocomplete="tel" inputmode="tel" dir="ltr"
+                   maxlength="30" placeholder="+20 10 1234 5678" [attr.aria-invalid]="showError('phone')" aria-describedby="su-phone-help" />
+            <small id="su-phone-help" [class]="showError('phone') ? 'field-error' : 'muted small'">
+              {{ (showError('phone') ? (form.controls.phone.hasError('required') ? 'validation.required' : 'validation.phone') : 'auth.phoneHint') | t }}
+              @if (!showError('phone') || !form.controls.phone.hasError('required')) { <bdi dir="ltr" class="nowrap">+20 10 1234 5678</bdi> }
+            </small>
           </div>
 
           <div class="field">
@@ -102,6 +112,7 @@ export default class SignUpPage {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     fullName: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+    phone: ['', [Validators.required, phoneNumber]],
     password: ['', [Validators.required, Validators.maxLength(128), passwordStrength]],
     confirmPassword: ['', Validators.required],
   }, { validators: matchingPasswords() });
@@ -121,9 +132,9 @@ export default class SignUpPage {
     this.errorCode.set(null);
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.busy.set(true);
-    const { fullName, email, password } = this.form.getRawValue();
+    const { fullName, email, phone, password } = this.form.getRawValue();
     try {
-      await this.auth.signUp(fullName.trim(), normaliseEmail(email), password);
+      await this.auth.signUp(fullName.trim(), normaliseEmail(email), normalisePhone(phone)!, password);
       this.toast.success(this.i18n.t('auth.welcomeNew', { name: this.auth.displayName() }));
       // New accounts confirm their email and wait for approval first; the status page explains that.
       await this.router.navigateByUrl(this.auth.approved() ? this.returnUrl : '/account-status');

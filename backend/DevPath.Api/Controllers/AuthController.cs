@@ -29,6 +29,8 @@ public class AuthController(
         var fullName = request.FullName!.Trim();
         if (fullName.Length == 0) throw new RequestValidationException("fullName", "required", "Enter your name.");
         var address = request.Email!.Trim();
+        var phone = PhoneNumbers.Normalize(request.Phone)
+            ?? throw new RequestValidationException("phone", "invalid", "Enter a phone number with its country code, for example +20 10 1234 5678.");
 
         if (await users.FindByEmailAsync(address) is not null)
             throw new ApiProblemException(409, "email_taken", "An account with this email already exists.");
@@ -36,7 +38,7 @@ public class AuthController(
         var now = clock.GetUtcNow().UtcDateTime;
         var user = new AppUser
         {
-            UserName = address, Email = address, FullName = fullName, CreatedAt = now,
+            UserName = address, Email = address, PhoneNumber = phone, FullName = fullName, CreatedAt = now,
             Status = AccountStatus.PendingEmailVerification, StatusChangedAt = now,
         };
         var result = await users.CreateAsync(user, request.Password!);
