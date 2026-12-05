@@ -730,6 +730,8 @@ export const en = {
   devLevel: {
     tabs: { level: 'Your level', progress: 'Progress', reviews: 'Reviews & sessions', career: 'Job readiness', certificates: 'Certificates' },
     title: 'Developer Level', subtitle: 'Your level from what you have actually demonstrated: quizzes, exercises, projects and reviews, not time spent.',
+    scoreHeadline: 'Your score: {score} out of 100', nextStep: 'Your next step:', nextStepChecks: 'Keep going with lessons and exercises, and open Level details below to see what is missing.',
+    details: 'Level details',
     currentLevel: 'Current level', overall: 'Overall competency', overallLine: 'Overall competency {score}/100', xpLine: '{xp} XP',
     progressTo: 'Progress to {level}', topLevel: 'You have reached the top level. Keep your skills fresh with the skill checks below.',
     xpAhead: 'Your points alone would make you {xpLevel}, but your demonstrated skills place you at {level}. Close the gaps below to move up.',
