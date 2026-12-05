@@ -122,7 +122,7 @@ code, kbd, pre { font-family: var(--font-mono); }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 .skip-link {
-  position: fixed; inset-inline-start: 12px; top: -60px; z-index: 100; padding: 10px 16px;
+  position: fixed; inset-inline-start: 12px; top: -60px; z-index: 100; padding: 10px 16px; min-height: 44px; display: inline-flex; align-items: center;
   background: var(--accent); color: var(--on-accent); border-radius: var(--radius-sm); transition: top 0.15s;
 }
 .skip-link:focus { top: 12px; text-decoration: none; }
@@ -1395,6 +1395,9 @@ fieldset:disabled .quiz-option { cursor: default; }
 .saved-from:hover { color: var(--accent-text); }
 .resource-grid { margin-top: 14px; }
 .video-topic h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 1rem; margin: 0 0 10px; }
+.video-topic .topic-fold { margin-inline-start: auto; font-weight: 500; }
+.video-topic .topic-fold .chev { transition: transform 0.15s; }
+.video-topic .topic-fold .chev.open { transform: rotate(180deg); }
 
 @media (max-width: 900px) {
   .ide { height: clamp(460px, calc(100dvh - 150px), 820px); min-height: 0; border-radius: var(--radius-sm); }
@@ -1487,3 +1490,22 @@ fieldset:disabled .quiz-option { cursor: default; }
   input[type='checkbox'], input[type='radio'], .check-label input { width: 22px; height: 22px; }
   .check-label { min-height: 44px; }
 }
+
+/* ---------- Folding lesson sections (features/topics/lesson-sections.ts) ----------
+   On a phone a section's heading is a button: the whole heading row opens and closes the section. */
+.fold-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: -6px 0; padding: 6px 0;
+  border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer;
+}
+.fold-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.fold-toggle > .icon { color: var(--accent); }
+.fold-toggle .fold-chev { margin-inline-start: auto; flex: none; color: var(--muted); transition: transform 0.15s; }
+.fold-toggle[aria-expanded='true'] .fold-chev { transform: rotate(180deg); }
+.card-head:has(> .fold-head > .fold-toggle) { flex-wrap: wrap; }
+.card-head > .fold-head:has(> .fold-toggle) { flex: 1 1 100%; }
+/* A lesson page shows its bar of actions above the tab bar: the help button and the messages move above both. */
+@media (max-width: 960px) {
+  body:has(.lesson-bar) .help-floating { bottom: calc(132px + env(safe-area-inset-bottom)) !important; }
+  body:has(.lesson-bar) .toasts { bottom: calc(136px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .fold-toggle .fold-chev { transition: none; } }

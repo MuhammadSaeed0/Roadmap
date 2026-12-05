@@ -55,7 +55,8 @@
       <app-topic-quiz [topicId]="t.id" />
 
       <section class="card content-section" id="practice" aria-labelledby="practice-h">
-        <h2 id="practice-h" class="section-title"><app-icon name="edit" /> {{ 'topic.practice' | t }}</h2>
+        <h2 id="practice-h" class="section-title" [appFoldHead]="'practice'"><app-icon name="edit" /> {{ 'topic.practice' | t }}</h2>
+        <div [appFoldBody]="'practice'">
         <div class="tasks">
           <div class="task">
             <h3 class="sub-head"><app-icon name="edit" [size]="15" /> {{ 'topic.practiceTask' | t }}</h3>
@@ -87,12 +88,14 @@
             }
           </ul>
         }
+        </div>
       </section>
 
       <div id="discussions" class="content-section"><app-topic-discussions [topicId]="t.id" /></div>
 
       <section class="card content-section" id="resources" aria-labelledby="resources-h">
-        <h2 id="resources-h" class="section-title"><app-icon name="link" /> {{ 'topic.resources' | t }}</h2>
+        <h2 id="resources-h" class="section-title" [appFoldHead]="'resources'"><app-icon name="link" /> {{ 'topic.resources' | t }}</h2>
+        <div [appFoldBody]="'resources'">
         @if (t.resources.length === 0) {
           <p class="muted">{{ 'topic.noResources' | t }}</p>
         } @else {
@@ -111,6 +114,7 @@
             }
           </ul>
         }
+        </div>
       </section>
 
       <section class="card content-section" id="notes" data-tour="topic-notes">
@@ -168,6 +172,26 @@
         </nav>
       }
     </article>
+
+    <!-- Phones and small tablets: the two things a learner does at the end of a lesson, always in reach above the tab bar. -->
+    @if (sections.folding()) {
+      <div class="lesson-bar" role="region" [attr.aria-label]="'topic.lessonBar' | t">
+        @if (t.status === 'Completed' || t.status === 'Skipped') {
+          <span class="lesson-bar-done" role="status"><app-icon name="check" [size]="16" /> {{ 'topicStatus.' + t.status | t }}</span>
+        } @else {
+          <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="update({ status: 'Completed' })">
+            <app-icon name="check" [size]="16" /> <span class="lesson-bar-label">{{ 'topic.markComplete' | t }}</span>
+          </button>
+        }
+        @if (t.next; as n) {
+          <a class="btn btn-secondary" [routerLink]="['/topics', n.id]">
+            <span class="lesson-bar-label">{{ 'topic.nextTopic' | t }}</span> <app-icon name="chevron-right" [size]="16" />
+          </a>
+        } @else {
+          <a class="btn btn-secondary" routerLink="/roadmap"><span class="lesson-bar-label">{{ 'topic.breadcrumb' | t }}</span></a>
+        }
+      </div>
+    }
 
     <aside class="topic-side">
       <section class="card panel toc-panel" aria-labelledby="toc-h">

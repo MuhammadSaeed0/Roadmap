@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
+import { ScreenSize } from '../../core/screen';
 import { ApiError } from '../../core/api-error';
 import { I18nService } from '../../core/i18n/i18n.service';
 import '../../core/i18n/workspace-strings';
@@ -187,10 +188,18 @@ export function roadmapSections<P extends { id: number; order: number }>(phases:
                     <div class="row-gap"><span class="muted small">{{ 'videoLibrary.phaseError' | t }}</span>
                       <button type="button" class="btn btn-secondary btn-sm" (click)="loadPhase(phase.id, true)">{{ 'apiBanner.retry' | t }}</button></div>
                   }
-                  @for (topic of phase.topics; track topic.id) {
+                  @for (topic of phase.topics; track topic.id; let ti = $index) {
                     <section class="video-topic" [attr.aria-labelledby]="'vt-' + topic.id">
                       <h3 [id]="'vt-' + topic.id"><a [routerLink]="['/topics', topic.id]" [fragment]="'videos'">{{ topic | loc: 'title' }}</a>
-                        <span class="chip chip-sm chip-ghost">{{ 'skills.' + topic.skill | t }}</span></h3>
+                        <span class="chip chip-sm chip-ghost">{{ 'skills.' + topic.skill | t }}</span>
+                        @if (screen.compact() && !query()) {
+                          <button type="button" class="btn btn-ghost btn-sm topic-fold" [attr.aria-expanded]="isTopicOpen(topic.id, ti)"
+                                  [attr.aria-controls]="'vtb-' + topic.id" (click)="toggleTopic(topic.id, ti)">
+                            {{ 'videoLibrary.count' | t: { n: topic.shown.length + topic.more } }}
+                            <app-icon name="chevron-down" [size]="16" class="chev" [class.open]="isTopicOpen(topic.id, ti)" />
+                          </button>
+                        }</h3>
+                      <div [id]="'vtb-' + topic.id" [hidden]="!isTopicOpen(topic.id, ti)">
                       @if (topic.shown.length === 0 && topic.hiddenEnglish > 0) {
                         <p class="muted small">{{ 'videoLibrary.noArabic' | t }}</p>
                       }
@@ -214,6 +223,7 @@ export function roadmapSections<P extends { id: number; order: number }>(phases:
                           }
                         </div>
                       }
+                      </div>
                     </section>
                   }
                 </div>
@@ -314,6 +324,8 @@ export default class VideoLibraryPage {
   private readonly toggled = signal(new Map<number, boolean>());
   /** Topics showing all their videos, and topics whose English videos were opened one by one. */
   private readonly expanded = signal(new Set<number>());
+  protected readonly screen = inject(ScreenSize);
+  private readonly topicToggled = signal<ReadonlyMap<number, boolean>>(new Map());
   private readonly englishTopics = signal(new Set<number>());
   /** Arabic interface: English videos are shown too (remembered in this browser). */
   protected readonly showEnglish = signal(readFlag(SHOW_ENGLISH_KEY));
@@ -321,7 +333,7 @@ export default class VideoLibraryPage {
   protected readonly gateEnglish = computed(() => this.i18n.lang() === 'ar' && this.languages.filter() === 'all' && !this.showEnglish());
 
   /** The search sent to the server (300 ms after typing stops) and what it found, by topic id. */
-  private readonly query = signal('');
+  protected readonly query = signal('');
   private readonly found = signal<Map<number, TopicVideo[]> | null>(null);
   protected readonly searching = signal(false);
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -443,6 +455,20 @@ export default class VideoLibraryPage {
   /** A phase is open when the learner opened it; untouched phases are open while searching, otherwise only the first one. */
   protected isOpen(id: number): boolean {
     return this.toggled().get(id) ?? (!!this.query() || id === this.phases()[0]?.id);
+  }
+
+  /**
+   * On a phone a phase's topics fold too (the first phase alone is thousands of pixels tall): the first topic is open,
+   * the others show their name and how many videos they have. While searching, and on wider screens, all are open.
+   */
+  protected isTopicOpen(topicId: number, index: number): boolean {
+    if (!this.screen.compact() || this.query()) return true;
+    return this.topicToggled().get(topicId) ?? index === 0;
+  }
+
+  protected toggleTopic(topicId: number, index: number): void {
+    const open = !this.isTopicOpen(topicId, index);
+    this.topicToggled.update(m => new Map(m).set(topicId, open));
   }
 
   protected toggle(id: number): void {

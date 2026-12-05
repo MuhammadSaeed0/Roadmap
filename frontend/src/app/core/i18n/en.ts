@@ -538,7 +538,7 @@ export const en = {
     practiceTask: 'Practice task', challenge: 'Independent challenge', resources: 'Recommended resources',
     prerequisites: 'Prerequisites', unlocks: 'Unlocks', relatedProjects: 'Related projects',
     interviewQs: 'Interview questions', exercises: 'Practice exercises', guidedProjects: 'Practise with a project', notes: 'Notes', yourProgress: 'Your progress',
-    status: 'Status', knowledge: 'Prior knowledge', markComplete: 'Mark as completed', markInProgress: 'Start',
+    status: 'Status', knowledge: 'Prior knowledge', markComplete: 'Mark as completed', nextTopic: 'Next topic', lessonBar: 'Topic actions', markInProgress: 'Start',
     markKnown: 'I already know this', reopen: 'Reopen', prereqWarning: 'Some prerequisites aren’t finished yet. You can still study this topic.',
     review: 'Spaced review', addToReview: 'Add to review queue', inReview: 'In your review queue', reviewDue: 'Review due now',
     nextReview: 'Next review: {date}', removeFromReview: 'Remove from queue', logSession: 'Log a study session',

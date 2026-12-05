@@ -10,6 +10,7 @@ import { TopicVideo } from '../../core/models';
 import { ConfirmService, ToastService } from '../../core/ui-services';
 import { embedUrl, parseYouTubeVideoId, searchUrl, watchUrl } from '../../core/youtube';
 import { IconComponent } from '../../shared/icon.component';
+import { FoldBodyDirective, FoldHeadComponent } from './lesson-sections';
 import { VideoCardComponent } from '../../shared/video-card.component';
 import { VideoLanguageFilter, VideoLanguageService, provideVideoLanguage } from '../../core/video-language';
 import { ErrorStateComponent, SkeletonComponent } from '../../shared/ui.components';
@@ -24,15 +25,16 @@ import { ErrorStateComponent, SkeletonComponent } from '../../shared/ui.componen
   selector: 'app-topic-videos',
   providers: [provideVideoLanguage('topic')],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, IconComponent, TranslatePipe, SkeletonComponent, ErrorStateComponent, VideoCardComponent],
+  imports: [ReactiveFormsModule, IconComponent, TranslatePipe, SkeletonComponent, ErrorStateComponent, VideoCardComponent, FoldHeadComponent, FoldBodyDirective],
   template: `
     <section class="card content-section" [id]="taskId() ? null : 'videos'" [attr.data-tour]="taskId() ? null : 'topic-videos'" [attr.aria-labelledby]="headingId()">
       <div class="card-head">
-        <h2 [id]="headingId()" class="section-title"><app-icon name="video" /> {{ (taskId() ? 'videos.taskTitle' : 'videos.title') | t }}</h2>
+        <h2 [id]="headingId()" class="section-title" [appFoldHead]="'videos'"><app-icon name="video" /> {{ (taskId() ? 'videos.taskTitle' : 'videos.title') | t }}</h2>
         <a class="btn btn-ghost btn-sm" [href]="youtubeSearch()" target="_blank" rel="noopener noreferrer">
           <app-icon name="search" [size]="14" /> {{ 'videos.searchYoutube' | t }}
         </a>
       </div>
+        <div [appFoldBody]="'videos'">
 
       @if (data.initialLoading()) {
         <div class="video-grid" aria-hidden="true">
@@ -113,6 +115,7 @@ import { ErrorStateComponent, SkeletonComponent } from '../../shared/ui.componen
         </form>
         }
       }
+  </div>
     </section>
   `,
 })
