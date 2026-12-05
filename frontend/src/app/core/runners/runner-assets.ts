@@ -25,8 +25,11 @@ export function runnerAssetUrl(url: string, baseUri: string): URL | null {
   return parsed;
 }
 
-/** The C# engine (about 12 MB compressed) is also on the CDN that serves the app's code (deploy/publish.ps1, step 3b). */
-const ON_CDN = /^\/runners\/csharp\//;
+/**
+ * The engines whose files the app serves are also on the CDN that serves the app's code (deploy/publish.ps1, step 3b):
+ * C# (about 12 MB compressed), Python (Pyodide, about 13 MB) and SQL (SQLite).
+ */
+const ON_CDN = /^\/runners\/(?:csharp|python|sql)\//;
 
 /**
  * The CDN copy of an engine file, when the app's own code came from the CDN (its main script names the CDN's

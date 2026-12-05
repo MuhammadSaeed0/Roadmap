@@ -53,10 +53,13 @@ describe('the C# engine from the CDN', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('maps only the C# files, and only when the app itself came from the CDN', () => {
-    expect(cdnCopy(ref, page(`${cdn}/main-A.js`))?.href).toBe(`${cdn}/runners/csharp/refs/System.Linq.dll`);
+  it('maps the C#, Python and SQL engines, and only when the app itself came from the CDN', () => {
+    const fromCdn = page(`${cdn}/main-A.js`);
+    expect(cdnCopy(ref, fromCdn)?.href).toBe(`${cdn}/runners/csharp/refs/System.Linq.dll`);
+    expect(cdnCopy(new URL(`${site}/runners/python/pyodide.asm.wasm`), fromCdn)?.href).toBe(`${cdn}/runners/python/pyodide.asm.wasm`);
+    expect(cdnCopy(new URL(`${site}/runners/sql/sql-wasm.wasm`), fromCdn)?.href).toBe(`${cdn}/runners/sql/sql-wasm.wasm`);
     expect(cdnCopy(ref, page(`${site}/main-A.js`))).toBeNull();
-    expect(cdnCopy(new URL(`${site}/runners/sql/sql-wasm.wasm`), page(`${cdn}/main-A.js`))).toBeNull();
+    expect(cdnCopy(new URL(`${site}/runners/angular/vendor/core.js`), fromCdn)).toBeNull();
   });
 
   it('downloads from the CDN, keeps the copy under the site address, and checks it later with HEAD', async () => {

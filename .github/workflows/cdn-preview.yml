@@ -27,7 +27,7 @@ jobs:
         working-directory: frontend
         run: |
           npm ci --no-audit --no-fund
-          npm run build:runners -- csharp
+          npm run build:runners -- csharp python
           npx ng build --configuration production
           node scripts/cdn-stage.mjs dist/frontend/browser ../cdn
           cp dist/frontend/browser/index.html ../cdn-index.html
