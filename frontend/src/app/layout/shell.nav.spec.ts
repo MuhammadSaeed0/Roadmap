@@ -44,7 +44,7 @@ describe('Main menu', () => {
     expect(hrefs(el, '.topnav > a')).toEqual(five);
     expect(hrefs(el, '.tabbar a.tab')).toEqual(five);
     expect([...el.querySelectorAll('.tabbar .tab-label')].map(t => t.textContent?.trim()))
-      .toEqual(['Dashboard', 'Roadmap', 'Practice', 'Videos', 'Interviews', 'More']);
+      .toEqual(['Home', 'Roadmap', 'Practice', 'Videos', 'Interviews', 'More']);
     expect([...el.querySelectorAll('.more-panel .more-label')].map(l => l.textContent?.trim())).toEqual(['Learn', 'Build', 'Career', 'Community']);
     // Every one of the 17 pages is still in a menu.
     expect(new Set([...five, ...hrefs(el, '.more-panel a')]).size).toBe(17);

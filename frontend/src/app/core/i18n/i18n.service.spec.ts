@@ -17,14 +17,14 @@ describe('I18nService', () => {
     const i18n = create();
     expect(i18n.lang()).toBe('en');
     expect(document.documentElement.dir).toBe('ltr');
-    expect(i18n.t('nav.dashboard')).toBe('Dashboard');
+    expect(i18n.t('nav.dashboard')).toBe('Home');
   });
 
   it('switching to Arabic updates translations, <html dir> and localStorage', () => {
     const i18n = create();
     i18n.setLang('ar');
     TestBed.tick();
-    expect(i18n.t('nav.dashboard')).toBe('لوحة المعلومات');
+    expect(i18n.t('nav.dashboard')).toBe('الرئيسية');
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.documentElement.lang).toBe('ar');
     expect(localStorage.getItem('devpath.lang')).toBe('ar');
