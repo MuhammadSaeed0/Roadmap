@@ -75,7 +75,7 @@ export const ar: Translations = {
     forgotTitle: 'إعادة تعيين كلمة المرور', forgotBody: 'أدخل البريد الإلكتروني لحسابك وسنرسل لك رابطًا لاختيار كلمة مرور جديدة.',
     resetTitle: 'اختر كلمة مرور جديدة', resetBody: 'عيّن كلمة مرور جديدة للحساب {email}.', resetBodyGeneric: 'اختر كلمة مرور جديدة لحسابك.',
     fullName: 'الاسم الكامل', email: 'البريد الإلكتروني', password: 'كلمة المرور', confirmPassword: 'تأكيد كلمة المرور', newPassword: 'كلمة المرور الجديدة',
-    phone: 'رقم الهاتف', phoneHint: 'مع كود الدولة، والأرقام المصرية يمكن كتابتها بـ 01. مثال:',
+    phone: 'رقم الموبايل', optional: '(اختياري)', phoneHint: 'مع كود الدولة، والأرقام المصرية ممكن تبدأ بـ 01. مثال:',
     currentPassword: 'كلمة المرور الحالية',
     showPassword: 'إظهار كلمة المرور', hidePassword: 'إخفاء كلمة المرور', passwordHint: '8 أحرف على الأقل، وتحتوي على حرف ورقم.',
     signIn: 'تسجيل الدخول', signingIn: 'جارٍ تسجيل الدخول…', signUp: 'إنشاء الحساب', signingUp: 'جارٍ إنشاء الحساب…',
@@ -269,9 +269,10 @@ export const ar: Translations = {
     openRoadmap: 'افتح خارطة طريقي', toDashboard: 'اذهب إلى الصفحة الرئيسية', retake: 'أعد الاختبار',
   },
   validation: {
-    required: 'هذا الحقل مطلوب.', maxLength: 'استخدم {max|حرف|أحرف|حرفًا} كحد أقصى.', min: 'الحد الأدنى هو {min}.',
+    required: 'الخانة دي مطلوبة.', invalid: 'راجع الخانة دي.', nameShort: 'اكتب {min} حروف على الأقل.',
+    passwordWeak: 'كلمة السر لازم تكون 8 حروف على الأقل، وفيها حرف ورقم.', maxLength: 'استخدم {max|حرف|أحرف|حرفًا} كحد أقصى.', min: 'الحد الأدنى هو {min}.',
     max: 'الحد الأقصى هو {max}.', url: 'أدخل رابطًا كاملًا يبدأ بـ https://', integer: 'أدخل رقمًا صحيحًا.',
-    email: 'أدخل بريدًا إلكترونيًا صحيحًا.', passwordMismatch: 'كلمتا المرور غير متطابقتين.', phone: 'أدخل رقم هاتف صحيحًا مع كود الدولة، مثال:',
+    email: 'اكتب إيميل صحيح، زي name@example.com.', passwordMismatch: 'كلمتين السر مش زي بعض.', phone: 'اكتب رقم صحيح مع كود الدولة، مثال:',
   },
   skills: {
     CSharp: 'C#', AspNetCore: 'ASP.NET Core', EfCore: 'EF Core', SqlServer: 'SQL Server', TypeScript: 'TypeScript',

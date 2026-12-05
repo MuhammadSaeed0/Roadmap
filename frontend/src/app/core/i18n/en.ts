@@ -74,7 +74,7 @@ export const en = {
     forgotTitle: 'Reset your password', forgotBody: 'Enter your account email and we’ll send you a link to choose a new password.',
     resetTitle: 'Choose a new password', resetBody: 'Set a new password for {email}.', resetBodyGeneric: 'Choose a new password for your account.',
     fullName: 'Full name', email: 'Email address', password: 'Password', confirmPassword: 'Confirm password', newPassword: 'New password',
-    phone: 'Phone number', phoneHint: 'With the country code; Egyptian numbers can start with 01. Example:',
+    phone: 'Phone number', optional: '(optional)', phoneHint: 'With the country code; Egyptian numbers can start with 01. Example:',
     currentPassword: 'Current password',
     showPassword: 'Show password', hidePassword: 'Hide password', passwordHint: 'At least 8 characters, with a letter and a number.',
     signIn: 'Sign in', signingIn: 'Signing in…', signUp: 'Create account', signingUp: 'Creating account…',
@@ -268,7 +268,8 @@ export const en = {
     openRoadmap: 'Open my roadmap', toDashboard: 'Go to Home', retake: 'Take the check again',
   },
   validation: {
-    required: 'This field is required.', maxLength: 'Use at most {max} characters.', min: 'The minimum is {min}.',
+    required: 'This field is required.', invalid: 'Check this field.', nameShort: 'Enter at least {min} characters.',
+    passwordWeak: 'Use at least 8 characters, with a letter and a number.', maxLength: 'Use at most {max} characters.', min: 'The minimum is {min}.',
     max: 'The maximum is {max}.', url: 'Enter a full URL starting with https://', integer: 'Enter a whole number.',
     email: 'Enter a valid email address.', passwordMismatch: 'The passwords don’t match.', phone: 'Enter a phone number with its country code, for example:',
   },

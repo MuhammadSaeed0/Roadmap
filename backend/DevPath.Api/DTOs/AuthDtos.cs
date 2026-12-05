@@ -7,12 +7,17 @@ namespace DevPath.Api.DTOs;
 // Passwords are only ever accepted in request bodies and handed to ASP.NET Core Identity,
 // which stores a salted PBKDF2 hash. They are never logged or returned.
 
+/// <summary>
+/// A sign-up. Name, email and password are checked by Services/SignUpRules.cs (every field at once, with a code per
+/// field), not by attributes, so the form gets the same messages as its own checks. The phone number is optional.
+/// </summary>
 public record RegisterRequest(
-    [Required, MaxLength(100)] string? FullName,
-    [Required, EmailAddress, MaxLength(254)] string? Email,
-    [Required, MinLength(8), MaxLength(128)] string? Password,
-    [Required, MaxLength(30)] string? Phone,
-    [MaxLength(40)] string? Source = null);
+    [MaxLength(200)] string? FullName,
+    [MaxLength(300)] string? Email,
+    [MaxLength(200)] string? Password,
+    [MaxLength(30)] string? Phone = null,
+    [MaxLength(40)] string? Source = null,
+    [MaxLength(200)] string? ConfirmPassword = null);
 
 public record LoginRequest(
     [Required, EmailAddress, MaxLength(254)] string? Email,

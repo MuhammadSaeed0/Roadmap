@@ -37,6 +37,15 @@ public class GlobalExceptionHandler(IProblemDetailsService problemDetails, ILogg
                 problem.Extensions["code"] = ve.Code;
                 break;
 
+            case FieldsValidationException fv:
+                problem = new ValidationProblemDetails(fv.Fields.ToDictionary(f => f.Key, f => new[] { $"{f.Key}: {f.Value}" }))
+                {
+                    Status = 400, Title = "One or more validation errors occurred."
+                };
+                problem.Extensions["code"] = "validation_failed";
+                problem.Extensions["fields"] = fv.Fields;
+                break;
+
             case ApiProblemException ap:
                 problem = new ProblemDetails { Status = ap.Status, Title = ap.Message };
                 problem.Extensions["code"] = ap.Code;

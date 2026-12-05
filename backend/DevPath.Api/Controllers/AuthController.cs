@@ -26,11 +26,12 @@ public class AuthController(
     [AllowAnonymous, EnableRateLimiting(AuthRateLimit.Policy)]
     public async Task<ActionResult<AccountDto>> Register(RegisterRequest request, CancellationToken ct)
     {
+        var broken = SignUpRules.Check(request.FullName, request.Email, request.Password, request.ConfirmPassword, request.Phone);
+        if (broken.Count > 0) throw new FieldsValidationException(broken);
         var fullName = request.FullName!.Trim();
-        if (fullName.Length == 0) throw new RequestValidationException("fullName", "required", "Enter your name.");
         var address = request.Email!.Trim();
-        var phone = PhoneNumbers.Normalize(request.Phone)
-            ?? throw new RequestValidationException("phone", "invalid", "Enter a phone number with its country code, for example +20 10 1234 5678.");
+        // Optional: kept for the admin's account details when given, else nothing is stored.
+        var phone = PhoneNumbers.Normalize(request.Phone);
 
         if (await users.FindByEmailAsync(address) is not null)
             throw new ApiProblemException(409, "email_taken", "An account with this email already exists.");
