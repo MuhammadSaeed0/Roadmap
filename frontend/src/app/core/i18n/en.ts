@@ -5,11 +5,11 @@ export const en = {
   app: { name: 'DevPath', fullName: 'DevPath', description: 'A free, bilingual roadmap to become a full-stack .NET and Angular developer: lessons, videos, exercises, projects and interview practice.' },
   nav: {
     // The top bar and tab bar: five main pages, then "More" with the groups below.
-    tab: { dashboard: 'Dashboard', roadmap: 'Roadmap', practice: 'Practice', videos: 'Videos', interviews: 'Interviews' },
+    tab: { dashboard: 'Home', roadmap: 'Roadmap', practice: 'Practice', videos: 'Videos', interviews: 'Interviews' },
     main: 'Main', more: 'More', allPages: 'All pages', careerGroup: 'Career', community: 'Community',
     preRoadmap: 'Pre-Roadmap',
     guides: 'Project library',
-    dashboard: 'Dashboard', glossary: 'Glossary', roadmap: 'My Roadmap', library: 'Learning Library', projects: 'Main Projects',
+    dashboard: 'Home', glossary: 'Glossary', roadmap: 'My Roadmap', library: 'Learning Library', projects: 'Main Projects',
     practice: 'Practice Lab', interviews: 'Interview Preparation', resources: 'Resources', notes: 'My Notes',
     progress: 'Reviews & Sessions', career: 'Career Readiness', settings: 'Settings', search: 'Search',
     learn: 'Learn', build: 'Build', track: 'My progress', manage: 'Manage', admin: 'Administration', marketing: 'Marketing Studio', invite: 'Invite friends', tracks: 'Roadmaps',
@@ -262,7 +262,7 @@ export const en = {
     apply: 'Mark the ticked phases as known ({n})', chooseFirst: 'Tick at least one phase to mark it.',
     skip: 'Start from the beginning', applyFailed: 'The phases couldn’t be marked. Try again.',
     doneTitle: 'Your roadmap is updated', done: 'Topics now marked as already known: {n}.',
-    openRoadmap: 'Open my roadmap', toDashboard: 'Go to the dashboard', retake: 'Take the check again',
+    openRoadmap: 'Open my roadmap', toDashboard: 'Go to Home', retake: 'Take the check again',
   },
   validation: {
     required: 'This field is required.', maxLength: 'Use at most {max} characters.', min: 'The minimum is {min}.',
@@ -414,13 +414,13 @@ export const en = {
   tracks: {
     title: 'Choose your roadmap', firstTitle: 'Which roadmap do you want to follow?',
     subtitle: 'Each roadmap is a complete path to a job, phase by phase. You can switch at any time.',
-    intro: 'Your dashboard, recommendations, placement check and Developer Level follow the roadmap you choose. Progress is kept per topic, so switching loses nothing, and phases two roadmaps share count in both.',
+    intro: 'Home, recommendations, placement check and Developer Level follow the roadmap you choose. Progress is kept per topic, so switching loses nothing, and phases two roadmaps share count in both.',
     firstIntro: 'Pick the roadmap that matches the job you want. Not sure? Start with the first one; you can switch later without losing progress.',
     current: 'Your roadmap', draft: 'Draft: admins only', shared: '{n} phases shared with your roadmap', technologies: 'Technologies',
     phases: 'Phases', topics: 'Topics', time: 'Time', done: '{done} of {total} topics done',
     open: 'Open the roadmap', choose: 'Follow this roadmap', chosen: 'You now follow “{name}”.',
     switchNote: 'Switching only changes which roadmap you see. Your progress, notes, certificates and projects stay.',
-    yours: 'Your roadmap:', change: 'Change', settingsHint: 'Choose which roadmap your dashboard and recommendations follow.',
+    yours: 'Your roadmap:', change: 'Change', settingsHint: 'Choose which roadmap Home and recommendations follow.',
     landingTitle: 'Pick your roadmap', quizTitle: 'Which roadmap fits you?',
     q: {
       build: 'What would you like to build?', build_apps: 'Websites and business apps', build_mobile: 'Apps for Android phones',
@@ -820,7 +820,7 @@ export const en = {
     categories: { topics: 'Topics', projects: 'Projects', tasks: 'Project tasks', practice: 'Practice exercises', interview: 'Interview questions', resources: 'Resources', notes: 'Notes', discussions: 'Discussions' },
   },
   quickAdd: { title: 'Quick add', note: 'New note', session: 'Log study session', topicLabel: 'Topic', chooseTopic: 'Choose a topic…' },
-  notFound: { title: 'Page not found', body: 'The page you’re looking for doesn’t exist.', home: 'Back to dashboard' },
+  notFound: { title: 'Page not found', body: 'The page you’re looking for doesn’t exist.', home: 'Back to Home' },
   legal: {
     aboutTitle: 'About', aboutDescription: 'Who builds DevPath, the free Arabic and English roadmap from zero to your first .NET and Angular job, and why it is free.',
     privacyTitle: 'Privacy policy', privacyDescription: 'What DevPath keeps when you use it, why, and who can see it.',

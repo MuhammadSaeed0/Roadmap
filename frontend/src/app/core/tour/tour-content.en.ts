@@ -45,11 +45,11 @@ export const content: TourContent = {
     },
     finish: {
       title: 'You’re ready to start',
-      body: 'Open “Continue learning” on the dashboard to begin. Whenever something is unclear, use the Help button: it can explain the page you’re on or any single section.',
+      body: 'Open “Continue learning” on Home to begin. Whenever something is unclear, use the Help button: it can explain the page you’re on or any single section.',
     },
   },
   pages: {
-    dashboard: { title: 'Dashboard', summary: 'Your daily starting point: overall progress, today’s study time, the next topic to learn, a plan for the time you have, and shortcuts to everything else.' },
+    dashboard: { title: 'Home', summary: 'Your daily starting point: overall progress, today’s study time, the next topic to learn, a plan for the time you have, and shortcuts to everything else.' },
     roadmap: { title: 'My Roadmap', summary: 'The whole curriculum as 14 phases in order. Open a phase to see its topics, mark what you finish, and see which projects come after it.' },
     topic: { title: 'Topic', summary: 'Everything for one topic: the explanation, code, videos, a three-level quiz, practice tasks, resources and your notes, with your own progress on the side.' },
     projects: { title: 'Main Projects', summary: 'Four practical projects, from a console app to a full portfolio system. Each one unlocks after a roadmap phase and tracks its tasks, change requests and portfolio checklist.' },
@@ -83,7 +83,7 @@ export const content: TourContent = {
     guide: { title: 'Guided project', summary: 'One project from start to finish: what you will learn, what to build, the steps with hints you reveal one at a time, and how to know it is done. Tick each step off as you go.' },
   },
   sections: {
-    nav: { title: 'Main menu', body: 'The five pages you use most are always here: Dashboard, Roadmap, Practice, Videos and Interviews. Every other page is under More, grouped as Learn, Build, Career and Community. On a phone this menu is the bar at the bottom of the screen.' },
+    nav: { title: 'Main menu', body: 'The five pages you use most are always here: Home, Roadmap, Practice, Videos and Interviews. Every other page is under More, grouped as Learn, Build, Career and Community. On a phone this menu is the bar at the bottom of the screen.' },
     menu: { title: 'Main menu', body: 'Open the menu to reach every page of DevPath, listed by group.' },
     search: { title: 'Search everything', body: 'Find topics, projects, tasks, exercises, interview questions, resources and your notes from one box.' },
     'quick-add': { title: 'Quick add', body: 'Write a new note or log a study session without leaving the page you’re on. Logged sessions count toward your daily goal and streak.' },
@@ -188,7 +188,7 @@ export const content: TourContent = {
     'settings-about': { title: 'About your data', body: 'Your progress, notes, study sessions and videos are stored with your account and only you can see them.' },
     'search-results': { title: 'Results', body: 'Matches grouped by kind: topics, projects, tasks, exercises, interview questions, resources and notes. Click any result to open it.' },
 
-    'tracks-intro': { title: 'What a roadmap changes', body: 'The dashboard, recommendations, placement check and Developer Level follow the roadmap you choose.' },
+    'tracks-intro': { title: 'What a roadmap changes', body: 'Home, recommendations, placement check and Developer Level follow the roadmap you choose.' },
     'tracks-list': { title: 'The roadmaps', body: 'Each card shows the technologies, the number of phases and topics, the time it takes, and your progress if you already started. Phases two roadmaps share count in both.' },
     'tracks-switch': { title: 'Switch any time', body: 'Pick another roadmap whenever you like. Your progress, notes, certificates and projects stay.' },
     'roadmap-track': { title: 'Your roadmap', body: 'The roadmap you follow. Use Change to pick another one; phases shared with another roadmap are marked Shared.' },

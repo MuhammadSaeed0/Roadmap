@@ -39,7 +39,7 @@ describe('AdminUsageComponent', () => {
     // A known page shows its name with the path under it; an unknown one shows the path only.
     expect(rows).toEqual([
       ['A roadmap topic', '/topics/:id', '40', '9'],
-      ['Dashboard', '/', '17', '6'],
+      ['Home', '/', '17', '6'],
       [null, '/old-page', '2', '1'],
     ]);
     expect(el.textContent).toContain('Last 60 days');
