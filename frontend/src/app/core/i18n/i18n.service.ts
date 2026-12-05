@@ -220,19 +220,38 @@ function lookup(dict: unknown, key: string): unknown {
 }
 
 const arabicPlural = new Intl.PluralRules('ar');
+const englishPlural = new Intl.PluralRules('en');
 
 /**
- * Fills {name} with params.name. A count with its noun is written {n|form|few|many} and comes out as the number and
- * the noun in the form Arabic grammar wants for it: few for 3 to 10 ("5 مراحل"), many for 11 to 99 ("14 مرحلة",
- * "166 موضوعًا"), form otherwise ("1 مرحلة", "100 مرحلة"). A missing value leaves the placeholder as it is.
+ * Fills {name} with params.name. A missing value leaves the placeholder as it is. A count with its noun carries the
+ * noun's forms after the name, and comes out in the form the language wants for that number:
+ *
+ * - English, two forms {n|one|other}: "1 topic", "5 topics"; "{n|topic is|topics are}" for the verb too.
+ * - Arabic, five forms {n|one|two|few|many|other}: one and two are written out without the number, the way Arabic
+ *   says them ("موضوع واحد", "موضوعين"); few is 3 to 10 ("5 مواضيع"), many 11 to 99 ("14 موضوعًا"), other the rest
+ *   ("100 موضوع", "0 موضوع"). An adjective goes inside each form so it agrees ("مرحلتين مكتملتين", "3 مراحل مكتملة").
+ * - Arabic, three forms {n|form|few|many} (the older spelling, kept where a written-out one or two reads badly, such
+ *   as "أنجزت 1 من …"): the number always shows, with few and many as above and form otherwise.
  */
 export function interpolate(text: string, params: Params): string {
-  return text.replace(/\{(\w+)(?:\|([^{}|]+)\|([^{}|]+)\|([^{}|]+))?\}/g, (match, name: string, form?: string, few?: string, many?: string) => {
+  return text.replace(/\{(\w+)((?:\|[^{}|]+){2,5})?\}/g, (match, name: string, spec?: string) => {
     const value = params[name];
     if (value === null || value === undefined) return match;
-    if (form === undefined) return String(value);
+    if (spec === undefined) return String(value);
+    const forms = spec.slice(1).split('|');
     const n = Number(value);
+    if (forms.length === 2) return `${value} ${Number.isFinite(n) && englishPlural.select(n) === 'one' ? forms[0] : forms[1]}`;
     const rule = Number.isFinite(n) ? arabicPlural.select(n) : 'other';
-    return `${value} ${rule === 'few' ? few : rule === 'many' ? many : form}`;
+    if (forms.length === 5) {
+      const [one, two, few, many, other] = forms;
+      if (rule === 'one') return one;
+      if (rule === 'two') return two;
+      return `${value} ${rule === 'few' ? few : rule === 'many' ? many : other}`;
+    }
+    if (forms.length === 3) {
+      const [form, few, many] = forms;
+      return `${value} ${rule === 'few' ? few : rule === 'many' ? many : form}`;
+    }
+    return match;
   });
 }

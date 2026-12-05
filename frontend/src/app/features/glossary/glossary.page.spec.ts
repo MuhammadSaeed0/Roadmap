@@ -35,7 +35,7 @@ describe('Glossary page', () => {
     expect(bar(el).map(a => a.textContent?.trim())).toEqual(['A', 'I', 'L', 'M']);
     expect(letters(el)).toEqual(['A']);
     expect(shown(el)).toEqual(['array']);
-    expect(el.textContent).toContain('1 terms under “A” · 4 in all');
+    expect(el.textContent).toContain('1 term under “A” · 4 in all');
     const link = el.querySelector<HTMLAnchorElement>('.gl-item a.gl-topic')!;
     expect(link.getAttribute('href')).toBe('/topics/12');
     expect(link.textContent).toContain('Topic 12');
@@ -73,7 +73,7 @@ describe('Glossary page', () => {
     expect(letters(el).length).toBeGreaterThan(1);
     search('pipeline');
     expect(shown(el)).toEqual(['middleware']);
-    expect(el.textContent).toContain('1 terms match, in every letter');
+    expect(el.textContent).toContain('1 term matches, in every letter');
     search('الفهرس');
     expect(shown(el)).toEqual(['index']);
     search('nothing like this');
