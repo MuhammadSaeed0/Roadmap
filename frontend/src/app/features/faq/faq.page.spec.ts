@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { FeaturesService } from '../../core/features.service';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { SITE_OWNER } from '../../core/site-owner';
 import FaqPage from './faq.page';
 import { faqDoc } from './faq.content';
 
@@ -55,6 +56,8 @@ describe('FaqPage', () => {
 
   it('offers the learners’ groups under the last question when they are set', async () => {
     const { el } = await render('en', ['https://t.me/+AbC123']);
-    expect([...el.querySelectorAll('#faq-contact a')].map(a => a.getAttribute('href'))).toContain('https://t.me/+AbC123');
+    const hrefs = [...el.querySelectorAll('#faq-contact a')].map(a => a.getAttribute('href'));
+    expect(hrefs).toContain('https://t.me/+AbC123');
+    if (SITE_OWNER.whatsapp) expect(hrefs).toContain(`https://wa.me/${SITE_OWNER.whatsapp}`);
   });
 });

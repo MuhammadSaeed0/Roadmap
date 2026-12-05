@@ -1,4 +1,4 @@
-import { LEGAL_UPDATED, SITE_OWNER, SiteOwner } from '../../core/site-owner';
+import { LEGAL_UPDATED, SITE_OWNER, SiteOwner, whatsappLocal } from '../../core/site-owner';
 
 /**
  * The words of the About page, the privacy policy and the terms, in Arabic and English. They describe what the site
@@ -31,9 +31,10 @@ export function textRuns(text: string): { text: string; ltr: boolean }[] {
   return out;
 }
 
-/** How to reach the owner, in a sentence; the contact email when there is one, else the footer's links. */
+/** How to reach the owner, in a sentence; the contact email when there is one, else WhatsApp, else the footer's links. */
 function contact(lang: 'ar' | 'en', owner: Owner): string {
   if (owner.email) return lang === 'ar' ? `راسلنا على ${owner.email}` : `write to ${owner.email}`;
+  if (owner.whatsapp) return lang === 'ar' ? `كلمنا على واتساب على رقم ${whatsappLocal(owner.whatsapp)}` : `message us on WhatsApp at +${owner.whatsapp.replace(/\D/g, '')}`;
   return lang === 'ar' ? 'تواصل معانا من الروابط اللي في آخر الصفحة' : 'contact us through the links at the bottom of the page';
 }
 

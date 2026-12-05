@@ -837,7 +837,7 @@ export const ar: Translations = {
     termsTitle: 'شروط الاستخدام', termsDescription: 'قواعد استخدام «مسار المبرمج»، موقع تعلّم البرمجة المجاني.',
     photoAlt: 'صورة {name}', channel: 'شوف قناة اليوتيوب', start: 'ابدأ التعلّم مجانًا', toRoadmap: 'شوف خارطة الطريق',
   },
-  footer: { label: 'روابط الموقع', home: 'الرئيسية', about: 'من نحن', privacy: 'الخصوصية', terms: 'الشروط', channel: 'قناة اليوتيوب', contact: 'تواصل معانا', faq: 'أسئلة شائعة', jobs: 'أول شغل' },
+  footer: { label: 'روابط الموقع', home: 'الرئيسية', about: 'من نحن', privacy: 'الخصوصية', terms: 'الشروط', channel: 'قناة اليوتيوب', contact: 'تواصل معانا', whatsapp: 'كلمنا على واتساب', faq: 'أسئلة شائعة', jobs: 'أول شغل' },
   faq: {
     tabTitle: 'أسئلة شائعة · مسار المبرمج',
     metaDescription: 'الموقع مجاني؟ لازم إنجليزي؟ أبدأ منين؟ ‎.NET الأول ولا Angular؟ إجابات قصيرة على أسئلة المبتدئين قبل ما يبدأوا.',

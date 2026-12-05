@@ -837,7 +837,7 @@ export const en = {
     termsTitle: 'Terms of use', termsDescription: 'The rules for using DevPath, the free .NET and Angular learning site.',
     photoAlt: 'Photo of {name}', channel: 'Watch the YouTube channel', start: 'Start learning for free', toRoadmap: 'See the roadmap',
   },
-  footer: { label: 'Site links', home: 'Home', about: 'About', privacy: 'Privacy', terms: 'Terms', channel: 'YouTube channel', contact: 'Contact us', faq: 'FAQ', jobs: 'First job' },
+  footer: { label: 'Site links', home: 'Home', about: 'About', privacy: 'Privacy', terms: 'Terms', channel: 'YouTube channel', contact: 'Contact us', whatsapp: 'Message us on WhatsApp', faq: 'FAQ', jobs: 'First job' },
   faq: {
     tabTitle: 'FAQ · DevPath',
     metaDescription: 'Is it free? Do I need English? Where do I start? .NET or Angular first? Short answers to the questions beginners ask before they start.',

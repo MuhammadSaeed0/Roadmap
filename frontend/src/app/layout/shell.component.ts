@@ -108,7 +108,7 @@ const NARROW_MAX = 960;
                 {{ 'nav.more' | t }} <app-icon name="chevron-down" [size]="14" />
               </button>
               <div class="menu nav-panel more-panel" id="more-panel" [class.show]="openGroup() === 'more'">
-                <ng-container *ngTemplateOutlet="moreGroups" />
+                <div class="more-cols"><ng-container *ngTemplateOutlet="moreGroups" /></div>
               </div>
             </div>
           </nav>

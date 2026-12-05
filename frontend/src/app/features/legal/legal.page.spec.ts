@@ -49,8 +49,12 @@ describe('Trust pages', () => {
   });
 
   it('leaves out the owner details that are still empty, and uses them once filled', () => {
-    const empty = { ...SITE_OWNER, nameAr: '', nameEn: '', email: '' };
+    const empty = { ...SITE_OWNER, nameAr: '', nameEn: '', email: '', whatsapp: '' };
     expect(JSON.stringify(legalDoc('privacy', 'en', empty))).not.toContain('write to');
+    expect(JSON.stringify(legalDoc('privacy', 'en', empty))).not.toContain('WhatsApp');
+    const phoneOnly = { ...empty, whatsapp: '201000000000' };
+    expect(JSON.stringify(legalDoc('privacy', 'en', phoneOnly))).toContain('message us on WhatsApp at +201000000000');
+    expect(JSON.stringify(legalDoc('privacy', 'ar', phoneOnly))).toContain('كلمنا على واتساب على رقم 01000000000');
     const filled = { ...SITE_OWNER, nameAr: 'محمد', nameEn: 'Mohamed', email: 'hello@example.com' };
     expect(JSON.stringify(legalDoc('privacy', 'en', filled))).toContain('write to hello@example.com');
     expect(JSON.stringify(legalDoc('about', 'ar', filled))).toContain('أنا محمد');
@@ -62,6 +66,7 @@ describe('Trust pages', () => {
     fixture.detectChanges();
     const links = [...fixture.nativeElement.querySelectorAll('a')].map((a: HTMLAnchorElement) => a.getAttribute('href'));
     expect(links).toEqual(expect.arrayContaining(['/', '/about', '/privacy', '/terms']));
+    if (SITE_OWNER.whatsapp) expect(links).toContain(`https://wa.me/${SITE_OWNER.whatsapp}`);
   });
 });
 

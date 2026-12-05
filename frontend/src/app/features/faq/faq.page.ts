@@ -6,7 +6,7 @@ import { FeaturesService } from '../../core/features.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/pipes';
 import { createLoader } from '../../core/loader';
-import { SITE_OWNER } from '../../core/site-owner';
+import { SITE_OWNER, whatsappUrl } from '../../core/site-owner';
 import { IconComponent } from '../../shared/icon.component';
 import { textRuns } from '../legal/legal.content';
 import { groupKind } from '../community/community.page';
@@ -17,7 +17,7 @@ import { faqDoc } from './faq.content';
  * /faq: short answers to the questions beginners ask before they start, readable by anyone, signed in or not, in the
  * language of the toggle (words in faq.content.ts). An accordion: the first answer is open. The time answer uses the
  * published roadmap's lesson hours (the same sum /roadmap shows); the last answer links the learners' groups
- * (Community:Links) and the owner's email (core/site-owner.ts) when they are set.
+ * (Community:Links), the owner's WhatsApp and email (core/site-owner.ts) when they are set.
  */
 @Component({
   selector: 'app-faq-page',
@@ -35,12 +35,13 @@ import { faqDoc } from './faq.content';
             <div class="faq-answer">
               @for (p of item.answer; track $index) { <p><ng-container *ngTemplateOutlet="mixed; context: { $implicit: p }" /></p> }
               @if (item.id === 'contact') {
-                @if (groups.length || owner.email) {
+                @if (groups.length || owner.email || whatsapp) {
                   <p class="muted small">{{ doc().contactTitle }}</p>
                   <div class="faq-actions">
                     @for (g of groups; track g.url) {
                       <a class="btn btn-secondary" [href]="g.url" target="_blank" rel="noopener noreferrer">{{ 'community.join.' + g.kind | t }}</a>
                     }
+                    @if (whatsapp) { <a class="btn btn-secondary" [href]="whatsapp" target="_blank" rel="noopener noreferrer">{{ 'footer.whatsapp' | t }}</a> }
                     @if (owner.email) { <a class="btn btn-secondary" [href]="'mailto:' + owner.email">{{ 'footer.contact' | t }}</a> }
                   </div>
                 }
@@ -81,6 +82,7 @@ export default class FaqPage {
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(ApiService);
   protected readonly owner = SITE_OWNER;
+  protected readonly whatsapp = whatsappUrl(SITE_OWNER.whatsapp);
   protected readonly groups = inject(FeaturesService).flags.communityLinks.map((url) => ({ url, kind: groupKind(url) }));
   protected readonly doc = computed(() => faqDoc(this.i18n.lang()));
 
