@@ -1,6 +1,6 @@
 // Copies what Cloudflare Pages serves for DevPath into a folder of its own: the hashed bundles (main-*, chunk-*,
-// styles-*, polyfills-*), the fonts under media/ and the C# engine under runners/csharp/ (the app downloads its large
-// files from here: core/runners/runner-assets.ts). Nothing else: index.html, Monaco, the other runners and the pictures
+// styles-*, polyfills-*), the fonts under media/ and the C#, Python and SQL engines under runners/ (the app downloads
+// their large files from here: core/runners/runner-assets.ts). Nothing else: index.html, Monaco, the other runners and the pictures
 // stay on the site (backend Services/CdnAssets.cs). Pages compresses by itself, so the .br and .gz copies stay behind. Adds _headers (CORS, because module scripts and fonts are
 // fetched cross-origin; a year's cache, because every name carries a content hash) and a 404 page, so a missing file
 // is a 404 and not the Pages default of answering with the nearest page.
@@ -22,9 +22,16 @@ for (const name of readdirSync(from)) {
 }
 const plain = (src) => !/\.(br|gz)$/.test(src);
 cpSync(join(from, 'media'), join(to, 'media'), { recursive: true, filter: plain });
-const csharp = join(from, 'runners', 'csharp');
-if (existsSync(csharp)) cpSync(csharp, join(to, 'runners', 'csharp'), { recursive: true, filter: plain });
-else console.warn('No runners/csharp in the build (npm run build:runners): the C# engine stays on the site only.');
+// The engines whose files the app serves (core/runners/runner-assets.ts, ON_CDN).
+const engines = ['csharp', 'python', 'sql'].filter((engine) => {
+  const source = join(from, 'runners', engine);
+  if (!existsSync(source)) {
+    console.warn(`No runners/${engine} in the build (npm run build:runners): that engine stays on the site only.`);
+    return false;
+  }
+  cpSync(source, join(to, 'runners', engine), { recursive: true, filter: plain });
+  return true;
+});
 writeFileSync(join(to, '_headers'), [
   '/*',
   '  Access-Control-Allow-Origin: *',
@@ -35,4 +42,4 @@ writeFileSync(join(to, '_headers'), [
   '',
 ].join('\n'));
 writeFileSync(join(to, '404.html'), '<!doctype html><title>Not found</title>Not found\n');
-console.log(`CDN folder ready: ${count} bundles, media/${existsSync(csharp) ? ' and runners/csharp/' : ''} in ${to}`);
+console.log(`CDN folder ready: ${count} bundles, media/ and the engines ${engines.join(', ') || '(none)'} in ${to}`);
