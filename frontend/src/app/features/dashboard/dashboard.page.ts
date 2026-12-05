@@ -98,7 +98,8 @@ export default class DashboardPage {
   protected readonly weekRange = computed(() => {
     const from = new Date();
     const to = new Date(from.getTime() + 6 * 86_400_000);
-    const f = new Intl.DateTimeFormat(this.i18n.lang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long' });
+    // The site's own locale: Arabic month names with Western digits, as everywhere else.
+    const f = new Intl.DateTimeFormat(this.i18n.locale(), { day: 'numeric', month: 'long' });
     return `${f.format(from)} – ${f.format(to)}`;
   });
 
