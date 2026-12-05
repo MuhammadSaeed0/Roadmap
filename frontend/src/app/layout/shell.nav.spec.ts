@@ -39,7 +39,7 @@ const hrefs = (el: HTMLElement, selector: string) => [...el.querySelectorAll(sel
 
 describe('Main menu', () => {
   it('shows five pages in the top bar and the tab bar, and the rest under More in four groups', async () => {
-    const el = await render({ discussions: true, reviews: true });
+    const el = await render({ discussions: true, reviews: true, communityUrl: null });
     const five = ['/', '/roadmap', '/practice', '/videos', '/interviews'];
     expect(hrefs(el, '.topnav > a')).toEqual(five);
     expect(hrefs(el, '.tabbar a.tab')).toEqual(five);
@@ -50,21 +50,21 @@ describe('Main menu', () => {
     expect(new Set([...five, ...hrefs(el, '.more-panel a')]).size).toBe(17);
   });
 
-  it('leaves Discussions and Peer reviews out of the menus until their switches are on', async () => {
-    const el = await render({ discussions: false, reviews: false });
-    const listed = hrefs(el, '.topnav a, .tabbar a');
-    expect(listed).not.toContain('/discussions');
-    expect(listed).not.toContain('/reviews');
-    expect([...el.querySelectorAll('.more-panel .more-label')].map(l => l.textContent?.trim())).toEqual(['Learn', 'Build', 'Career']);
+  it('leaves Peer reviews out until its switch is on, and lists the learners’ group in place of Discussions', async () => {
+    const el = await render({ discussions: false, reviews: false, communityUrl: null });
+    expect(hrefs(el, '.topnav a, .tabbar a')).not.toContain('/reviews');
+    const more = [...el.querySelectorAll<HTMLAnchorElement>('.more-panel a')];
+    expect(more.map(a => a.getAttribute('href'))).not.toContain('/reviews');
+    expect(more.find(a => a.getAttribute('href') === '/discussions')?.textContent).toContain('Learners’ group');
   });
 
   it('keeps a hidden page reachable by its address', async () => {
-    await render({ discussions: false, reviews: false }, '/discussions');
+    await render({ discussions: false, reviews: false, communityUrl: null }, '/discussions');
     expect(TestBed.inject(Router).url).toBe('/discussions');
   });
 
   it('marks More on a More page, and opens the sheet from the tab bar', async () => {
-    const el = await render({ discussions: false, reviews: false }, '/glossary');
+    const el = await render({ discussions: false, reviews: false, communityUrl: null }, '/glossary');
     expect(el.querySelector('.more-menu')?.classList).toContain('current');
     expect(el.querySelector('.tab-more')?.classList).toContain('current');
     expect(el.querySelector('.tabbar a.current')).toBeNull();

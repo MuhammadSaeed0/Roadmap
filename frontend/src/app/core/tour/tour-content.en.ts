@@ -71,6 +71,7 @@ export const content: TourContent = {
     workspace: { title: 'Workspace', summary: 'A small IDE: a file explorer, tabs, the editor, and an output panel (with a live preview for web and Angular projects). Your code runs in your browser.' },
     videos: { title: 'Video Library', summary: 'Every hand-picked video of the roadmap in one place, in Arabic and English, organised by phase and topic.' },
     discussions: { title: 'Discussions', summary: 'Questions and answers from every learner, linked to roadmap topics. Ask when you are stuck, answer what you know, and vote up the clearest answers.' },
+    community: { title: 'Learners’ group', summary: 'The link to the learners’ Telegram or WhatsApp group, and short answers to the questions beginners ask most.' },
     discussion: { title: 'Discussion', summary: 'One question with its answers. Vote, reply, and if you asked it, accept the answer that solved it.' },
     paths: { title: 'Learning Paths', summary: 'Ready-made routes through the roadmap for a role, plus paths you build yourself from the topics you need.' },
     path: { title: 'Learning path', summary: 'The topics of one path, grouped by phase, with your progress through them. Activate it to keep it in view.' },

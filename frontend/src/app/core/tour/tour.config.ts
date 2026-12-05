@@ -58,7 +58,7 @@ export type SectionId = (typeof SECTION_IDS)[number];
 export const HELP_IDS = [
   'dashboard', 'roadmap', 'topic', 'projects', 'project', 'practice', 'exercise', 'interviews',
   'resources', 'notes', 'skills', 'settings', 'search', 'admin', 'marketing', 'tracks', 'playground', 'workspace', 'videos', 'cv', 'cv-editor',
-  'discussions', 'discussion', 'paths', 'path', 'path-create', 'reviews', 'guides', 'guide', 'pre-roadmap', 'glossary', 'placement',
+  'discussions', 'discussion', 'community', 'paths', 'path', 'path-create', 'reviews', 'guides', 'guide', 'pre-roadmap', 'glossary', 'placement',
 ] as const;
 export type HelpId = (typeof HELP_IDS)[number];
 
@@ -87,6 +87,7 @@ export const PAGE_HELP: Record<HelpId, readonly SectionId[]> = {
   marketing: ['marketing-post', 'marketing-kit', 'marketing-gallery'],
   tracks: ['tracks-intro', 'tracks-list', 'tracks-switch'],
   discussions: ['discussions-ask', 'discussions-filters', 'discussions-list'],
+  community: [],
   discussion: ['discussion-post', 'discussion-reply'],
   paths: ['paths-builtin', 'paths-mine'],
   path: ['path-hero', 'path-topics'],
