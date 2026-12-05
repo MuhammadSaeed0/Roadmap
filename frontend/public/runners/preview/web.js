@@ -33,6 +33,16 @@
     const withBridge = /<head[^>]*>/i.test(rewritten)
       ? rewritten.replace(/<head[^>]*>/i, (m) => m + bridge)
       : bridge + rewritten;
+    // Links between the workspace's own pages open here (bridge.js); the window outlives document.open().
+    self.__devpathPages = {
+      find: (ref) => {
+        const path = ref.startsWith('/') ? resolvePath('', ref.slice(1)) : resolvePath(entry, ref);
+        if (path === null) return null;
+        const candidates = path === '' ? ['index.html'] : [path, path + '.html', path.replace(/\/?$/, '/index.html')];
+        return candidates.find((p) => p.endsWith('.html') && byPath.has(p)) || null;
+      },
+      show: (path) => render(files, path),
+    };
     document.open();
     document.write(withBridge);
     document.close();
