@@ -65,9 +65,9 @@ describe('CertificatePage', () => {
   it('is translated, keeping the code and link left-to-right', async () => {
     const el = await render('ar', Promise.resolve(certificate));
     const text = el.querySelector('.certificate')!.textContent!;
-    expect(text).toContain('لإتمام المرحلة 3 من خارطة طريق DevPath للتعلّم الذاتي');
+    expect(text).toContain('لإتمام المرحلة 3 من خارطة طريق مسار المبرمج للتعلّم الذاتي');
     expect(text).toContain('C#‎ الحديثة');   // the mark keeps "#" from flipping in Arabic
-    expect(text).toContain('وليست مؤهلًا معتمدًا');
+    expect(text).toContain('ومش مؤهل معتمد');
     expect(el.querySelector('.cert-meta strong[dir="ltr"]')?.textContent).toBe('K7QX2MNP4RTA');
     expect(el.querySelector('.cert-note bdi')?.getAttribute('dir')).toBe('ltr');
   });

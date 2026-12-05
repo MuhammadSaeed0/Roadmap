@@ -165,12 +165,12 @@ public class CvSuggestionService(AppDbContext db)
             var completed = topics.Count(t => t.PhaseId == phase.Id && t.Status == TopicStatus.Completed);
             coursework.Add(new CvCourseworkSuggestion(arabic ? phase.TitleAr : phase.TitleEn,
                 arabic ? $"أكمل {completed} موضوعًا منها كل المواضيع الأساسية" : $"{completed} topics completed, including every core topic",
-                new CvEvidence("studied", "Self-paced study on DevPath, marked complete by you", "دراسة ذاتية على DevPath، أنت من علّمتها كمكتملة")));
+                new CvEvidence("studied", "Self-paced study on DevPath, marked complete by you", "مذاكرة ذاتية على «مسار المبرمج»، إنت اللي علّمتها إنها خلصت")));
         }
 
         return new CvSuggestionsDto(skills, projectSuggestions, coursework,
             "Progress on DevPath is not a certification. List only certificates you earned from the organisation that issued them.",
-            "التقدم في DevPath ليس شهادة. أضف فقط الشهادات التي حصلت عليها فعلًا من الجهة التي أصدرتها.");
+            "التقدم في «مسار المبرمج» مش شهادة. ضيف بس الشهادات اللي خدتها فعلًا من الجهة اللي أصدرتها.");
     }
 
     private static bool TechStackUses(string techStack, SkillArea area) => area switch

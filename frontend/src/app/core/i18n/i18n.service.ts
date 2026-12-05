@@ -71,6 +71,7 @@ export class I18nService {
       this.title.setTitle(title);
       // The link preview tags follow the page's language too (the server writes them for crawlers; see PageLanguage.cs).
       this.meta.updateTag({ property: 'og:title', content: title });
+      this.meta.updateTag({ property: 'og:site_name', content: app });
       this.meta.updateTag({ property: 'og:description', content: description });
       this.meta.updateTag({ property: 'og:locale', content: lang === 'ar' ? 'ar_EG' : 'en_US' });
       this.meta.updateTag({ property: 'og:locale:alternate', content: lang === 'ar' ? 'en_US' : 'ar_EG' });

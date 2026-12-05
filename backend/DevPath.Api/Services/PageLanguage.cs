@@ -98,14 +98,14 @@ public static partial class PageLanguage
                 "See the whole .NET and Angular roadmap before you sign up, with estimated hours and the tools for each phase.")),
         // About, privacy and terms: legal.*Title and legal.*Description in the app's dictionaries.
         ["/about"] = (
-            new Texts("من نحن | مسار المبرمج", "مين بيعمل «مسار المبرمج»، خارطة الطريق المجانية بالعربي والإنجليزي من الصفر لحد أول شغل، وليه هو مجاني.", "من نحن | مسار المبرمج", "مين بيعمل «مسار المبرمج»، خارطة الطريق المجانية بالعربي والإنجليزي من الصفر لحد أول شغل، وليه هو مجاني.", "ar_EG", "en_US", "من نحن | مسار المبرمج", "مين بيعمل «مسار المبرمج»، خارطة الطريق المجانية بالعربي والإنجليزي من الصفر لحد أول شغل، وليه هو مجاني."),
-            new Texts("About | DevPath", "Who builds DevPath, the free Arabic and English roadmap from zero to your first .NET and Angular job, and why it is free.", "About | DevPath", "Who builds DevPath, the free Arabic and English roadmap from zero to your first .NET and Angular job, and why it is free.", "en_US", "ar_EG", "About | DevPath", "Who builds DevPath, the free Arabic and English roadmap from zero to your first .NET and Angular job, and why it is free.")),
+            new Texts("من نحن · مسار المبرمج", "مين بيعمل «مسار المبرمج»، خارطة الطريق المجانية بالعربي والإنجليزي من الصفر لحد أول شغل، وليه هو مجاني.", "من نحن · مسار المبرمج", "مين بيعمل «مسار المبرمج»، خارطة الطريق المجانية بالعربي والإنجليزي من الصفر لحد أول شغل، وليه هو مجاني.", "ar_EG", "en_US", "من نحن · مسار المبرمج", "مين بيعمل «مسار المبرمج»، خارطة الطريق المجانية بالعربي والإنجليزي من الصفر لحد أول شغل، وليه هو مجاني."),
+            new Texts("About · DevPath", "Who builds DevPath, the free Arabic and English roadmap from zero to your first .NET and Angular job, and why it is free.", "About · DevPath", "Who builds DevPath, the free Arabic and English roadmap from zero to your first .NET and Angular job, and why it is free.", "en_US", "ar_EG", "About · DevPath", "Who builds DevPath, the free Arabic and English roadmap from zero to your first .NET and Angular job, and why it is free.")),
         ["/privacy"] = (
-            new Texts("سياسة الخصوصية | مسار المبرمج", "بنحتفظ بإيه لما تستخدم «مسار المبرمج»، وليه، ومين يقدر يشوفه.", "سياسة الخصوصية | مسار المبرمج", "بنحتفظ بإيه لما تستخدم «مسار المبرمج»، وليه، ومين يقدر يشوفه.", "ar_EG", "en_US", "سياسة الخصوصية | مسار المبرمج", "بنحتفظ بإيه لما تستخدم «مسار المبرمج»، وليه، ومين يقدر يشوفه."),
-            new Texts("Privacy policy | DevPath", "What DevPath keeps when you use it, why, and who can see it.", "Privacy policy | DevPath", "What DevPath keeps when you use it, why, and who can see it.", "en_US", "ar_EG", "Privacy policy | DevPath", "What DevPath keeps when you use it, why, and who can see it.")),
+            new Texts("سياسة الخصوصية · مسار المبرمج", "بنحتفظ بإيه لما تستخدم «مسار المبرمج»، وليه، ومين يقدر يشوفه.", "سياسة الخصوصية · مسار المبرمج", "بنحتفظ بإيه لما تستخدم «مسار المبرمج»، وليه، ومين يقدر يشوفه.", "ar_EG", "en_US", "سياسة الخصوصية · مسار المبرمج", "بنحتفظ بإيه لما تستخدم «مسار المبرمج»، وليه، ومين يقدر يشوفه."),
+            new Texts("Privacy policy · DevPath", "What DevPath keeps when you use it, why, and who can see it.", "Privacy policy · DevPath", "What DevPath keeps when you use it, why, and who can see it.", "en_US", "ar_EG", "Privacy policy · DevPath", "What DevPath keeps when you use it, why, and who can see it.")),
         ["/terms"] = (
-            new Texts("شروط الاستخدام | مسار المبرمج", "قواعد استخدام «مسار المبرمج»، موقع تعلّم البرمجة المجاني.", "شروط الاستخدام | مسار المبرمج", "قواعد استخدام «مسار المبرمج»، موقع تعلّم البرمجة المجاني.", "ar_EG", "en_US", "شروط الاستخدام | مسار المبرمج", "قواعد استخدام «مسار المبرمج»، موقع تعلّم البرمجة المجاني."),
-            new Texts("Terms of use | DevPath", "The rules for using DevPath, the free .NET and Angular learning site.", "Terms of use | DevPath", "The rules for using DevPath, the free .NET and Angular learning site.", "en_US", "ar_EG", "Terms of use | DevPath", "The rules for using DevPath, the free .NET and Angular learning site.")),
+            new Texts("شروط الاستخدام · مسار المبرمج", "قواعد استخدام «مسار المبرمج»، موقع تعلّم البرمجة المجاني.", "شروط الاستخدام · مسار المبرمج", "قواعد استخدام «مسار المبرمج»، موقع تعلّم البرمجة المجاني.", "ar_EG", "en_US", "شروط الاستخدام · مسار المبرمج", "قواعد استخدام «مسار المبرمج»، موقع تعلّم البرمجة المجاني."),
+            new Texts("Terms of use · DevPath", "The rules for using DevPath, the free .NET and Angular learning site.", "Terms of use · DevPath", "The rules for using DevPath, the free .NET and Angular learning site.", "en_US", "ar_EG", "Terms of use · DevPath", "The rules for using DevPath, the free .NET and Angular learning site.")),
     };
 
     /// <summary>Writes the language into index.html: html lang/dir, title, description, and the preview tags.</summary>
@@ -140,6 +140,10 @@ public static partial class PageLanguage
         html = Meta(html, "name", "twitter:title", t.PreviewTitle);
         html = Meta(html, "name", "twitter:description", t.PreviewDescription);
         html = Meta(html, "property", "og:image:alt", t.ImageAlt);
+        // One name per language (the same pair as the app's header and titles): never the two together.
+        html = Meta(html, "property", "og:site_name", lang == English ? "DevPath" : "مسار المبرمج");
+        // The English page previews with the English image (public/og-image-en.jpg, made by scripts/og-image).
+        if (lang == English) html = PreviewImage().Replace(html, "$1og-image-en.jpg\"");
         if (pageUrl is not null) html = Meta(html, "property", "og:url", pageUrl);
         return html;
 
@@ -153,6 +157,9 @@ public static partial class PageLanguage
 
     [GeneratedRegex(@": \{phases\} (phases|مرحلة) (from zero to your first job|من الصفر لأول شغل)|(في |a )\{phases\}[- ](phase|مرحلة)")]
     private static partial Regex NumberPhrase();
+
+    [GeneratedRegex("(<meta (?:property=\"og:image\"|name=\"twitter:image\") content=\"[^\"]*/)og-image\\.jpg\"")]
+    private static partial Regex PreviewImage();
 
     [GeneratedRegex("<html[^>]*>")]
     private static partial Regex HtmlTag();

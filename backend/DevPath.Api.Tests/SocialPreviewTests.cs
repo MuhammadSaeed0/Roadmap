@@ -17,6 +17,7 @@ public class SocialPreviewTests : IAsyncLifetime
     {
         File.Copy(Path.Combine(Frontend, "src", "index.html"), Path.Combine(_webRoot, "index.html"));
         File.Copy(Path.Combine(Frontend, "public", "og-image.jpg"), Path.Combine(_webRoot, "og-image.jpg"));
+        File.Copy(Path.Combine(Frontend, "public", "og-image-en.jpg"), Path.Combine(_webRoot, "og-image-en.jpg"));
         File.Copy(Path.Combine(Frontend, "public", "robots.txt"), Path.Combine(_webRoot, "robots.txt"));
         File.Copy(Path.Combine(Frontend, "public", "sitemap.xml"), Path.Combine(_webRoot, "sitemap.xml"));
         _factory = new HostingTests.WebRootFactory(_webRoot);
@@ -29,10 +30,12 @@ public class SocialPreviewTests : IAsyncLifetime
         Directory.Delete(_webRoot, recursive: true);
     }
 
-    [Fact]
-    public async Task The_preview_image_is_public_jpeg_1200_by_630_and_small()
+    [Theory]
+    [InlineData("/og-image.jpg")]
+    [InlineData("/og-image-en.jpg")]
+    public async Task The_preview_image_is_public_jpeg_1200_by_630_and_small(string image)
     {
-        var response = await _factory.CreateClient().GetAsync("/og-image.jpg");
+        var response = await _factory.CreateClient().GetAsync(image);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/jpeg", response.Content.Headers.ContentType?.MediaType);
 
@@ -59,6 +62,19 @@ public class SocialPreviewTests : IAsyncLifetime
         Assert.Matches(@"[؀-ۿ]", Meta("og:title")!);
         // .NET inside Arabic text needs a left-to-right mark, or the dot shows on the wrong side.
         Assert.Contains("‎.NET", Meta("og:description")!);
+        Assert.Equal("مسار المبرمج", Meta("og:site_name"));
+    }
+
+    [Fact]
+    public async Task The_english_page_uses_one_english_name_and_the_english_image()
+    {
+        var html = await _factory.CreateClient().GetStringAsync("/?lang=en");
+        string? Meta(string key) =>
+            Regex.Match(html, $"<meta (?:property|name)=\"{Regex.Escape(key)}\" content=\"([^\"]*)\"") is { Success: true } m ? m.Groups[1].Value : null;
+        Assert.Equal("DevPath", Meta("og:site_name"));
+        Assert.Equal("https://dotnetfullstackroadmap.runasp.net/og-image-en.jpg", Meta("og:image"));
+        Assert.Equal("https://dotnetfullstackroadmap.runasp.net/og-image-en.jpg", Meta("twitter:image"));
+        Assert.DoesNotMatch(@"[؀-ۿ]", Meta("og:title")!);
     }
 
     [Fact]
