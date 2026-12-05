@@ -15,7 +15,7 @@ export const en = {
     learn: 'Learn', build: 'Build', track: 'My progress', manage: 'Manage', admin: 'Administration', marketing: 'Marketing Studio', invite: 'Invite friends', tracks: 'Roadmaps',
     playground: 'Code Playground', videos: 'Video Library', cv: 'CV Builder', skills: 'Developer Level', challenges: 'Challenges',
     watch: 'Watch & read', prepare: 'Interviews & notes', account: 'Account',
-    discussions: 'Discussions', paths: 'Learning Paths', reviews: 'Peer reviews',
+    discussions: 'Discussions', joinGroup: 'Learners’ group', paths: 'Learning Paths', reviews: 'Peer reviews',
   },
   common: {
     loading: 'Loading…', retry: 'Try again', save: 'Save', saving: 'Saving…', cancel: 'Cancel', delete: 'Delete',
@@ -871,6 +871,17 @@ export const en = {
     needFinished: 'Finish every task first.', needRepository: 'Add your repository link first.',
     ask: 'Ask for a peer review', askAgain: 'Ask for another review', asked: 'Review requested. You will be notified when someone takes it.',
     waiting: 'Your request is waiting for a reviewer.', inReview: '{name} is reviewing your project.', done: 'Reviewed by {name}.',
+  },
+  community: {
+    title: 'Learners’ group', subtitle: 'Ask, share what you built and learn with others on the same roadmap.',
+    joinTitle: 'Join the DevPath learners’ group',
+    joinBody: 'Discussions on the site open once more learners join. Until then, the group is where we talk.',
+    point1: 'Ask when you’re stuck, and help someone else when you can.', point2: 'News about new lessons, projects and features.',
+    point3: 'Study partners who started when you did.',
+    join: { telegram: 'Join the Telegram group', whatsapp: 'Join the WhatsApp group', group: 'Join the group' },
+    rules: 'Be kind, stay on programming topics, and never share passwords or personal data.',
+    soon: 'The group opens soon. Come back to this page for the link.',
+    faqTitle: 'Questions beginners ask',
   },
   discussions: {
     aboutStep: 'About:', unlinkStep: 'Not about this',

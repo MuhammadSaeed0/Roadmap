@@ -1,4 +1,5 @@
 import { inject } from '@angular/core';
+import { FeaturesService } from './core/features.service';
 import { Router, Routes } from '@angular/router';
 import { progressRedirect } from './features/progress/progress-redirect';
 import { trackChoiceGuard } from './core/track.guard';
@@ -40,7 +41,9 @@ const appRoutes: Routes = [
   { path: 'skills', loadComponent: () => import('./features/skills/skill-level.page'), data: { titleKey: 'nav.skills', helpId: 'skills', skin: 'snap' } },
   { path: 'settings', loadComponent: () => import('./features/settings/settings.page'), data: { titleKey: 'nav.settings', helpId: 'settings', skin: 'bird' } },
   { path: 'search', loadComponent: () => import('./features/search/search.page'), data: { titleKey: 'nav.search', helpId: 'search', skin: 'bird' } },
-  { path: 'discussions', loadComponent: () => import('./features/discussions/discussions.page'), data: { titleKey: 'nav.discussions', helpId: 'discussions', skin: 'chatgreen' } },
+  // Discussions come back when Features:Discussions is on; until then the address shows the learners' group and common questions.
+  { path: 'discussions', canMatch: [() => inject(FeaturesService).flags.discussions], loadComponent: () => import('./features/discussions/discussions.page'), data: { titleKey: 'nav.discussions', helpId: 'discussions', skin: 'chatgreen' } },
+  { path: 'discussions', loadComponent: () => import('./features/community/community.page'), data: { titleKey: 'nav.joinGroup', helpId: 'community', skin: 'chatgreen' } },
   { path: 'discussions/:id', loadComponent: () => import('./features/discussions/discussion-detail.page'), data: { titleKey: 'nav.discussions', helpId: 'discussion', skin: 'chatgreen' } },
   { path: 'reviews', loadComponent: () => import('./features/reviews/reviews.page'), data: { titleKey: 'nav.reviews', helpId: 'reviews', skin: 'gram' } },
   { path: 'paths', loadComponent: () => import('./features/paths/paths.page'), data: { titleKey: 'nav.paths', helpId: 'paths', skin: 'threads' } },

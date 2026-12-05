@@ -290,7 +290,8 @@ export class ShellComponent {
     ] },
     { key: 'nav.community', items: [
       { path: '/reviews', key: 'nav.reviews', icon: 'check-circle', feature: 'reviews' },
-      { path: '/discussions', key: 'nav.discussions', icon: 'message-square', feature: 'discussions' },
+      // While discussions are off, the same address invites learners to the group (features/community).
+      { path: '/discussions', key: this.features.discussions ? 'nav.discussions' : 'nav.joinGroup', icon: 'message-square' },
     ] },
   ];
   protected readonly moreGroupList = computed<NavGroup[]>(() => this.allMoreGroups

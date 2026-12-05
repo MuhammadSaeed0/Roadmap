@@ -2,9 +2,14 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 
 /** Optional pages the menus list only when they are switched on. */
-export interface SiteFeatures { discussions: boolean; reviews: boolean; }
+export interface SiteFeatures {
+  discussions: boolean;
+  reviews: boolean;
+  /** The learners' Telegram or WhatsApp group (Community:GroupUrl on the server), shown while discussions are off. */
+  communityUrl: string | null;
+}
 
-const OFF: SiteFeatures = { discussions: false, reviews: false };
+const OFF: SiteFeatures = { discussions: false, reviews: false, communityUrl: null };
 
 /**
  * The menu switches from the "Features" section of the server's configuration (appsettings.json), written into
@@ -19,7 +24,8 @@ export class FeaturesService {
 function read(document: Document): SiteFeatures {
   try {
     const raw = JSON.parse(document.getElementById('site-features')?.textContent ?? 'null') as Partial<SiteFeatures> | null;
-    return { discussions: raw?.discussions === true, reviews: raw?.reviews === true };
+    const url = typeof raw?.communityUrl === 'string' && raw.communityUrl.startsWith('https://') ? raw.communityUrl : null;
+    return { discussions: raw?.discussions === true, reviews: raw?.reviews === true, communityUrl: url };
   } catch {
     return OFF;
   }
