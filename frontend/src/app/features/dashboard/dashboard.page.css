@@ -85,3 +85,10 @@
 .placement-offer-text { flex: 1 1 240px; min-width: 0; }
 .placement-offer-text p { margin: 0; }
 .placement-offer .btn { flex: none; }
+
+/* Phones: 44px tap targets (the info button keeps its look; only its hit area grows). */
+@media (max-width: 960px) {
+  .info-btn { width: 44px; height: 44px; margin: -8px; }
+  .hero-phase a { display: inline-flex; align-items: center; min-height: 44px; }
+  .quick-action { min-height: 44px; }
+}

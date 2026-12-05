@@ -95,7 +95,7 @@ import { jobsDoc } from './jobs.content';
     .role-en { color: var(--muted, inherit); font-size: .9rem; margin-top: -.25rem; }
     .boards { list-style: none; padding: 0; }
     .boards li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-    .boards a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+    .boards a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; font-weight: 600; }
     .info-page .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }
     blockquote { margin: .5rem 0 0; padding: 10px 14px; border-inline-start: 3px solid var(--accent); background: var(--surface-2); border-radius: var(--radius-sm); }
   `,

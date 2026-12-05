@@ -141,3 +141,9 @@
   .pre-field-grid { grid-template-columns: minmax(0, 1fr); }
   .pre-filters .segmented { width: 100%; }
 }
+
+/* Phones: 44px tap targets. */
+@media (max-width: 960px) {
+  .pre-step { min-height: 44px; }
+  .pre-check { width: 44px; height: 44px; }
+}

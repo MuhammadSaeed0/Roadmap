@@ -142,6 +142,7 @@ export function matches(term: GlossaryTerm, query: string): boolean {
     .gl-item dd { margin: 0; }
     .gl-item dd p { margin: 0 0 4px; line-height: 1.7; }
     .gl-topic { display: inline-flex; align-items: center; gap: 4px; }
+    @media (max-width: 960px) { .gl-topic { min-height: 44px; } }
     @container (max-width: 640px) { .gl-item { grid-template-columns: minmax(0, 1fr); } }
     .gl-group, .gl-groups { scroll-margin-top: calc(var(--topbar-h) + 72px); }
   `,
