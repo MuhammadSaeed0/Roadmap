@@ -878,7 +878,7 @@ export const en = {
     joinBody: 'Discussions on the site open once more learners join. Until then, the group is where we talk.',
     point1: 'Ask when you’re stuck, and help someone else when you can.', point2: 'News about new lessons, projects and features.',
     point3: 'Study partners who started when you did.',
-    join: { telegram: 'Join the Telegram group', whatsapp: 'Join the WhatsApp group', group: 'Join the group' },
+    join: { telegram: 'Join the Telegram group', whatsapp: 'Join the WhatsApp community', group: 'Join the group' },
     rules: 'Be kind, stay on programming topics, and never share passwords or personal data.',
     soon: 'The group opens soon. Come back to this page for the link.',
     faqTitle: 'Questions beginners ask',
