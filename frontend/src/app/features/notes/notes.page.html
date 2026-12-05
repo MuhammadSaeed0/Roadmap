@@ -19,9 +19,13 @@
       <app-error-state [error]="data.error()" (retry)="data.reload()" />
     } @else if (data.value(); as notes) {
       @if (notes.length === 0) {
-        <app-empty-state icon="note" [title]="'notes.empty' | t" [message]="'notes.emptyHint' | t">
-          <button type="button" class="btn btn-primary btn-sm" (click)="createNew()">{{ 'notes.new' | t }}</button>
-        </app-empty-state>
+        @if (filtered()) {
+          <app-empty-state icon="search" [title]="'notes.noMatch' | t" />
+        } @else {
+          <app-empty-state icon="note" [title]="'notes.empty' | t" [message]="'notes.emptyHint' | t">
+            <button type="button" class="btn btn-primary" (click)="createNew()">{{ 'notes.new' | t }}</button>
+          </app-empty-state>
+        }
       } @else {
         <ul class="note-items" role="listbox" [attr.aria-label]="'notes.title' | t">
           @for (n of notes; track n.id) {
@@ -43,7 +47,15 @@
   </section>
 
   <section class="card note-editor" aria-labelledby="editor-h" data-tour="notes-editor">
-    @if (selectedId() === null) {
+    @if (selectedId() === null && data.value()?.length === 0 && !filtered()) {
+      <!-- No notes yet: an example in place of "select a note", shown only here and never saved. -->
+      <figure class="note-example">
+        <figcaption class="muted small">{{ 'notes.exampleLabel' | t }}</figcaption>
+        <p class="note-example-title">{{ 'notes.exampleTitle' | t }}</p>
+        <p class="note-example-body">{{ 'notes.exampleBody' | t }}</p>
+        <button type="button" class="btn btn-secondary" (click)="useExample()">{{ 'notes.useExample' | t }}</button>
+      </figure>
+    } @else if (selectedId() === null) {
       <app-empty-state icon="edit" [title]="'notes.selectNote' | t" />
     } @else {
       <form [formGroup]="form" (ngSubmit)="save()" novalidate class="stack">

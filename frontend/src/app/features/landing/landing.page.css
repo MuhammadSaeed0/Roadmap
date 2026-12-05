@@ -108,3 +108,8 @@ h3 { font-size: 1rem; margin: 0 0 6px; }
   .ld-fact:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .ld-steps, .ld-features { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Phones: the "read it now" links and the sign-in link get a 44px tap height, by padding. */
+@media (max-width: 960px) {
+  .ld-feature-link, .ld-have-account a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 0; }
+}

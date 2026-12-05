@@ -25,6 +25,7 @@ const PLACES: { key: ProjectPlace; path: string; icon: string }[] = [
     .places strong { color: var(--text); font-weight: 600; }
     .others { display: inline-flex; flex-wrap: wrap; gap: 6px 14px; }
     .others a { display: inline-flex; align-items: center; gap: 6px; }
+    @media (max-width: 960px) { .others a { min-height: 44px; } }
   `,
   template: `
     <p class="places">

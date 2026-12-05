@@ -19,3 +19,22 @@ describe('Arabic counts', () => {
     expect(interpolate('{a} من {b}', { a: 2, b: 5 })).toBe('2 من 5');
   });
 });
+
+describe('plural forms with one and two written out (Arabic) and one/other (English)', () => {
+  const ar = (n: number) => interpolate('{n|مرحلة واحدة مكتملة|مرحلتين مكتملتين|مراحل مكتملة|مرحلة مكتملة|مرحلة مكتملة}', { n });
+  it('writes one and two out, and agrees the adjective', () => {
+    expect(ar(1)).toBe('مرحلة واحدة مكتملة');
+    expect(ar(2)).toBe('مرحلتين مكتملتين');
+    expect(ar(3)).toBe('3 مراحل مكتملة');
+    expect(ar(10)).toBe('10 مراحل مكتملة');
+    expect(ar(11)).toBe('11 مرحلة مكتملة');
+    expect(ar(14)).toBe('14 مرحلة مكتملة');
+    expect(ar(100)).toBe('100 مرحلة مكتملة');
+    expect(ar(0)).toBe('0 مرحلة مكتملة');
+  });
+  it('gives English its singular and its verb', () => {
+    expect(interpolate('{n|topic is|topics are} due', { n: 1 })).toBe('1 topic is due');
+    expect(interpolate('{n|topic is|topics are} due', { n: 3 })).toBe('3 topics are due');
+    expect(interpolate('{n|topic|topics}', { n: 0 })).toBe('0 topics');
+  });
+});

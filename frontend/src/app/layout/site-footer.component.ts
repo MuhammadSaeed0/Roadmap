@@ -18,6 +18,8 @@ import { SITE_OWNER } from '../core/site-owner';
       <nav [attr.aria-label]="'footer.label' | t">
         <a routerLink="/">{{ 'footer.home' | t }}</a>
         <a routerLink="/about">{{ 'footer.about' | t }}</a>
+        <a routerLink="/faq">{{ 'footer.faq' | t }}</a>
+        <a routerLink="/jobs">{{ 'footer.jobs' | t }}</a>
         @if (owner.youtubeUrl) { <a [href]="owner.youtubeUrl" target="_blank" rel="noopener">{{ 'footer.channel' | t }}</a> }
         @if (owner.email) { <a [href]="'mailto:' + owner.email">{{ 'footer.contact' | t }}</a> }
         <a routerLink="/privacy">{{ 'footer.privacy' | t }}</a>

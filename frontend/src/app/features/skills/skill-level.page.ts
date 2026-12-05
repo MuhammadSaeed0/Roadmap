@@ -50,9 +50,31 @@ type SkillsTab = 'level' | 'progress' | 'reviews' | 'career' | 'certificates';
     .check-items { display: flex; flex-direction: column; gap: 14px; margin: 10px 0; padding: 0; list-style: none; }
     .check-item { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--border); }
     .check-item:first-child { padding-top: 0; border-top: 0; }
-    .cat-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 32px; margin-top: 12px; }
-    .cat { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    .cat-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 0.88rem; }
+    .cat-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 32px; margin-top: 12px; }
+    .cat { min-width: 0; border-bottom: 1px solid var(--border); }
+    .cat-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; min-height: 44px; font-size: 0.88rem; cursor: pointer; list-style: none; }
+    .cat-head::-webkit-details-marker, .level-details summary::-webkit-details-marker { display: none; }
+    .cat-head .small { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+    .cat-head .icon, .level-details summary .icon { transition: transform .15s; }
+    .cat[open] .cat-head .icon, .level-details[open] summary .icon { transform: rotate(180deg); }
+    .cat-body { display: flex; flex-direction: column; gap: 6px; padding: 0 0 12px; }
+    .cat-body p { margin: 0; }
+    .score-line { font-size: clamp(1.3rem, 3vw, 1.75rem); font-weight: 800; margin: 0 0 8px; }
+    .next-step { margin: 0; line-height: 1.7; }
+    .next-step a { display: inline-flex; align-items: center; min-height: 44px; }
+    .level-details summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 700; list-style: none; }
+    .level-details-body { padding-top: 12px; }
+    .next-title { margin-top: 20px; }
+    .actions a { display: inline-flex; align-items: center; min-height: 44px; }
+    /* The sections under the skill groups open on tap, title only until then. */
+    .fold > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; }
+    .fold > summary::-webkit-details-marker { display: none; }
+    .fold > summary .card-title { margin: 0; }
+    .fold > summary > .icon { flex: none; transition: transform .15s; }
+    .fold[open] > summary { margin-bottom: 12px; }
+    .fold[open] > summary > .icon { transform: rotate(180deg); }
+    .fold .stat-cards { gap: 12px; }
+    @media (prefers-reduced-motion: reduce) { .fold > summary > .icon, .cat-head .icon, .level-details summary .icon { transition: none; } }
     .cat-head strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .evidence-mini { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; font-size: 0.74rem; color: var(--muted); }
     .req { padding: 12px 0; border-top: 1px solid var(--border); }
@@ -101,10 +123,27 @@ type SkillsTab = 'level' | 'progress' | 'reviews' | 'career' | 'certificates';
     } @else if (data.error()) {
       <app-error-state [error]="data.error()" (retry)="data.reload()" />
     } @else if (data.value(); as d) {
-      <section class="card focus-card" aria-labelledby="lvl-h" data-tour="skills-level">
+      <!-- One headline number, the score out of 100, and one next step; the level, points and thresholds are under
+           "Level details", and each skill group opens on tap. The numbers and their calculation are unchanged. -->
+      <section class="card focus-card" aria-labelledby="score-h" data-tour="skills-level">
         <div class="level-hero">
-          <app-progress-ring [value]="d.overall" [size]="132" [label]="'devLevel.overall' | t" />
+          <app-progress-ring [value]="d.overall" [size]="132" [label]="'devLevel.overallLine' | t: { score: (d.overall | fmtNum: 0) }" />
           <div>
+            <h2 id="score-h" class="score-line">{{ 'devLevel.scoreHeadline' | t: { score: (d.overall | fmtNum: 0) } }}</h2>
+            @if (nextStep(); as step) {
+              <p class="next-step">{{ 'devLevel.nextStep' | t }}
+                @if (link(step.ref); as l) { <a [routerLink]="l" [fragment]="fragment(step.ref)">{{ actionText(step) }}</a> } @else { <span>{{ actionText(step) }}</span> }
+              </p>
+            } @else {
+              <p class="next-step">{{ (d.nextLevel ? 'devLevel.nextStepChecks' : 'devLevel.topLevel') | t }}</p>
+            }
+          </div>
+        </div>
+      </section>
+
+      <details class="card level-details" data-tour="skills-next">
+        <summary><span>{{ 'devLevel.details' | t }}</span> <app-icon name="chevron-down" [size]="18" /></summary>
+        <div class="level-details-body">
             <p class="eyebrow" id="lvl-h">{{ 'devLevel.currentLevel' | t }}</p>
             <p class="level-name" data-testid="level-name">{{ 'devLevel.levels.' + d.level | t }}</p>
             <p class="small muted">
@@ -118,8 +157,6 @@ type SkillsTab = 'level' | 'progress' | 'reviews' | 'career' | 'certificates';
             } @else {
               <p class="callout callout-success small"><app-icon name="award" /> {{ 'devLevel.topLevel' | t }}</p>
             }
-          </div>
-        </div>
         @if (d.xpAheadOfSkills) {
           <p class="callout callout-warn small" role="status">
             <app-icon name="alert" /> {{ 'devLevel.xpAhead' | t: { xpLevel: ('devLevel.levels.' + d.xpLevel | t), level: ('devLevel.levels.' + d.level | t) } }}
@@ -137,12 +174,10 @@ type SkillsTab = 'level' | 'progress' | 'reviews' | 'career' | 'certificates';
           <span class="tier" data-tier="QuizVerified">{{ 'devLevel.verifiedXp' | t: { xp: (d.stats.verifiedPoints | fmtNum) } }}</span>
           <span class="tier" data-tier="SelfReported">{{ 'devLevel.selfReportedXp' | t: { xp: (d.stats.selfReportedPoints | fmtNum) } }}</span>
         </div>
-      </section>
 
-      <section class="card" aria-labelledby="next-h" data-tour="skills-next">
-        <h2 id="next-h" class="card-title"><app-icon name="target" />
+        <h3 id="next-h" class="card-title next-title"><app-icon name="target" />
           @if (d.nextLevel) { {{ 'devLevel.nextTitle' | t: { level: ('devLevel.levels.' + d.nextLevel | t) } }} } @else { {{ 'devLevel.nextTitleTop' | t }} }
-        </h2>
+        </h3>
         @if (d.nextLevelRequirements.length === 0) {
           <p class="muted">{{ 'devLevel.nothingMissing' | t }}</p>
         }
@@ -164,32 +199,36 @@ type SkillsTab = 'level' | 'progress' | 'reviews' | 'career' | 'certificates';
             }
           </div>
         }
-      </section>
+        </div>
+      </details>
 
       <section class="card" aria-labelledby="cat-h" data-tour="skills-categories">
         <h2 id="cat-h" class="card-title"><app-icon name="chart" /> {{ 'devLevel.categoriesTitle' | t }}</h2>
         <p class="small muted">{{ 'devLevel.categoriesIntro' | t }}</p>
         <div class="cat-list">
           @for (c of d.categories; track c.key) {
-            <div class="cat">
-              <div class="cat-head">
+            <details class="cat">
+              <summary class="cat-head">
                 <strong>{{ 'devLevel.categories.' + c.key | t }}</strong>
-                <span class="small"><span class="num">{{ c.score | fmtNum: 1 }}</span> · {{ 'devLevel.proficiency.' + c.proficiency | t }}</span>
+                <span class="small"><span class="num">{{ c.score | fmtNum: 0 }}</span> <app-icon name="chevron-down" [size]="16" /></span>
+              </summary>
+              <div class="cat-body">
+                <p class="small">{{ 'devLevel.proficiency.' + c.proficiency | t }} · <span class="num">{{ c.score | fmtNum: 1 }}</span></p>
+                <app-progress-bar [value]="c.score" [small]="true" [tone]="tone(c.score)" [label]="'devLevel.categories.' + c.key | t" />
+                <div class="evidence-mini">
+                  @for (e of shown(c.evidence); track e.kind) {
+                    <span>{{ 'devLevel.evidence.' + e.kind | t }} {{ e.score | fmtNum: 0 }}</span>
+                  }
+                </div>
               </div>
-              <app-progress-bar [value]="c.score" [small]="true" [tone]="tone(c.score)" [label]="'devLevel.categories.' + c.key | t" />
-              <div class="evidence-mini">
-                @for (e of shown(c.evidence); track e.kind) {
-                  <span>{{ 'devLevel.evidence.' + e.kind | t }} {{ e.score | fmtNum: 0 }}</span>
-                }
-              </div>
-            </div>
+            </details>
           }
         </div>
       </section>
 
       <div class="grid grid-2">
-        <section class="card" aria-labelledby="weak-h" data-tour="skills-weak">
-          <h2 id="weak-h" class="card-title"><app-icon name="alert" /> {{ 'devLevel.weakTitle' | t }}</h2>
+        <details class="card fold" data-tour="skills-weak">
+          <summary><h2 id="weak-h" class="card-title"><app-icon name="alert" /> {{ 'devLevel.weakTitle' | t }}</h2> <app-icon name="chevron-down" [size]="18" /></summary>
           @if (d.weakCategories.length === 0 && d.weakTopics.length === 0) {
             <p class="muted">{{ 'devLevel.noWeak' | t }}</p>
           } @else {
@@ -208,10 +247,10 @@ type SkillsTab = 'level' | 'progress' | 'reviews' | 'career' | 'certificates';
               </ul>
             }
           }
-        </section>
+        </details>
 
-        <section class="card" aria-labelledby="chk-h" data-tour="skills-checks">
-          <h2 id="chk-h" class="card-title"><app-icon name="flask" /> {{ 'devLevel.checksTitle' | t }}</h2>
+        <details class="card fold" data-tour="skills-checks">
+          <summary><h2 id="chk-h" class="card-title"><app-icon name="flask" /> {{ 'devLevel.checksTitle' | t }}</h2> <app-icon name="chevron-down" [size]="18" /></summary>
           <p class="small muted">{{ 'devLevel.checksIntro' | t }}</p>
           <ul class="check-items" role="list">
             @for (a of d.assessment.slice(0, showAllChecks() ? 99 : 5); track a.category) {
@@ -238,11 +277,11 @@ type SkillsTab = 'level' | 'progress' | 'reviews' | 'career' | 'certificates';
               {{ (showAllChecks() ? 'devLevel.showFewer' : 'devLevel.showAll') | t }}
             </button>
           }
-        </section>
+        </details>
       </div>
 
-      <section class="card table-card" aria-labelledby="tech-h" data-tour="skills-profile">
-        <h2 id="tech-h" class="card-title"><app-icon name="layers" /> {{ 'devLevel.profileTitle' | t }}</h2>
+      <details class="card table-card fold" data-tour="skills-profile">
+        <summary><h2 id="tech-h" class="card-title"><app-icon name="layers" /> {{ 'devLevel.profileTitle' | t }}</h2> <app-icon name="chevron-down" [size]="18" /></summary>
         <div class="table-scroll">
           <table class="table">
             <caption class="sr-only">{{ 'devLevel.profileTitle' | t }}</caption>
@@ -280,20 +319,20 @@ type SkillsTab = 'level' | 'progress' | 'reviews' | 'career' | 'certificates';
             </tbody>
           </table>
         </div>
-      </section>
+      </details>
 
-      <section aria-labelledby="stats-h">
-        <h2 id="stats-h" class="section-title">{{ 'devLevel.statsTitle' | t }}</h2>
+      <details class="card fold">
+        <summary><h2 id="stats-h" class="card-title"><app-icon name="chart" /> {{ 'devLevel.statsTitle' | t }}</h2> <app-icon name="chevron-down" [size]="18" /></summary>
         <div class="grid grid-4 stat-cards">
           @for (s of statCards(); track s.key) {
             <div class="card stat-card"><span class="stat-label">{{ 'devLevel.stats.' + s.key | t }}</span><span class="stat-value">{{ s.value }}</span></div>
           }
         </div>
-      </section>
+      </details>
 
       <div class="grid grid-2">
-        <section class="card" aria-labelledby="tx-h" data-tour="skills-history">
-          <h2 id="tx-h" class="card-title"><app-icon name="clock" /> {{ 'devLevel.historyTitle' | t }}</h2>
+        <details class="card fold" data-tour="skills-history">
+          <summary><h2 id="tx-h" class="card-title"><app-icon name="clock" /> {{ 'devLevel.historyTitle' | t }}</h2> <app-icon name="chevron-down" [size]="18" /></summary>
           @let rows = history() ?? d.recentTransactions;
           @if (rows.length === 0) { <p class="muted">{{ 'devLevel.noHistory' | t }}</p> }
           @for (x of rows; track x.id) {
@@ -309,10 +348,10 @@ type SkillsTab = 'level' | 'progress' | 'reviews' | 'career' | 'certificates';
           } @else if (history() && hasMore()) {
             <button type="button" class="btn btn-ghost btn-sm" (click)="loadHistory()">{{ 'devLevel.more' | t }}</button>
           }
-        </section>
+        </details>
 
-        <section class="card" aria-labelledby="how-h">
-          <h2 id="how-h" class="card-title"><app-icon name="info" /> {{ 'devLevel.howTitle' | t }}</h2>
+        <details class="card fold">
+          <summary><h2 id="how-h" class="card-title"><app-icon name="info" /> {{ 'devLevel.howTitle' | t }}</h2> <app-icon name="chevron-down" [size]="18" /></summary>
           <ul class="check-list small" role="list">
             @for (k of howKeys; track k) { <li><app-icon name="check" [size]="13" /> {{ 'devLevel.how.' + k | t }}</li> }
           </ul>
@@ -324,7 +363,7 @@ type SkillsTab = 'level' | 'progress' | 'reviews' | 'career' | 'certificates';
               }
             </ul>
           }
-        </section>
+        </details>
       </div>
     }
     }
@@ -371,6 +410,15 @@ export default class SkillLevelPage {
       { key: 'hours', value: n(s.learningHours, 1) },
       { key: 'mastered', value: n(s.technologiesMastered) },
     ];
+  });
+
+  /**
+   * The one next step under the score: the first action of the next level's requirements that opens something to do
+   * (a quiz, an exercise, a project task); without one, the first action at all.
+   */
+  protected readonly nextStep = computed(() => {
+    const actions = this.data.value()?.nextLevelRequirements.flatMap(n => n.actions) ?? [];
+    return actions.find(a => this.link(a.ref) !== null) ?? actions[0] ?? null;
   });
 
   protected tone(score: number): Tone { return score < 25 ? 'danger' : score < 50 ? 'warning' : score < 80 ? 'accent' : 'success'; }

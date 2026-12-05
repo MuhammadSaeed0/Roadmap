@@ -107,6 +107,17 @@ export default class NotesPage {
     void this.router.navigate([], { queryParams: { id }, replaceUrl: true });
   }
 
+  /** The list is narrowed by a search or a topic or project, so "nothing here" means no match, not no notes. */
+  protected readonly filtered = computed(() => !!this.q() || this.topicFilter() != null || this.projectFilter() != null);
+
+  /** Starts a new note from the example in the empty state; nothing is saved until the learner saves it. */
+  protected async useExample(): Promise<void> {
+    if (!(await this.canLeave())) return;
+    this.startNew();
+    this.form.patchValue({ title: this.i18n.t('notes.exampleTitle'), content: this.i18n.t('notes.exampleBody') });
+    this.form.markAsDirty();
+  }
+
   protected async createNew(): Promise<void> {
     if (await this.canLeave()) this.startNew();
   }

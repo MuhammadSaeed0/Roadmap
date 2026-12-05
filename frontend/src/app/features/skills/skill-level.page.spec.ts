@@ -71,13 +71,37 @@ describe('SkillLevelPage', () => {
     expect([...el.querySelectorAll('[role="tab"]')].map(t => t.textContent?.trim())).toEqual(['Your level', 'Progress', 'Reviews & sessions', 'Job readiness', 'Certificates']);
   });
 
-  it('shows the level, the competency gap warning and what the next level needs, with links', async () => {
+  it('leads with the score out of 100 and one next step, with the level and points under Level details', async () => {
     const el = await render('en');
-    expect(el.querySelector('[data-testid="level-name"]')?.textContent).toContain('Junior Developer');
-    const hero = el.querySelector('[data-tour="skills-level"]')!.textContent!;
-    expect(hero).toContain('Your points alone would make you Mid-Level Developer');
-    expect(hero).toContain('1,800 XP verified or evidenced');
+    const hero = el.querySelector('[data-tour="skills-level"]')!;
+    expect(hero.querySelector('h2')!.textContent).toContain('Your score: 31 out of 100');
+    // One next step, a link to something to do.
+    const step = hero.querySelector<HTMLAnchorElement>('.next-step a')!;
+    expect(step.textContent).toContain('Pass the quiz of “Indexes”');
+    expect(step.getAttribute('href')).toBe('/topics/41#quiz');
+    // The level, the points and the thresholds are not in the headline any more.
+    expect(hero.textContent).not.toContain('XP');
+    expect(hero.querySelector('[data-testid="level-name"]')).toBeNull();
 
+    const details = el.querySelector<HTMLDetailsElement>('details.level-details')!;
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')!.textContent).toContain('Level details');
+    expect(details.querySelector('[data-testid="level-name"]')?.textContent).toContain('Junior Developer');
+    expect(details.textContent).toContain('Your points alone would make you Mid-Level Developer');
+    expect(details.textContent).toContain('1,800 XP verified or evidenced');
+    expect(details.querySelectorAll('.rung').length).toBeGreaterThan(0);
+  });
+
+  it('collapses each skill group to its title and score', async () => {
+    const el = await render('en');
+    const groups = [...el.querySelectorAll<HTMLDetailsElement>('[data-tour="skills-categories"] details.cat')];
+    expect(groups.length).toBeGreaterThan(0);
+    expect(groups.every(g => !g.open)).toBe(true);
+    expect(groups[0].querySelector('summary')!.textContent).toMatch(/\d/);
+  });
+
+  it('lists what the next level needs, with links, under Level details', async () => {
+    const el = await render('en');
     const next = el.querySelector('[data-tour="skills-next"]')!;
     expect(next.textContent).toContain('What you need for Mid-Level Developer');
     expect(next.textContent).toContain('Database design and SQL score');
