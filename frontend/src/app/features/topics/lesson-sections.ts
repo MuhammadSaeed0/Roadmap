@@ -77,10 +77,10 @@ export class FoldHeadComponent {
 /** The body of a lesson section: hidden while folded (kept in the page, so answers and a playing video survive). */
 @Directive({
   selector: '[appFoldBody]',
-  host: { '[id]': "appFoldBody() + '-body'", '[hidden]': '!open()' },
+  host: { '[id]': "sections ? appFoldBody() + '-body' : null", '[hidden]': '!open()' },
 })
 export class FoldBodyDirective {
   readonly appFoldBody = input.required<FoldingSection>();
-  private readonly sections = inject(LessonSections, { optional: true });
+  protected readonly sections = inject(LessonSections, { optional: true });
   protected readonly open = computed(() => !this.sections || this.sections.isOpen(this.appFoldBody()));
 }
