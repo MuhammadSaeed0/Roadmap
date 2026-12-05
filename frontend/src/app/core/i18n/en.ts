@@ -29,7 +29,7 @@ export const en = {
     lastUpdated: 'Updated {date}', filters: 'Filters', yes: 'Yes', no: 'No', percent: '{n}%', breadcrumb: 'Breadcrumb', mode: 'Mode',
   },
   errors: {
-    title: 'Something went wrong', offline: 'Cannot reach the DevPath API.', server: 'The server had a problem. Please try again.',
+    title: 'Something went wrong', offline: 'Can’t reach DevPath right now. Check your connection and try again.', server: 'The server had a problem. Please try again.',
     notFound: 'We couldn’t find that page or record.', generic: 'Unexpected error.',
     codes: {
       phase_not_finished: 'Complete or skip every topic of this phase first.', certificate_revoked: 'This certificate was revoked.',
@@ -42,8 +42,8 @@ export const en = {
       quiz_invalid_answers: 'Answer every question once, then submit again.',
       not_found: 'That record no longer exists.', attempt_required: 'Write and save your own attempt before revealing the solution.',
       no_more_hints: 'All hints are already revealed.', task_locked: 'This change request is still locked.',
-      validation_failed: 'Please fix the highlighted fields.', database_error: 'The database is unavailable. Is SQL Server running?',
-      server_error: 'The server had a problem. Please try again.', offline: 'Cannot reach the DevPath API. Is the backend running?',
+      validation_failed: 'Please fix the highlighted fields.', database_error: 'We couldn’t save or load that just now. Try again in a moment.',
+      server_error: 'The server had a problem. Please try again.', offline: 'Can’t reach DevPath right now. Check your connection and try again.',
       concurrency_conflict: 'Someone else changed this record. Reload and try again.', request_failed: 'The request failed.',
       required: 'This field is required.', notFound: 'The linked item doesn’t exist.', futureDate: 'The date can’t be in the future.',
       unknown: 'Unexpected error.',
@@ -66,7 +66,7 @@ export const en = {
     },
   },
   apiBanner: {
-    title: 'The API is offline', body: 'Start the backend with “dotnet run” in backend/DevPath.Api, then try again.', retry: 'Check again',
+    title: 'Can’t reach DevPath', body: 'Check your internet connection, then try again.', retry: 'Check again',
   },
   auth: {
     signInTitle: 'Sign in to DevPath', signInBody: 'Welcome back. Pick up where you left off.',
@@ -102,7 +102,7 @@ export const en = {
       wrong_password: 'The current password is incorrect.',
       rate_limited: 'Too many attempts. Wait a minute and try again.',
       validation_failed: 'Check the highlighted fields and try again.',
-      offline: 'Cannot reach the DevPath API. Is the backend running?',
+      offline: 'Can’t reach DevPath right now. Check your connection and try again.',
       generic: 'Something went wrong. Please try again.',
     },
   },
@@ -632,7 +632,7 @@ export const en = {
     searchPlaceholder: 'Search resources…', empty: 'No resources match these filters.', verifyHelp: 'Requires an internet connection.',
   },
   notes: {
-    title: 'My Notes', subtitle: 'Your personal knowledge base, stored in SQL Server.', new: 'New note', titleLabel: 'Title',
+    title: 'My Notes', subtitle: 'Your own notes on what you learn, saved to your account.', new: 'New note', titleLabel: 'Title',
     contentLabel: 'Content', linkTo: 'Linked to', linkNone: 'Not linked', linkTopic: 'Topic', linkProject: 'Project',
     searchPlaceholder: 'Search notes…', empty: 'No notes yet', emptyHint: 'Capture what you learn — notes can be linked to topics, projects, tasks and interview questions.',
     deleteConfirm: 'Delete the note “{title}”? This can’t be undone.', deleted: 'Note deleted', saved: 'Note saved',
