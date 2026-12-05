@@ -75,6 +75,8 @@ export const workspaceEn = {
     loadingPython: 'Loading Python (about 13 MB, only the first time)…', stopped: 'Stopped.', noCode: 'There is no code to run yet.', loadingCompiler: 'Loading the C# compiler (about 9 MB, only the first time)…',
     compileFailed: 'Build failed with {n} error(s). See Problems.', outputTruncated: 'The output was cut off at 100,000 characters.',
     finishedIn: 'Finished in {ms} ms.', typeErrors: '{n} type error(s): see Problems. The preview runs anyway.', previewUpdated: 'Preview updated.',
+    previewLink: 'The link “{href}” stays in the preview: it isn’t a file in this workspace. Add that page (for example courses.html) and link to it to open it here.',
+    previewForm: 'The form was sent, but the preview has no server to receive it. Handle the submit event in JavaScript (event.preventDefault()) to use its data.',
     timeout: 'Stopped: it ran too long (is there an endless loop?). The runner was restarted.',
     runnerUnavailable: 'The code runner couldn’t start. Reload the page and try again.',
     importEmpty: 'The zip has no text files to import.', importReplace: 'Replace the workspace with the {n} files from the zip?',

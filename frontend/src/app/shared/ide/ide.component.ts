@@ -632,6 +632,9 @@ export class IdeComponent implements OnDestroy {
         this.print(data.level, data.text);
         if (data.level === 'error' && this.panel() !== 'output') this.panel.set('output');
       }
+      // A link or a form the preview kept from leaving (runners/preview/bridge.js).
+      else if (data.type === 'link') this.print('warn', this.i18n.t('ide.previewLink', { href: String(data.href).slice(0, 200) }));
+      else if (data.type === 'form') this.print('warn', this.i18n.t('ide.previewForm'));
     });
   }
 
