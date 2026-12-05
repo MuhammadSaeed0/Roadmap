@@ -1,4 +1,5 @@
 import { SiteFooterComponent } from './site-footer.component';
+import { GuestSignupBarComponent } from './guest-signup-bar.component';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -36,7 +37,7 @@ const NARROW_MAX = 960;
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, TranslatePipe, GlobalSearchComponent, SideNavComponent,
-    ToastHostComponent, ConfirmDialogComponent, SessionDialogComponent, HelpMenuComponent, NotificationBellComponent, TourOverlayComponent, TourWelcomeComponent, SiteFooterComponent],
+    ToastHostComponent, ConfirmDialogComponent, SessionDialogComponent, HelpMenuComponent, NotificationBellComponent, TourOverlayComponent, TourWelcomeComponent, SiteFooterComponent, GuestSignupBarComponent],
   template: `
     <a class="skip-link" href="#main">{{ 'common.skipToContent' | t }}</a>
 
@@ -54,10 +55,28 @@ const NARROW_MAX = 960;
         @if (!deciding()) {
         @if (authLayout()) {
           <header class="topbar auth-topbar">
-            <span class="brand auth-brand">
+            <a class="brand auth-brand" routerLink="/" [attr.aria-label]="'app.name' | t">
+              <!-- Phones show the mark (the name is in the tab title); wide screens keep the name as before. -->
+              <span class="auth-brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" width="32" height="32">
+                  <rect width="32" height="32" rx="9" fill="var(--bar-mark, var(--accent))" />
+                  <path d="M9 21.5 14 16l-5-5.5M16.5 22h7" fill="none" stroke="var(--bar-mark-ink, #fff)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
               <span class="brand-text"><strong>{{ 'app.name' | t }}</strong></span>
-            </span>
+            </a>
             <div class="topbar-actions">
+              @if (guest()) {
+                <!-- Phones only (styles.css): a visitor can sign in or start from the top of every public page. -->
+                <nav class="guest-cta" [attr.aria-label]="'guestBar.accountLabel' | t">
+                  @if (pagePath() !== '/sign-in') {
+                    <a class="guest-signin" routerLink="/sign-in" [queryParams]="guestReturn()">{{ 'guestBar.signIn' | t }}</a>
+                  }
+                  @if (pagePath() !== '/sign-up') {
+                    <a class="btn btn-primary btn-sm guest-start" routerLink="/sign-up" [queryParams]="guestReturn()">{{ 'guestBar.start' | t }}</a>
+                  }
+                </nav>
+              }
               <ng-container *ngTemplateOutlet="prefs" />
             </div>
           </header>
@@ -160,6 +179,10 @@ const NARROW_MAX = 960;
           <router-outlet />
         </main>
         @if (authLayout() && !deciding()) { <app-site-footer /> }
+        @if (signupBar() && guest() && !deciding()) {
+          <!-- Re-made for each page, so it watches that page's hero. -->
+          @for (page of [pagePath()]; track page) { <app-guest-signup-bar [returnUrl]="page" /> }
+        }
 
         @if (!authLayout() && !deciding() && auth.account()) {
           <!-- Phones and tablets: the same five pages as a tab bar, and "More" opens every other page in a sheet. -->
@@ -261,6 +284,18 @@ export class ShellComponent {
 
   private readonly features = inject(FeaturesService).flags;
 
+  /** A visitor without an account, once the session check has answered (so a signed-in learner never sees a flash of it). */
+  protected readonly guest = computed(() => this.auth.ready() && !this.auth.account());
+  /** The page asks for the sign-up bar at the bottom (route data `signupBar`: the front page, /pre-roadmap, /roadmap). */
+  protected readonly signupBar = signal(false);
+  /** The address without its query, e.g. "/roadmap". */
+  protected readonly pagePath = computed(() => this.url().split(/[?#]/)[0] || '/');
+  /** Sign-in and sign-up come back to the public page the visitor was reading (not to the account pages themselves). */
+  protected readonly guestReturn = computed(() => {
+    const path = this.pagePath();
+    return path === '/' || /^\/(sign-in|sign-up|forgot-password|reset-password)/.test(path) ? {} : { returnUrl: path };
+  });
+
   /** The five pages a beginner uses most: in the top bar on wide screens and the tab bar on phones. */
   protected readonly primary: readonly NavItem[] = [
     { path: '/', key: 'nav.dashboard', tab: 'nav.tab.dashboard', icon: 'dashboard' },
@@ -342,6 +377,7 @@ export class ShellComponent {
       this.i18n.pageKey.set((r.snapshot.data['titleKey'] as string) ?? null);
       this.i18n.descriptionKey.set((r.snapshot.data['descriptionKey'] as string) ?? null);
       this.authLayout.set(r.snapshot.data['layout'] === 'auth');
+      this.signupBar.set(r.snapshot.data['signupBar'] === true);
       this.deciding.set(false);
       // Each page borrows the look of a familiar app; styles in skins.css key off <html data-skin>.
       const skin = r.snapshot.data['skin'] as string | undefined;

@@ -873,6 +873,9 @@ export const en = {
     ask: 'Ask for a peer review', askAgain: 'Ask for another review', asked: 'Review requested. You will be notified when someone takes it.',
     waiting: 'Your request is waiting for a reviewer.', inReview: '{name} is reviewing your project.', done: 'Reviewed by {name}.',
   },
+  guestBar: {
+    label: 'Create an account', accountLabel: 'Your account', text: 'Create a free account to save your progress', start: 'Start free', signIn: 'Sign in',
+  },
   community: {
     title: 'Learners’ group', subtitle: 'Ask, share what you built and learn with others on the same roadmap.',
     joinTitle: 'Join the DevPath learners’ group',

@@ -1,4 +1,4 @@
-<app-page-header [title]="'publicRoadmap.title' | t" [subtitle]="'publicRoadmap.subtitle' | t" />
+<app-page-header [title]="'publicRoadmap.title' | t" [subtitle]="'publicRoadmap.subtitle' | t" data-signup-hero />
 
 @if (catalog.initialLoading() || (catalog.value() && phases().length === 0 && !catalog.error())) {
   @for (i of [1, 2, 3, 4]; track i) { <div class="card"><app-skeleton [rows]="2" [height]="22" /></div> }
