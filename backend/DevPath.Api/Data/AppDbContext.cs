@@ -28,6 +28,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
     public DbSet<TrackPhase> TrackPhases => Set<TrackPhase>();
     public DbSet<UserTrack> UserTracks => Set<UserTrack>();
     public DbSet<TopicDemand> TopicDemand => Set<TopicDemand>();
+    public DbSet<JobAd> JobAds => Set<JobAd>();
+    public DbSet<SkillTag> SkillTags => Set<SkillTag>();
+    public DbSet<SkillTagTopic> SkillTagTopics => Set<SkillTagTopic>();
     public DbSet<TopicPrerequisite> TopicPrerequisites => Set<TopicPrerequisite>();
     public DbSet<Resource> Resources => Set<Resource>();
     public DbSet<ResourceTopic> ResourceTopics => Set<ResourceTopic>();
@@ -156,6 +159,38 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
             e.Property(x => x.PeriodTo).HasMaxLength(10);
             e.HasIndex(x => x.TopicId);
             e.HasOne(x => x.Topic).WithMany(t => t.Demand).HasForeignKey(x => x.TopicId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ---------- Job-market gap report ----------
+        b.Entity<JobAd>(e =>
+        {
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.CompanyName).HasMaxLength(200);
+            e.Property(x => x.City).HasMaxLength(100);
+            e.Property(x => x.Seniority).HasMaxLength(50);
+            // 450 characters keeps the unique index inside SQL Server's key size limit.
+            e.Property(x => x.SourceUrl).HasMaxLength(450);
+            e.HasIndex(x => x.SourceUrl).IsUnique();
+            e.Property(x => x.Country).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Source).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.RoleType).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => x.PostedAt);
+        });
+
+        b.Entity<SkillTag>(e =>
+        {
+            e.HasIndex(x => x.Key).IsUnique();
+            e.Property(x => x.Key).HasMaxLength(50);
+            e.Property(x => x.NameEn).HasMaxLength(100);
+            e.Property(x => x.NameAr).HasMaxLength(100);
+        });
+
+        b.Entity<SkillTagTopic>(e =>
+        {
+            e.HasKey(x => new { x.SkillTagId, x.TopicId });
+            e.HasIndex(x => x.TopicId);
+            e.HasOne(x => x.SkillTag).WithMany(t => t.Topics).HasForeignKey(x => x.SkillTagId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Topic).WithMany().HasForeignKey(x => x.TopicId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<Topic>(e =>
@@ -734,6 +769,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
         b.Entity<QuizQuestion>().HasQueryFilter(x => !x.Topic.IsDraft || ShowDrafts);
         b.Entity<TopicLesson>().HasQueryFilter(x => !x.Topic.IsDraft || ShowDrafts);
         b.Entity<CuratedVideo>().HasQueryFilter(x => !x.Topic.IsDraft || ShowDrafts);
+        b.Entity<SkillTagTopic>().HasQueryFilter(x => !x.Topic.IsDraft || ShowDrafts);
         // Library projects and resources link to several topics: hidden when every linked topic is a draft.
         b.Entity<GuidedProject>().HasQueryFilter(x => !x.TopicLinks.Any() || x.TopicLinks.Any(l => !l.Topic.IsDraft) || ShowDrafts);
         b.Entity<Resource>().HasQueryFilter(x => !x.TopicLinks.Any() || x.TopicLinks.Any(l => !l.Topic.IsDraft) || ShowDrafts);

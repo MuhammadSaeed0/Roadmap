@@ -1,0 +1,32 @@
+{
+  "$comment": "The one list of job-ad skill tags and the roadmap topics that teach each one (by topic slug, in learning order). The seeder copies it into SkillTag/SkillTagTopic; the app reads it through /api/market-gap, and tools/market-research/analyze.mjs reads the topics of every taxonomy entry that names a tag. Aliases are the other names an imported ad may use for the tag.",
+  "tags": [
+    { "key": "csharp", "nameEn": "C#", "nameAr": "سي شارب C#", "aliases": ["C# .NET", "C#.NET", "CSharp"], "topics": ["cs-variables-types", "cs-methods", "cs-collections", "cs-exceptions"] },
+    { "key": "oop", "nameEn": "OOP", "nameAr": "البرمجة الكائنية OOP", "aliases": ["Object-oriented programming", "Object-oriented design"], "topics": ["oop-classes-objects", "oop-inheritance", "oop-polymorphism", "oop-interfaces"] },
+    { "key": "solid", "nameEn": "SOLID", "nameAr": "مبادئ SOLID", "aliases": [], "topics": ["oop-solid"] },
+    { "key": "design-patterns", "nameEn": "Design patterns", "nameAr": "أنماط التصميم Design Patterns", "aliases": ["Design Patterns", "Software design patterns"], "topics": ["arch-design-patterns"] },
+    { "key": "linq", "nameEn": "LINQ", "nameAr": "LINQ", "aliases": [], "topics": ["linq-fundamentals", "linq-advanced"] },
+    { "key": "async", "nameEn": "Async programming", "nameAr": "البرمجة غير المتزامنة async", "aliases": ["async/await", "Async programming"], "topics": ["cs-async-await"] },
+    { "key": "aspnet-core", "nameEn": "ASP.NET Core Web API", "nameAr": "ASP.NET Core Web API", "aliases": ["ASP.NET Core", ".NET Core", ".NET", "Web API", "ASP.NET", "ASP.NET MVC", "MVC"], "topics": ["api-startup", "api-controllers-routing", "api-dependency-injection", "api-middleware"] },
+    { "key": "rest-api", "nameEn": "REST APIs", "nameAr": "REST APIs", "aliases": ["REST", "RESTful APIs", "OpenAPI/Swagger", "Swagger", "OpenAPI"], "topics": ["api-http-rest", "api-status-codes"] },
+    { "key": "auth", "nameEn": "Authentication / JWT", "nameAr": "تسجيل الدخول والصلاحيات JWT", "aliases": ["Authentication", "Authorization", "Authorisation", "JWT", "RBAC"], "topics": ["api-authentication", "api-authorization"] },
+    { "key": "sql", "nameEn": "SQL", "nameAr": "SQL", "aliases": ["SQL queries"], "topics": ["db-relational-basics", "sql-select-basics", "sql-joins", "sql-aggregates"] },
+    { "key": "sql-server", "nameEn": "SQL Server", "nameAr": "SQL Server", "aliases": ["MS SQL", "T-SQL", "Microsoft SQL Server", "MSSQL"], "topics": ["sql-indexing", "sql-transactions", "sql-stored-procedures", "sql-query-efficiency"] },
+    { "key": "ef-core", "nameEn": "Entity Framework Core", "nameAr": "Entity Framework Core", "aliases": ["Entity Framework", "EF Core", "EF6", "EF"], "topics": ["ef-dbcontext", "ef-migrations", "ef-relationships", "ef-crud"] },
+    { "key": "unit-testing", "nameEn": "Unit testing", "nameAr": "اختبارات الوحدة Unit Testing", "aliases": ["xUnit", "NUnit", "MSTest", "Unit tests"], "topics": ["test-unit-csharp", "test-mocking"] },
+    { "key": "git", "nameEn": "Git", "nameAr": "Git و GitHub", "aliases": ["GitHub", "Version control", "Bitbucket"], "topics": ["git-fundamentals", "git-branching", "git-pull-requests"] },
+    { "key": "html-css", "nameEn": "HTML/CSS", "nameAr": "HTML و CSS", "aliases": ["HTML", "CSS", "HTML5", "CSS3"], "topics": ["web-html-css"] },
+    { "key": "javascript", "nameEn": "JavaScript", "nameAr": "JavaScript", "aliases": ["ES6", "JS"], "topics": ["web-javascript-essentials"] },
+    { "key": "typescript", "nameEn": "TypeScript", "nameAr": "TypeScript", "aliases": [], "topics": ["ts-types-inference", "ts-interfaces-aliases", "ts-promises"] },
+    { "key": "angular", "nameEn": "Angular", "nameAr": "Angular", "aliases": [], "topics": ["ng-architecture", "ng-standalone-components", "ng-services", "ng-routing", "ng-reactive-forms"] },
+    { "key": "rxjs", "nameEn": "RxJS", "nameAr": "RxJS", "aliases": [], "topics": ["ng-rxjs"] },
+    { "key": "full-stack", "nameEn": "Angular + ASP.NET Core integration", "nameAr": "ربط Angular بـ ASP.NET Core", "aliases": ["Full stack integration"], "topics": ["fs-connect-angular-api", "fs-cors", "fs-crud-workflows"] },
+    { "key": "debugging", "nameEn": "Debugging and logs", "nameAr": "تتبّع الأخطاء وقراءة الـ logs", "aliases": ["Debugging", "Troubleshooting", "Logging", "Logs", "Logging & monitoring"], "topics": ["pro-debugging", "api-logging", "pro-logging-diagnostics"] },
+    { "key": "clean-architecture", "nameEn": "Clean Architecture", "nameAr": "Clean Architecture", "aliases": ["N-tier architecture", "Layered architecture", "Onion architecture"], "topics": ["arch-clean-architecture"] },
+    { "key": "agile", "nameEn": "Agile/Scrum", "nameAr": "Agile و Scrum", "aliases": ["Agile", "Scrum", "Kanban"], "topics": ["pro-agile-scrum"] },
+    { "key": "docker", "nameEn": "Docker", "nameAr": "Docker", "aliases": ["Containers"], "topics": ["devops-docker"] },
+    { "key": "ci-cd", "nameEn": "CI/CD", "nameAr": "CI/CD", "aliases": ["Azure DevOps", "GitHub Actions", "CI/CD pipelines"], "topics": ["devops-ci-cd"] },
+    { "key": "azure", "nameEn": "Azure", "nameAr": "Azure", "aliases": ["Microsoft Azure", "Azure App Service"], "topics": ["cloud-fundamentals", "cloud-azure-app-service"] },
+    { "key": "communication", "nameEn": "Communication", "nameAr": "التواصل مع العملاء والفريق", "aliases": ["Communication skills", "Customer support"], "topics": [] }
+  ]
+}

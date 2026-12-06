@@ -210,6 +210,7 @@ builder.Services.AddSingleton<ContentCache>();
 builder.Services.AddScoped<LearningStateLoader>();
 builder.Services.AddScoped<TrackContext>();
 builder.Services.AddScoped<TrackService>();
+builder.Services.AddScoped<MarketGapService>();
 builder.Services.AddScoped<TopicService>();
 builder.Services.AddSingleton<GlossaryService>();
 builder.Services.AddScoped<ProjectService>();

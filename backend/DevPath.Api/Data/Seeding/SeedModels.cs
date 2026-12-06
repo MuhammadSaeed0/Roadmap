@@ -35,6 +35,11 @@ public record MarketDemandSeed(
 
 public record TopicDemandSeed(string Technology, int Postings, int Required, double Share);
 
+/// <summary>SeedData/skill-tags.json: the job-ad skill tags and the topics (slugs, in learning order) that teach each.</summary>
+public record SkillTagsSeed(List<SkillTagSeed> Tags);
+
+public record SkillTagSeed(string Key, string NameEn, string NameAr, List<string>? Aliases, List<string> Topics);
+
 public record ResourceSeed(
     string Key, string TitleEn, string? TitleAr, string Url, string Source,
     ResourceType Type, Difficulty Difficulty, bool Free, List<string> Topics,
