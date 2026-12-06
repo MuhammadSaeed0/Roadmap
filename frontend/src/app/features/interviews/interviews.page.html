@@ -25,6 +25,9 @@
 @if (counts.value(); as stats) {
   <div class="category-chips" data-tour="interviews-categories" role="group" [attr.aria-label]="'interviews.allCategories' | t">
     <button type="button" class="chip chip-btn" [class.active]="category() === ''" (click)="setCategory('')">{{ 'interviews.allCategories' | t }}</button>
+    <button type="button" class="chip chip-btn market-chip" [class.active]="market()" [attr.aria-pressed]="market()" (click)="toggleMarket()">
+      <app-icon name="briefcase" [size]="13" /> {{ 'interviews.fromMarket' | t }} <span class="chip-count">{{ askedIn().size }}</span>
+    </button>
     @for (c of stats; track c.category) {
       <button type="button" class="chip chip-btn" [class.active]="category() === c.category" (click)="setCategory(c.category)">
         {{ 'interviewCategory.' + c.category | t }} <span class="chip-count">{{ c.confident }}/{{ c.total }}</span>
@@ -32,6 +35,7 @@
     }
   </div>
 }
+<p class="small experiences-link"><a routerLink="/interview-experiences"><app-icon name="briefcase" [size]="13" /> {{ 'interviews.realExperiences' | t }}</a></p>
 <div class="toolbar" data-tour="interviews-filters">
   <div class="field grow">
     <label for="iq-q" class="sr-only">{{ 'interviews.searchPlaceholder' | t }}</label>
@@ -78,6 +82,10 @@
           </span>
           <app-icon name="chevron-down" class="chev" [class.open]="isRevealed(q.id)" />
         </button>
+        @if (askedIn().get(q.id); as n) {
+          <a class="asked-in small" [routerLink]="['/interview-experiences']" [queryParams]="{ question: q.id }">
+            <app-icon name="briefcase" [size]="12" /> {{ 'interviews.askedIn' | t: { n: n } }}</a>
+        }
         @if (isRevealed(q.id)) {
           <div class="qa-body" [id]="'qa-' + q.id">
             <p class="prose">{{ q | loc: 'answer' }}</p>
@@ -125,6 +133,10 @@
       </div>
       <app-progress-bar [value]="(index() / total()) * 100" [small]="true" [label]="'interviews.questionOf' | t: { n: index() + 1, total: total() }" />
       <h2 class="practice-q">{{ q | loc: 'question' }}</h2>
+      @if (askedIn().get(q.id); as n) {
+        <a class="asked-in small" [routerLink]="['/interview-experiences']" [queryParams]="{ question: q.id }">
+          <app-icon name="briefcase" [size]="12" /> {{ 'interviews.askedIn' | t: { n: n } }}</a>
+      }
 
       @if (!isRevealed(q.id)) {
         <p class="muted"><app-icon name="bulb" [size]="15" /> {{ 'interviews.thinkFirst' | t }}</p>

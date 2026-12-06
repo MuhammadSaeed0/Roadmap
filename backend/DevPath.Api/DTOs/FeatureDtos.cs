@@ -143,7 +143,7 @@ public record InterviewBriefDto(int Id, InterviewCategory Category, Difficulty D
 
 /** The filters of GET /api/interviews/page. Rating is NeedReview, Partial, Confident or "unrated". */
 public record InterviewPageQuery(InterviewCategory? Category, int? TopicId, Difficulty? Difficulty, string? Rating, string? Q,
-    int Page = 1, int PageSize = 20);
+    int Page = 1, int PageSize = 20, bool Market = false);
 
 public record RateInterviewRequest([Required] InterviewRating? Rating);
 

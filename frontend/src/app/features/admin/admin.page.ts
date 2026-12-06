@@ -41,6 +41,7 @@ const PAGE_SIZE = 20;
           <app-icon name="mail" [size]="14" /> {{ 'admin.emailProvider' | t: { provider: o.emailProvider } }}
         </span>
       }
+      <a class="btn btn-secondary btn-sm" routerLink="/admin/experiences"><app-icon name="briefcase" [size]="16" /> {{ 'experiences.admin.title' | t }}</a>
       @if (auth.isOwner()) {
         <a class="btn btn-secondary btn-sm" routerLink="/admin/design"><app-icon name="layers" [size]="16" /> {{ 'admin.designStudio' | t }}</a>
       }

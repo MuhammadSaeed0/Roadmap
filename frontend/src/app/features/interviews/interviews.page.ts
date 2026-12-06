@@ -41,6 +41,8 @@ export default class InterviewsPage {
 
   protected readonly mode = signal<Mode>(readMode(this.query.get('mode')));
   protected readonly category = signal<InterviewCategory | ''>((this.query.get('category') ?? '') as InterviewCategory | '');
+  /** The "From the market" chip (?market=1): only questions people were really asked, as confirmed by an administrator. */
+  protected readonly market = signal(this.query.get('market') === '1');
   protected readonly rating = signal<string>('');
   protected readonly difficulty = signal<Difficulty | ''>('');
   /** Topic filter (?topic=<id>); 0 means every topic. */
@@ -57,6 +59,9 @@ export default class InterviewsPage {
   protected readonly everyRoadmap = signal(false);
   /** The category counters (for example C# 1/52): a small response of their own. */
   protected readonly counts = createLoader(() => this.api.interviewCounts(this.everyRoadmap()));
+  /** How many approved interview experiences asked each question (confirmed pairs only), by question id. */
+  private readonly experienceCounts = createLoader(() => this.api.experienceQuestionCounts());
+  protected readonly askedIn = computed(() => new Map((this.experienceCounts.value() ?? []).map(c => [c.questionId, c.count])));
 
   /** The questions loaded so far for the current filters, a page at a time. */
   protected readonly items = signal<InterviewQuestion[]>([]);
@@ -94,6 +99,7 @@ export default class InterviewsPage {
       const query = {
         category: this.category() || null, topicId: this.topic() || null, difficulty: this.difficulty() || null,
         rating: this.rating() || null, q: this.term() || null, all: this.everyRoadmap() || null,
+        market: this.market() || null,
       };
       untracked(() => void this.load(query, true));
     });
@@ -156,6 +162,14 @@ export default class InterviewsPage {
 
   protected setCategory(category: InterviewCategory | ''): void {
     this.category.set(category);
+    this.topic.set(0);
+    this.index.set(0);
+    this.syncUrl();
+  }
+
+  /** Turns the "From the market" filter on or off; it combines with the category and the other filters. */
+  protected toggleMarket(): void {
+    this.market.update(on => !on);
     this.topic.set(0);
     this.index.set(0);
     this.syncUrl();
@@ -240,7 +254,10 @@ export default class InterviewsPage {
 
   private syncUrl(): void {
     void this.router.navigate([], {
-      queryParams: { mode: this.mode() === 'study' ? null : this.mode(), category: this.category() || null, topic: this.topic() || null },
+      queryParams: {
+        mode: this.mode() === 'study' ? null : this.mode(), category: this.category() || null, topic: this.topic() || null,
+        market: this.market() ? 1 : null,
+      },
       replaceUrl: true,
     });
   }

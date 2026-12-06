@@ -53,6 +53,7 @@ const appRoutes: Routes = [
   { path: 'marketing', loadComponent: () => import('./features/marketing/marketing.page'), data: { titleKey: 'nav.invite', helpId: 'marketing', skin: 'bird' } },
   // Admins manage every code review request from the "All requests" tab of /reviews.
   { path: 'admin/reviews', redirectTo: () => inject(Router).createUrlTree(['/reviews'], { queryParams: { tab: 'all' } }) },
+  { path: 'admin/experiences', loadComponent: () => import('./features/interview-experiences/admin-experiences.page'), canActivate: [adminGuard], data: { titleKey: 'experiences.admin.title', helpId: 'admin', skin: 'bird' } },
   { path: 'admin', loadComponent: () => import('./features/admin/admin.page'), canActivate: [adminGuard], data: { titleKey: 'nav.admin', helpId: 'admin', skin: 'bird' } },
   // Site design previews: the main administrator only. The front page is mounted here so it can be previewed signed in.
   { path: 'admin/design', loadComponent: () => import('./features/admin/design/design-preview.page'), canActivate: [ownerGuard], data: { titleKey: 'admin.designStudio', helpId: 'admin', skin: 'bird' } },
@@ -95,6 +96,9 @@ export const routes: Routes = [
   { path: 'jobs', loadComponent: () => import('./features/jobs/jobs.page'), data: { titleKey: 'jobs.tabTitle', descriptionKey: 'jobs.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
   { path: 'deploy', loadComponent: () => import('./features/deploy/deploy.page'), data: { titleKey: 'deploy.tabTitle', descriptionKey: 'deploy.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
   { path: 'showcase', loadComponent: () => import('./features/deploy/showcase.page'), data: { titleKey: 'showcase.tabTitle', descriptionKey: 'showcase.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
+  // Anonymous interview experiences: the approved list is public; telling one needs a sign-in (never stored with it).
+  { path: 'interview-experiences', loadComponent: () => import('./features/interview-experiences/experiences.page'), data: { titleKey: 'experiences.tabTitle', descriptionKey: 'experiences.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'chatgreen' } },
+  { path: 'interview-experiences/new', loadComponent: () => import('./features/interview-experiences/experience-form.page'), canActivate: [authGuard], data: { titleKey: 'experiences.newTitle', helpId: 'interviews', skin: 'chatgreen' } },
   { path: 'market-gap', loadComponent: () => import('./features/market-gap/market-gap.page'), data: { titleKey: 'marketGap.tabTitle', descriptionKey: 'marketGap.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
   // A public profile: readable by anyone, signed in or not.
   { path: 'u/:handle', loadComponent: () => import('./features/profile/public-profile.page'), data: { titleKey: 'profile.title', layout: 'auth', skin: 'bird' } },

@@ -29,6 +29,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
     public DbSet<UserTrack> UserTracks => Set<UserTrack>();
     public DbSet<TopicDemand> TopicDemand => Set<TopicDemand>();
     public DbSet<JobAd> JobAds => Set<JobAd>();
+    public DbSet<InterviewExperience> InterviewExperiences => Set<InterviewExperience>();
+    public DbSet<ExperienceQuestionMatch> ExperienceQuestionMatches => Set<ExperienceQuestionMatch>();
     public DbSet<SkillTag> SkillTags => Set<SkillTag>();
     public DbSet<SkillTagTopic> SkillTagTopics => Set<SkillTagTopic>();
     public DbSet<TopicPrerequisite> TopicPrerequisites => Set<TopicPrerequisite>();
@@ -684,6 +686,31 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
             e.HasOne(x => x.Recipient).WithMany().HasForeignKey(x => x.RecipientId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Discussion).WithMany().HasForeignKey(x => x.DiscussionId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne(x => x.Actor).WithMany().HasForeignKey(x => x.ActorId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        // ---------- Interview experiences (anonymous: no account or company column) ----------
+        b.Entity<InterviewExperience>(e =>
+        {
+            e.Property(x => x.Country).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.CompanySize).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.RoleType).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.RoleTitle).HasMaxLength(100);
+            e.Property(x => x.Stages).HasMaxLength(8000);
+            e.Property(x => x.Questions).HasMaxLength(16000);
+            e.Property(x => x.TakeHome).HasMaxLength(2000);
+            e.Property(x => x.ReviewReason).HasMaxLength(500);
+            e.HasIndex(x => new { x.Status, x.InterviewedAt });
+        });
+
+        b.Entity<ExperienceQuestionMatch>(e =>
+        {
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
+            e.HasIndex(x => new { x.ExperienceId, x.QuestionIndex, x.InterviewQuestionId }).IsUnique();
+            e.HasIndex(x => new { x.InterviewQuestionId, x.Status });
+            e.HasOne(x => x.Experience).WithMany(x => x.Matches).HasForeignKey(x => x.ExperienceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.InterviewQuestion).WithMany().HasForeignKey(x => x.InterviewQuestionId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // ---------- Peer reviews ----------

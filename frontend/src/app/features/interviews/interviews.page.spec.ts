@@ -16,16 +16,17 @@ const all = [
   question(1, 'CSharp', 10, 'Generics'), question(2, 'CSharp', 11, 'LINQ'), question(3, 'CSharp', 11, 'LINQ'),
   question(4, 'Angular', 20, 'Signals'), question(5, 'Angular', 20, 'Signals'), question(6, 'SqlServer', 30, 'Indexes'),
 ];
-type PageQuery = { category?: string | null; topicId?: number | null; q?: string | null; page: number; pageSize: number };
+type PageQuery = { category?: string | null; topicId?: number | null; q?: string | null; market?: boolean | null; page: number; pageSize: number };
 
 /** A stand-in for the server: filters, searches and pages like GET /api/interviews/page. */
-function fakeApi(questions: InterviewQuestion[], rateQuestion = vi.fn()) {
+function fakeApi(questions: InterviewQuestion[], rateQuestion = vi.fn(), askedIn: { questionId: number; count: number }[] = []) {
   const pages: PageQuery[] = [];
   const api = {
     interviewCounts: vi.fn(() => Promise.resolve([{ category: 'CSharp', total: 3, confident: 1, partial: 0, needReview: 0 }])),
     interviewPage: vi.fn((query: PageQuery): Promise<InterviewPage> => {
       pages.push(query);
-      const inCategory = questions.filter(q => !query.category || q.category === query.category);
+      const inCategory = questions.filter(q => (!query.category || q.category === query.category)
+        && (!query.market || askedIn.some(a => a.questionId === q.id)));
       const matches = inCategory.filter(q => (!query.topicId || q.topicId === query.topicId) &&
         (!query.q || q.questionEn.toLowerCase().includes(query.q.toLowerCase())));
       const topics = [...new Map(inCategory.map(q => [q.topicId, q])).values()]
@@ -38,6 +39,7 @@ function fakeApi(questions: InterviewQuestion[], rateQuestion = vi.fn()) {
     interviewsByIds: vi.fn((ids: number[]) => Promise.resolve(ids.map(id => questions.find(q => q.id === id)!))),
     interviewQuestion: vi.fn((id: number) => Promise.resolve(questions.find(q => q.id === id)!)),
     rateQuestion,
+    experienceQuestionCounts: vi.fn(() => Promise.resolve(askedIn)),
   };
   return { api, pages };
 }
@@ -50,8 +52,8 @@ async function settle(fixture: { detectChanges(): void; whenStable(): Promise<un
   }
 }
 
-async function render(rateQuestion = vi.fn(), questions = all) {
-  const { api, pages } = fakeApi(questions, rateQuestion);
+async function render(rateQuestion = vi.fn(), questions = all, askedIn: { questionId: number; count: number }[] = []) {
+  const { api, pages } = fakeApi(questions, rateQuestion, askedIn);
   TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ApiService, useValue: api }] });
   TestBed.inject(I18nService).lang.set('en');
   const fixture = TestBed.createComponent(InterviewsPage);
@@ -114,7 +116,7 @@ describe('Interview preparation', () => {
     expect(pages).toEqual([expect.objectContaining({ page: 1, pageSize: 20 })]);
     expect(el.querySelectorAll('.qa').length).toBe(20);
     expect(el.textContent).toContain('45 questions');
-    expect(el.querySelector('.chip-count')?.textContent).toBe('1/3');
+    expect(el.querySelector('.chip-btn:not(.market-chip) .chip-count')?.textContent).toBe('1/3');
     expect(api.interviewBriefs).not.toHaveBeenCalled();
 
     button(el, 'Show more').click();
@@ -122,6 +124,23 @@ describe('Interview preparation', () => {
     expect(pages.at(-1)).toEqual(expect.objectContaining({ page: 2 }));
     expect(el.querySelectorAll('.qa').length).toBe(40);
     expect(button(el, 'Show more').textContent).toContain('5 left');
+  });
+
+  it('shows how many real interviews asked a question and filters to them with the market chip', async () => {
+    const { fixture, el, pages } = await render(vi.fn(), all, [{ questionId: 2, count: 3 }]);
+    const asked = el.querySelector<HTMLAnchorElement>('#q-2 .asked-in')!;
+    expect(asked.textContent).toContain('Asked in 3 experiences');
+    expect(asked.getAttribute('href')).toBe('/interview-experiences?question=2');
+    expect(el.querySelector('#q-1 .asked-in')).toBeNull();
+
+    const chip = el.querySelector<HTMLButtonElement>('.market-chip')!;
+    expect(chip.textContent).toContain('From the market');
+    expect(chip.getAttribute('aria-pressed')).toBe('false');
+    chip.click();
+    await settle(fixture);
+    expect(pages.at(-1)).toEqual(expect.objectContaining({ market: true, page: 1 }));
+    expect([...el.querySelectorAll('.qa-q')].map(q => q.textContent)).toEqual(['Question 2']);
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('searches on the server once typing pauses', async () => {
