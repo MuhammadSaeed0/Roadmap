@@ -41,7 +41,7 @@ export const ar: Translations = {
       project_not_started: 'خلّص مهمة واحدة على الأقل من المشروع الأول.', repository_not_github: 'رابط المستودع لازم يكون على GitHub.',
       three_fixes_required: 'اكتب تلات تصليحات بالظبط.', invalid_criteria: 'حدّد كل بند: تمام أو محتاج شغل.', review_closed: 'الطلب ده اتقفل خلاص.',
       invalid_handle: 'استخدم من 3 إلى 30 حرفًا إنجليزيًا صغيرًا أو رقمًا أو شرطة واحدة.', handle_taken: 'هذا الاسم مستخدم في حساب آخر.',
-      https_required: 'الرابط الحي لازم يبدأ بـ https://.', live_url_required: 'احفظ رابط حي الأول.',
+      https_required: 'لازم الرابط الحي يبدأ بـ https:// عشان يتحفظ', live_url_required: 'احفظ رابط حي الأول.',
       quiz_locked: 'اجتز المستوى السابق أولًا.', quiz_not_available: 'هذا المستوى من الاختبار غير متاح لهذا الموضوع.',
       quiz_invalid_answers: 'أجب عن كل سؤال مرة واحدة ثم أرسل مرة أخرى.',
       not_found: 'هذا السجل لم يعد موجودًا.', attempt_required: 'اكتب محاولتك واحفظها قبل كشف الحل.',
@@ -573,7 +573,7 @@ export const ar: Translations = {
     locked: 'يُفتح عند {pct}%', blockedReason: 'ما الذي يوقف هذه المهمة؟', blockedReasonPlaceholder: 'مثال: بانتظار إعداد SQL Server',
     acceptance: 'معايير القبول', relatedTopics: 'مواضيع مرتبطة', portfolio: 'قائمة تحقق معرض الأعمال', repository: 'رابط المستودع',
     live: {
-      label: 'رابط حي', help: 'رابط الموقع أو الـ API منشور على الإنترنت، بيبدأ بـ https://.', httpsOnly: 'الرابط لازم يبدأ بـ https:// ومن غير مسافات.',
+      label: 'رابط حي', help: 'لازم يبدأ بـ https:// ويكون الموقع أو الـ API منشور على الإنترنت', httpsOnly: 'لازم الرابط يبدأ بـ https:// ويكون من غير مسافات',
       saved: 'الرابط الحي المحفوظ', saving: 'بيحفظ ويفحص…', check: 'افحص الرابط', checking: 'بيفحص…', checkedAt: 'آخر فحص: {date}',
       status: { up: 'شغال', down: 'مش بيفتح', unknown: 'لسه ما اتفحصش' },
       showcase: 'اعرض مشروعي في الصفحة', showcaseHint: 'بيظهر في مشاريع المتعلمين لما يكون ليه رابط حي ومراجعة كود مكتملة.',

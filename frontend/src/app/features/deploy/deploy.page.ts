@@ -92,6 +92,10 @@ import { DEPLOY_AR, DEPLOY_EN } from './deploy.content';
     .callout { display: flex; gap: 8px; align-items: flex-start; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .actions .btn { min-height: 44px; }
+    /* Long commands scroll inside their own block; the page never scrolls sideways. */
+    .deploy, .part, .option, .steps, .steps li { grid-template-columns: minmax(0, 1fr); }
+    app-code-block { display: block; min-width: 0; max-width: 100%; }
+    :host ::ng-deep .code-block { max-width: 100%; min-width: 0; }
     :host ::ng-deep .code-block pre { white-space: pre; overflow-x: auto; max-width: 100%; }
   `,
 })

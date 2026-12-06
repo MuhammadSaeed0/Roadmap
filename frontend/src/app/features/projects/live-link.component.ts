@@ -51,7 +51,7 @@ import { IconComponent } from '../../shared/icon.component';
       <input type="checkbox" [checked]="links()?.showInShowcase ?? false" [disabled]="busy() || (!links()?.liveUrl && !links()?.showInShowcase)"
              (change)="toggleShowcase($any($event.target).checked)" aria-describedby="showcase-hint" />
       <span><strong>{{ 'projects.live.showcase' | t }}</strong><br />
-        <span id="showcase-hint" class="tiny muted">{{ 'projects.live.showcaseHint' | t }}</span>
+        <span id="showcase-hint" class="tiny muted">{{ 'projects.live.showcaseHint' | t }}</span>{{ ' ' }}
         <a class="tiny" routerLink="/showcase">{{ 'showcase.title' | t }}</a></span>
     </label>
     <a class="tiny" routerLink="/deploy"><app-icon name="route" [size]="12" /> {{ 'projects.live.guide' | t }}</a>
