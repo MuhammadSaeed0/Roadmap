@@ -1,7 +1,7 @@
 // node --test tools/market-research
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addMonths, buildIndex, compareRuns, countTechnologies, coverage, rank, roadmapTopics, validatePostings } from './lib.mjs';
+import { addMonths, buildIndex, compareRuns, countTechnologies, coverage, rank, roadmapTopics, validatePostings, withTagTopics } from './lib.mjs';
 
 const taxonomy = [
   { name: 'C#', category: 'Core stack', relevance: 3, aliases: [], roadmap: ['cs-basics'] },
@@ -80,4 +80,13 @@ test('research periods are counted in calendar months', () => {
 
 test('an alias may belong to one technology only', () => {
   assert.throws(() => buildIndex([{ name: 'A', aliases: ['x'] }, { name: 'B', aliases: ['X'] }]), /used by two technologies/);
+});
+
+test('a tagged taxonomy entry takes its roadmap slugs from skill-tags.json, and only from there', () => {
+  const tags = { tags: [{ key: 'docker', topics: ['devops-docker'] }] };
+  const [docker, redis] = withTagTopics([{ name: 'Docker', tag: 'docker' }, { name: 'Redis', roadmap: [] }], tags);
+  assert.deepEqual(docker.roadmap, ['devops-docker']);
+  assert.deepEqual(redis.roadmap, []);
+  assert.throws(() => withTagTopics([{ name: 'X', tag: 'nope' }], tags), /unknown skill tag/);
+  assert.throws(() => withTagTopics([{ name: 'Docker', tag: 'docker', roadmap: ['x'] }], tags), /keep only the tag/);
 });

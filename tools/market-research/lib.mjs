@@ -154,3 +154,18 @@ export function distribution(postings, field) {
   for (const p of postings) out[p[field]] = (out[p[field]] ?? 0) + 1;
   return Object.fromEntries(Object.entries(out).sort((a, b) => b[1] - a[1]));
 }
+
+/**
+ * Fills the roadmap slugs of every taxonomy entry that names a `tag` from SeedData/skill-tags.json, the one list of
+ * which topics teach a skill (the app's market-gap report reads the same file). Fails on an unknown tag, and on an
+ * entry that names a tag and still lists its own slugs, so the two can never disagree.
+ */
+export function withTagTopics(taxonomy, skillTags) {
+  const byKey = new Map(skillTags.tags.map(t => [t.key, t.topics]));
+  return taxonomy.map(entry => {
+    if (!entry.tag) return entry;
+    if (!byKey.has(entry.tag)) throw new Error(`Taxonomy entry "${entry.name}" names unknown skill tag "${entry.tag}"`);
+    if (entry.roadmap?.length) throw new Error(`Taxonomy entry "${entry.name}" names a skill tag and its own roadmap slugs; keep only the tag`);
+    return { ...entry, roadmap: byKey.get(entry.tag) };
+  });
+}
