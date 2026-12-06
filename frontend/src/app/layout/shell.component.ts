@@ -217,7 +217,7 @@ const NARROW_MAX = 960;
 
         <ng-template #moreGroups>
           @for (group of moreGroupList(); track group.key) {
-            <div class="more-group">
+            <div class="more-group" [attr.data-group]="group.key">
               <p class="more-label">{{ group.key | t }}</p>
               <ul role="list">
                 @for (item of group.items; track item.path) {

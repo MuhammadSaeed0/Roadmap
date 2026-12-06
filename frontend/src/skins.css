@@ -507,7 +507,13 @@
 /* The columns sit inside the scrolling box: a multi-column box with a capped height adds columns sideways instead. */
 .more-cols { columns: 2 190px; column-gap: 16px; }
 .more-panel.show { display: block; }
-@media (hover: hover) and (min-width: 961px) { .more-menu:hover .more-panel { display: block; } }
+/* With a mouse, the panel opens on hover and stays a moment after the pointer leaves, so the pointer can cross the gap
+   below "More" (the panel scrolls, so a bridge drawn on it is clipped) or cut a corner toward a link without closing it. */
+@media (hover: hover) and (min-width: 961px) {
+  .more-panel { display: block; visibility: hidden; opacity: 0; transition: visibility 0s linear .4s, opacity .12s linear .28s; }
+  .more-menu:hover .more-panel, .more-panel.show { visibility: visible; opacity: 1; transition-delay: 0s; }
+  .more-menu:hover::after { content: ''; position: absolute; top: 100%; inset-inline-end: 0; width: 440px; height: 12px; }
+}
 .more-group { break-inside: avoid; }
 .more-group ul { list-style: none; margin: 0; padding: 0; }
 .more-label { margin: 6px 8px 4px; font-size: 0.76rem; font-weight: 650; color: var(--muted); }
@@ -516,9 +522,21 @@
   color: var(--text-2); text-decoration: none;
 }
 .more-group a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
-.more-group a.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
-.more-group a .icon { flex: none; color: var(--muted); }
-.more-group a.active .icon { color: var(--accent-text); }
+/* Each group has its own colour (label, icons, a faint tint), so the groups stay apart as pages are added. The text shade
+   mixes the hue with the skin's text colour, so it is dark enough on light skins and light enough on dark ones. */
+.more-group { --g: #64748b; --g-text: color-mix(in srgb, var(--g) 60%, var(--text)); padding: 2px 4px 4px; margin-bottom: 8px;
+  border-radius: var(--radius-sm); background: color-mix(in srgb, var(--g) 6%, transparent); }
+.more-group[data-group='nav.learn'] { --g: #3b82f6; }
+.more-group[data-group='nav.build'] { --g: #8b5cf6; }
+.more-group[data-group='nav.careerGroup'] { --g: #10b981; }
+.more-group[data-group='nav.community'] { --g: #f59e0b; }
+.more-group[data-group='nav.siteGroup'] { --g: #64748b; }
+.more-group .more-label { display: flex; align-items: center; gap: 6px; color: var(--g-text); }
+.more-group .more-label::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--g); flex: none; }
+.more-group a:hover { background: color-mix(in srgb, var(--g) 14%, transparent); }
+.more-group a.active { background: color-mix(in srgb, var(--g) 20%, transparent); color: var(--g-text); font-weight: 600; }
+.more-group a .icon { flex: none; color: var(--g-text); }
+.more-group a.active .icon, :root[data-skin] .more-group a.active { color: var(--g-text); }
 
 /* The tab bar: phones and small tablets only. */
 .tabbar { display: none; }
