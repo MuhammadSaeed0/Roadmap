@@ -81,12 +81,6 @@
 .placement-offer .btn { flex: none; }
 
 /* Pick up where you left off */
-.resume-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; border-inline-start: 4px solid var(--accent); }
-.resume-text { flex: 1 1 220px; min-width: 0; }
-.resume-text p { margin: 0; }
-.resume-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
-.resume-title { display: inline-block; margin: 2px 0; font-size: 1.1rem; font-weight: 700; color: var(--text); }
-.resume-card .btn { flex: none; }
 
 .hero-skills-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 0.9rem; }
 
@@ -110,6 +104,6 @@
   .info-btn { width: 44px; height: 44px; margin: -8px; }
   .hero-phase a { display: inline-flex; align-items: center; min-height: 44px; }
   .quick-action { min-height: 44px; }
-  .hero-skills-link, .resume-title { min-height: 44px; display: inline-flex; align-items: center; }
+  .hero-skills-link { min-height: 44px; display: inline-flex; align-items: center; }
   .plan-actions .btn { min-height: 44px; }
 }

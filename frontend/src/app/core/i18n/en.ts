@@ -344,7 +344,6 @@ export const en = {
     todayGoal: '{done} of {goal} min today', dueBanner: '{n|topic is|topics are} due for review today. A short review now keeps them fresh.', reviewNow: 'Review now', reviewsDue: '{n|review|reviews} due', noReviews: 'No reviews due',
     greetingName: '{greeting}, {name}', weightInfo: 'How is this percentage calculated?',
     firstSession: 'Log your first study session to start a streak.',
-    resumeTitle: 'Pick up where you left off', resumeAction: 'Continue',
     lastStudy: 'Your last study was {n|day|days} ago',
     skillsLink: 'Your skills in detail',
     weekPlanAction: 'Week plan (print or save as PDF)', weekPlanTitle: 'Your week plan',

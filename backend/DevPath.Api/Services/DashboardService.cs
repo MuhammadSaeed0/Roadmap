@@ -16,7 +16,13 @@ public class DashboardService(
         var state = await stateLoader.LoadAsync(ct);
         var pref = await preferences.GetEntityAsync(ct);
         var ranked = await recommendations.RankAsync(state, null, ct);
-        var top = ranked.Count > 0 ? (await recommendations.ToDtosAsync(state, [ranked[0]], ct))[0] : null;
+        // "Continue learning" points at the topic the learner touched last and hasn't finished (the owner's choice,
+        // 2026-12-06); only when no topic is in progress does it fall back to the best-ranked one.
+        var resume = await ResumeAsync(state, ct);
+        var next = (resume is null ? null : ranked.FirstOrDefault(r => r.Topic.Id == resume.TopicId))
+            ?? (resume is not null && state.ById.TryGetValue(resume.TopicId, out var started) ? new ScoredTopic(started, 0, []) : null)
+            ?? ranked.FirstOrDefault();
+        var top = next is not null ? (await recommendations.ToDtosAsync(state, [next], ct))[0] : null;
 
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
         var weekStart = PreferenceService.WeekStart(today, pref.WeekStartsOn);
@@ -37,7 +43,7 @@ public class DashboardService(
             Streak(sessionDays.Select(d => d.Date).ToHashSet(), today),
             pref.DailyGoalMinutes,
             sessionDays.Where(d => d.Date == today).Sum(d => d.Minutes),
-            await ResumeAsync(state, ct),
+            resume,
             WeekPlan(state, ranked.Select(r => r.Topic), pref.DailyGoalMinutes));
     }
 
