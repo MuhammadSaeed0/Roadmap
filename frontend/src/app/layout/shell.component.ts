@@ -324,11 +324,13 @@ export class ShellComponent {
       { path: '/projects', key: 'nav.projects', icon: 'folder' },
       { path: '/project-library', key: 'nav.guides', icon: 'layers' },
       { path: '/playground', key: 'nav.playground', icon: 'terminal' },
+      { path: '/deploy', key: 'nav.deploy', icon: 'globe' },
     ] },
     { key: 'nav.careerGroup', items: [
       { path: '/skills', key: 'nav.skills', icon: 'award' },
       { path: '/cv', key: 'nav.cv', icon: 'file' },
       { path: '/jobs', key: 'footer.jobs', icon: 'briefcase' },
+      { path: '/showcase', key: 'nav.showcase', icon: 'app-window' },
     ] },
     { key: 'nav.community', items: [
       { path: '/reviews', key: 'nav.reviews', icon: 'check-circle', feature: 'reviews' },

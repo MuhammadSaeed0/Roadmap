@@ -57,9 +57,15 @@ export class ApiService {
   setPortfolio(projectId: number, itemId: number, isDone: boolean) {
     return this.put<M.PortfolioItem>(`/projects/${projectId}/portfolio/${itemId}`, { isDone });
   }
-  setRepository(projectId: number, repositoryUrl: string | null) {
-    return this.put<void>(`/projects/${projectId}/repository`, { repositoryUrl });
+  /** Saves the repository and live links together; a new live link is checked before this returns. */
+  setRepository(projectId: number, repositoryUrl: string | null, liveUrl: string | null = null) {
+    return this.put<M.ProjectLinks>(`/projects/${projectId}/repository`, { repositoryUrl, liveUrl });
   }
+  /** HEAD request to the saved live link (10 s timeout): up | down | unknown. */
+  checkLiveLink(projectId: number) { return this.post<M.ProjectLinks>(`/projects/${projectId}/live-check`, {}); }
+  setShowcase(projectId: number, show: boolean) { return this.put<M.ProjectLinks>(`/projects/${projectId}/showcase`, { show }); }
+  /** Public: learners' reviewed projects with a live link, listed by their choice. */
+  showcase() { return this.get<M.ShowcaseProject[]>('/showcase'); }
 
   // ----- Resources -----
   resources(query: Query = {}) { return this.get<M.Resource[]>('/resources', query); }

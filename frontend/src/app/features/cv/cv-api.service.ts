@@ -45,6 +45,8 @@ export interface CvSkillSuggestion { name: string; category: string; evidence: C
 export interface CvProjectSuggestion {
   key: string; name: string; status: 'completed' | 'in-progress'; tasksDone: number; tasksTotal: number; technologies: string[];
   description: string; highlights: string[]; repoUrl: string; date: string; evidence: CvEvidence;
+  /** The project's live link (main projects), next to the repository link. */
+  liveUrl?: string;
 }
 export interface CvCourseworkSuggestion { title: string; detail: string; evidence: CvEvidence; }
 export interface CvSuggestions {

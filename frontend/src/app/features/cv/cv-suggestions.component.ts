@@ -153,7 +153,7 @@ export class CvSuggestionsComponent {
       ...c,
       projects: [...c.projects, {
         name: p.name, description: p.description, technologies: [...p.technologies], highlights: [...p.highlights],
-        repoUrl: p.repoUrl, demoUrl: '', date: inProgress ? (this.lang() === 'ar' ? cvAr : cvEn).cv.suggest.inProgress : p.date,   // in the CV's language, not the page's
+        repoUrl: p.repoUrl, demoUrl: p.liveUrl ?? '', date: inProgress ? (this.lang() === 'ar' ? cvAr : cvEn).cv.suggest.inProgress : p.date,   // in the CV's language, not the page's
       }],
     }));
     if (inProgress) this.toast.info(this.i18n.t('cv.suggest.inProgressNote'));

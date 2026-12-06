@@ -107,17 +107,23 @@
       <section class="card" aria-labelledby="repo-h" data-tour="project-repo">
         <h2 id="repo-h" class="card-title"><app-icon name="branch" /> {{ 'projects.repository' | t }}</h2>
         <form class="stack" (submit)="$event.preventDefault(); saveRepo()" novalidate>
-          <label for="repo" class="sr-only">{{ 'projects.repository' | t }}</label>
+          <label for="repo" class="label">{{ 'projects.repository' | t }}</label>
           <input id="repo" class="input" type="url" dir="ltr" [formControl]="repoUrl" [placeholder]="'projects.repoPlaceholder' | t"
                  [attr.aria-invalid]="repoUrl.touched && repoUrl.invalid" />
           @if (repoUrl.touched && repoUrl.hasError('pattern')) { <small class="field-error">{{ 'validation.url' | t }}</small> }
+          <label for="live" class="label">{{ 'projects.live.label' | t }}</label>
+          <input id="live" class="input" type="url" dir="ltr" maxlength="300" [formControl]="liveUrl" placeholder="https://my-app.pages.dev"
+                 aria-describedby="live-help" [attr.aria-invalid]="liveUrl.touched && liveUrl.invalid" />
+          <small id="live-help" class="tiny muted">{{ 'projects.live.help' | t }}</small>
+          @if (liveUrl.touched && liveUrl.invalid) { <small class="field-error">{{ 'projects.live.httpsOnly' | t }}</small> }
           <div class="row-gap">
-            <button type="submit" class="btn btn-secondary btn-sm">{{ 'common.save' | t }}</button>
+            <button type="submit" class="btn btn-secondary btn-sm" [disabled]="savingLinks()">{{ (savingLinks() ? 'projects.live.saving' : 'common.save') | t }}</button>
             @if (repoUrl.value && repoUrl.valid) {
               <a class="btn btn-ghost btn-sm" [href]="repoUrl.value" target="_blank" rel="noopener noreferrer">{{ 'common.openLink' | t }} <app-icon name="external" [size]="13" /></a>
             }
           </div>
         </form>
+        <app-live-link [projectId]="d.summary.id" [links]="d.links" (changed)="setLinks($event)" />
         <!-- Code review: asked for right under the repository it reviews. -->
         <app-peer-review-card [projectId]="d.summary.id" [repositoryUrl]="d.repositoryUrl" [progress]="d.summary.percent" />
       </section>
