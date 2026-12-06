@@ -94,7 +94,7 @@ export const content: TourContent = {
 
     'dashboard-hero': { title: 'Your overall progress', body: 'The ring shows how much of the roadmap you’ve completed, with your current phase, topics done and left, and the time left. The info button explains how the percentage is weighted.' },
     'dashboard-today': { title: 'Today', body: 'Your study streak, minutes studied today against your daily goal, this week’s total and how many topics are due for review. Log a study session from here too.' },
-    'dashboard-continue': { title: 'Continue learning', body: 'The topic DevPath recommends next, with the reasons it was picked: it’s in your current phase, it’s core for the job, it unlocks other topics, it matches your focus skill… Start learning opens it.' },
+    'dashboard-continue': { title: 'Continue learning', body: 'The last topic you started and haven’t finished; if there is none, the topic DevPath recommends next, with the reasons it was picked: it’s in your current phase, it’s core for the job, it unlocks other topics, it matches your focus skill… Continue learning opens it.' },
     'dashboard-plan': { title: 'Today’s plan', body: 'Choose how much time you have (30, 60 or 120 minutes) and get a plan that mixes learning, review, practice and project work to fit it.' },
     'dashboard-skills': { title: 'Skills overview', body: 'Progress for each skill separately, from C# to Angular and testing, so you can see which areas are behind.' },
     'dashboard-projects': { title: 'Main Projects', body: 'The four practical projects and how far along each one is. Click one to open it.' },

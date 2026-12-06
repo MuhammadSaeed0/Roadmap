@@ -39,26 +39,24 @@ async function render(fullName: string, library: CurrentGuidedProject | null = n
 }
 
 describe('DashboardPage', () => {
-  it('opens with where to pick up, and how long the learner has been away', async () => {
+  it('has one card that always says continue learning, pointing at the topic the API picked', async () => {
     const away = new Date(Date.now() - 5 * 86_400_000).toISOString();
     const el = await render('Mohamed', null, {
       ...dashboard,
       resume: { topicId: 7, titleEn: 'Operators', titleAr: 'العوامل', at: away },
+      recommendation: {
+        topic: { id: 7, titleEn: 'Operators', titleAr: 'العوامل', summaryEn: '', summaryAr: '', skill: 'csharp', priority: 'core', estimatedMinutes: 60 },
+        phase: { id: 1, titleEn: 'C#', titleAr: 'سي شارب' }, score: 1, reasons: [],
+      },
       recentActivity: [{ kind: 'topicCompleted', titleEn: 'Variables', titleAr: 'المتغيرات', at: away, entityId: 3, parentId: null, minutes: null }],
     } as unknown as Dashboard);
-    const card = el.querySelector('.resume-card')!;
-    expect(el.querySelector('.dash-main > *')).toBe(card);
-    expect(card.querySelector('a')!.getAttribute('href')).toBe('/topics/7');
-    expect(card.textContent).toContain('Operators');
-    expect(card.textContent).toContain('Your last study was 5 days ago');
-    // One "keep going" card only: the recommendation card stays away while a topic is in progress.
-    expect(el.querySelector('[data-tour="dashboard-continue"]')).toBeNull();
-  });
-
-  it('shows the recommended next topic when nothing is in progress', async () => {
-    const el = await render('Mohamed', null, dashboard);
     expect(el.querySelector('.resume-card')).toBeNull();
-    expect(el.querySelector('[data-tour="dashboard-continue"]')).not.toBeNull();
+    const card = el.querySelector('[data-tour="dashboard-continue"]')!;
+    expect(card.querySelector('h2')!.textContent).toContain('Continue learning');
+    expect(card.querySelector('.btn-primary')!.textContent).toContain('Continue learning');
+    expect(card.querySelector('.btn-primary')!.getAttribute('href')).toBe('/topics/7');
+    expect(card.textContent).toContain('Your last study was 5 days ago');
+    expect(el.textContent).not.toContain('Start learning');
   });
 
   it('keeps today in one line of the plan, links skills instead of listing them, and prints the week plan', async () => {

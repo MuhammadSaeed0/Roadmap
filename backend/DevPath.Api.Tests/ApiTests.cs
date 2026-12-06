@@ -48,10 +48,12 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyncLif
         Assert.True(plan.Count == 1 || minutes <= goal * 7);
         Assert.All(plan, t => Assert.False(string.IsNullOrEmpty(t!["phaseTitleEn"]!.GetValue<string>())));
 
-        var topicId = plan[0]!["topicId"]!.GetValue<int>();
+        // "Continue learning" points at the topic started last and not finished, even when another one ranks first.
+        var topicId = plan[plan.Count - 1]!["topicId"]!.GetValue<int>();
         (await client.PutAsJsonAsync($"/api/topics/{topicId}/progress", new { status = "InProgress", knowledge = "Unassessed" })).EnsureSuccessStatusCode();
         dash = JsonNode.Parse(await client.GetStringAsync("/api/dashboard"))!;
         Assert.Equal(topicId, dash["resume"]!["topicId"]!.GetValue<int>());
+        Assert.Equal(topicId, dash["recommendation"]!["topic"]!["id"]!.GetValue<int>());
     }
 
     [Theory]

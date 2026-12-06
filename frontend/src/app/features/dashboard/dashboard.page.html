@@ -14,17 +14,6 @@
 } @else if (data.value(); as d) {
   <div class="dash">
     <div class="dash-main">
-      <!-- Pick up where you left off: the topic in progress, first thing on the page -->
-      @if (d.resume; as r) {
-        <section class="card resume-card" aria-labelledby="resume-h" data-tour="dashboard-resume">
-          <div class="resume-text">
-            <p id="resume-h" class="resume-label">{{ 'dashboard.resumeTitle' | t }}</p>
-            <a class="resume-title" [routerLink]="['/topics', r.topicId]" [innerHTML]="text(r.titleEn, r.titleAr)"></a>
-            @if (daysAway() >= 2) { <p class="small muted">{{ 'dashboard.lastStudy' | t: { n: daysAway() } }}</p> }
-          </div>
-          <a class="btn btn-primary" [routerLink]="['/topics', r.topicId]"><app-icon name="play" [size]="15" /> {{ 'dashboard.resumeAction' | t }}</a>
-        </section>
-      }
       @if (d.reviewsDue > 0) {
         <div class="callout callout-warn due-banner" role="status">
           <app-icon name="repeat" />
@@ -86,11 +75,10 @@
         }
       </nav>
 
-      <!-- Continue learning: the next recommended topic. Only one of the two cards shows: when a topic is in progress the
-           "pick up where you left off" card at the top already says what to do next (the owner's choice, 2026-12-06). -->
-      @if (!d.resume) {
+      <!-- Continue learning: the topic touched last and not finished yet, else the best-ranked next one (the API picks it).
+           Always worded "continue", never "start" (the owner's choice, 2026-12-06). -->
       <section class="card accent-card" aria-labelledby="continue-h" data-tour="dashboard-continue">
-        <h2 id="continue-h" class="card-title"><app-icon name="sparkle" /> {{ learningKey() | t }}</h2>
+        <h2 id="continue-h" class="card-title"><app-icon name="sparkle" /> {{ 'dashboard.continueLearning' | t }}</h2>
         @if (d.recommendation; as rec) {
           <div class="rec">
             <div class="chips">
@@ -99,6 +87,7 @@
               <span class="chip chip-ghost"><app-icon name="clock" [size]="13" /> {{ rec.topic.estimatedMinutes | duration }}</span>
             </div>
             <h3 class="rec-title"><a [routerLink]="['/topics', rec.topic.id]" [innerHTML]="text(rec.topic.titleEn, rec.topic.titleAr)"></a></h3>
+            @if (daysAway() >= 2) { <p class="small muted last-study">{{ 'dashboard.lastStudy' | t: { n: daysAway() } }}</p> }
             <p class="muted" [innerHTML]="text(rec.topic.summaryEn, rec.topic.summaryAr)"></p>
             <p class="rec-why-title">{{ 'dashboard.whyThis' | t }}</p>
             <ul class="reasons" role="list">
@@ -107,14 +96,13 @@
               }
             </ul>
             <a class="btn btn-primary" [routerLink]="['/topics', rec.topic.id]">
-              <app-icon name="play" [size]="15" /> {{ 'dashboard.startLearning' | t }}
+              <app-icon name="play" [size]="15" /> {{ 'dashboard.continueLearning' | t }}
             </a>
           </div>
         } @else {
           <app-empty-state icon="award" [title]="'dashboard.allDone' | t" />
         }
       </section>
-      }
 
       <!-- Today's plan -->
       <section class="card" aria-labelledby="plan-h" data-tour="dashboard-plan">
