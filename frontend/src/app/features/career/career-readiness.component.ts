@@ -1,3 +1,4 @@
+import { InterviewEnglishStore } from '../interviews/interview-english.store';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
@@ -88,6 +89,11 @@ const AREA_ICONS: Record<string, string> = {
                   @if (e.code === 'codeReviews') { <strong>{{ 'career.outOf' | t: { n: e.value, total: e.target } }}</strong> }
                   @else { <strong>{{ e.value | fmtNum: 1 }} / {{ e.target | fmtNum }}</strong> }</li>
               }
+              @if (a.key === 'interview') {
+                <!-- Kept in this browser only (localStorage), like the recordings' self-rating. -->
+                <li class="english-line"><a routerLink="/interviews" [queryParams]="{ mode: 'english' }">{{ 'career.englishExercises' | t }}</a>
+                  <strong>{{ 'career.outOf' | t: { n: english.practisedCount(), total: english.total } }}</strong></li>
+              }
             </ul>
             <p class="next-step"><app-icon name="arrow-right" [size]="14" />
               @if (stepLink(a.nextStep); as link) { <a [routerLink]="link">{{ stepText(a.nextStep) }}</a> }
@@ -162,6 +168,8 @@ export class CareerReadinessComponent {
   private readonly api = inject(ApiService);
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
+  /** Interview-English exercises practised in this browser (from /interviews, English mode). */
+  protected readonly english = inject(InterviewEnglishStore);
   protected readonly data = createLoader(() => this.api.careerReadiness());
   protected readonly gap = createLoader(() => this.api.marketGapMine());
 

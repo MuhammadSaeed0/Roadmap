@@ -10,10 +10,11 @@ import { Difficulty, INTERVIEW_CATEGORIES, InterviewCategory, InterviewQuestion,
 import { ToastService } from '../../core/ui-services';
 import { CodeBlockComponent } from '../../shared/code-block.component';
 import { IconComponent } from '../../shared/icon.component';
+import { InterviewEnglishComponent } from './interview-english.component';
 import { MockInterviewComponent } from './mock-interview.component';
 import { EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, ProgressBarComponent, SkeletonComponent } from '../../shared/ui.components';
 
-type Mode = 'study' | 'practice' | 'mock';
+type Mode = 'study' | 'practice' | 'mock' | 'english';
 
 /** Questions per request. The page used to download all of them (~950, about 1.3 MB) at once. */
 export const PAGE_SIZE = 20;
@@ -24,7 +25,7 @@ const SEARCH_DELAY_MS = 300;
   selector: 'app-interviews-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RoadmapScopeComponent, RouterLink, IconComponent, TranslatePipe, LocalizePipe, CodeBlockComponent, PageHeaderComponent,
-    ProgressBarComponent, SkeletonComponent, ErrorStateComponent, EmptyStateComponent, MockInterviewComponent],
+    ProgressBarComponent, SkeletonComponent, ErrorStateComponent, EmptyStateComponent, MockInterviewComponent, InterviewEnglishComponent],
   templateUrl: './interviews.page.html',
 })
 export default class InterviewsPage {
@@ -264,5 +265,5 @@ export default class InterviewsPage {
 }
 
 function readMode(value: string | null): Mode {
-  return value === 'practice' || value === 'mock' ? value : 'study';
+  return value === 'practice' || value === 'mock' || value === 'english' ? value : 'study';
 }

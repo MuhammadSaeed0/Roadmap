@@ -9,11 +9,16 @@
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'mock'" [class.active]="mode() === 'mock'" (click)="setMode('mock')">
       <app-icon name="clock" [size]="15" /> {{ 'interviews.mockMode' | t }}
     </button>
+    <button type="button" role="radio" [attr.aria-checked]="mode() === 'english'" [class.active]="mode() === 'english'" (click)="setMode('english')">
+      <app-icon name="message-square" [size]="15" /> {{ 'interviews.englishMode' | t }}
+    </button>
   </div>
 </app-page-header>
-<app-roadmap-scope [(all)]="everyRoadmap" (changed)="reloadScope()" />
+@if (mode() !== 'english') { <app-roadmap-scope [(all)]="everyRoadmap" (changed)="reloadScope()" /> }
 
-@if (mode() === 'mock') {
+@if (mode() === 'english') {
+  <app-interview-english />
+} @else if (mode() === 'mock') {
   @if (briefs.value(); as pool) {
     <app-mock-interview [pool]="pool" (rated)="onMockRated($event)" />
   } @else if (briefs.error()) {
