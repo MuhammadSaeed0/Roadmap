@@ -359,6 +359,8 @@ html[lang='ar'] .eyebrow { text-transform: none; letter-spacing: 0; font-size: 0
   background: var(--surface-2); color: var(--muted); white-space: nowrap;
 }
 .badge-accent { background: var(--accent); color: var(--on-accent); }
+/* "Reviewed project": another learner finished a code review of it (project cards, career portfolio table). */
+.reviewed-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--success-soft); color: var(--success); white-space: nowrap; }
 .badge[data-status='Completed'], .badge[data-status='completed'] { background: var(--success-soft); color: var(--success); }
 .badge[data-status='Skipped'] { background: var(--info-soft); color: var(--info); }
 .badge[data-status='InProgress'], .badge[data-status='active'] { background: var(--accent-soft); color: var(--accent-text); }

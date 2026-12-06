@@ -118,10 +118,11 @@
             }
           </div>
         </form>
+        <!-- Code review: asked for right under the repository it reviews. -->
+        <app-peer-review-card [projectId]="d.summary.id" [repositoryUrl]="d.repositoryUrl" [progress]="d.summary.percent" />
       </section>
 
       <app-project-review [projectId]="d.summary.id" />
-      <app-peer-review-card [projectId]="d.summary.id" [finished]="d.summary.status === 'completed'" [hasRepository]="!!d.repositoryUrl" />
     </aside>
   </div>
 

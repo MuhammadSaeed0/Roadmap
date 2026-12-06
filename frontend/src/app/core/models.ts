@@ -144,6 +144,8 @@ export interface ProjectSummary {
   blockedTasks: number; percent: number; status: 'notStarted' | 'active' | 'completed';
   currentMilestoneEn: string | null; currentMilestoneAr: string | null;
   changeRequestsUnlocked: number; changeRequestsDone: number; portfolioDone: number; portfolioTotal: number;
+  /** Another learner finished a code review of this project for me. */
+  isReviewed?: boolean;
 }
 
 export interface ProjectTask {
@@ -274,7 +276,7 @@ export interface WeeklyReview {
 export interface ReadinessArea { key: string; score: number; level: 'gap' | 'developing' | 'solid' | 'strong'; evidence: { code: string; value: number; target: number }[]; nextStep: Reason; }
 export interface CareerReadiness {
   areas: ReadinessArea[]; topGaps: string[];
-  portfolio: { projectId: number; slug: string; titleEn: string; titleAr: string; items: PortfolioItem[] }[];
+  portfolio: { projectId: number; slug: string; titleEn: string; titleAr: string; items: PortfolioItem[]; isReviewed?: boolean }[];
 }
 
 export interface SearchHit { id: number; titleEn: string; titleAr: string; subtitleEn: string | null; subtitleAr: string | null; parentId: number | null; url: string | null; }
@@ -436,8 +438,26 @@ export interface ReviewRequest {
   requesterName: string; repositoryUrl: string; status: ReviewStatus; reviewerName: string | null;
   isMine: boolean; isReviewer: boolean; scores: Record<string, number> | null; notes: string | null;
   createdAt: string; claimedAt: string | null; completedAt: string | null;
+  /** Portfolio checklist key → verdict, once a main-project review is done. */
+  criteria?: Record<string, ReviewVerdict> | null;
+  /** The three fixes the reviewer asked for. */
+  threeFixes?: string[] | null;
+  /** The requester's progress on the project (0-100) now. */
+  progress?: number | null;
 }
-export interface ReviewRequestLists { criteria: string[]; open: ReviewRequest[]; requested: ReviewRequest[]; reviewing: ReviewRequest[]; }
+export type ReviewVerdict = 'pass' | 'needsWork';
+/** A portfolio checklist item, the review form's pass/needs-work criteria (same rows as the career tab). */
+export interface ReviewChecklistItem { key: string; titleEn: string; titleAr: string; descriptionEn: string; descriptionAr: string; }
+export interface ReviewRequestLists {
+  criteria: string[]; open: ReviewRequest[]; requested: ReviewRequest[]; reviewing: ReviewRequest[];
+  checklist?: ReviewChecklistItem[] | null;
+  /** Admin route only: every request of the chosen status. */
+  all?: ReviewRequest[] | null;
+  isAdmin?: boolean;
+}
+export interface SubmitReview {
+  scores: Record<string, number>; notes: string | null; criteria?: Record<string, ReviewVerdict>; threeFixes?: string[];
+}
 
 // ---- Public profile ----
 export interface ProfileSettings { isPublic: boolean; handle: string | null; }

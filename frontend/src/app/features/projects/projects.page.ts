@@ -43,6 +43,7 @@ import { ProjectPlacesComponent } from '../../shared/project-places.component';
             </dl>
             <div class="project-card-foot">
               <span class="badge" [attr.data-status]="p.status">{{ 'projectStatus.' + p.status | t }}</span>
+              @if (p.isReviewed) { <span class="badge reviewed-badge"><app-icon name="check-circle" [size]="12" /> {{ 'reviews.reviewedBadge' | t }}</span> }
               <span class="muted small">{{ 'projects.startAfter' | t: { phase: (p.startAfterPhase | loc: 'title') } }}</span>
               @if (p.blockedTasks > 0) { <span class="chip chip-sm chip-warn"><app-icon name="alert" [size]="12" /> {{ 'taskStatus.Blocked' | t }}: {{ p.blockedTasks }}</span> }
               <a class="btn btn-primary btn-sm push-end" [routerLink]="['/projects', p.id]">{{ 'projects.open' | t }} <app-icon name="arrow-right" [size]="14" /></a>

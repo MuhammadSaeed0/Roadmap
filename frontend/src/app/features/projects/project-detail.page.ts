@@ -129,7 +129,10 @@ export default class ProjectDetailPage {
     const d = this.data.value();
     if (!d || this.repoUrl.invalid) { this.repoUrl.markAsTouched(); return; }
     try {
-      await this.api.setRepository(d.summary.id, this.repoUrl.value.trim() || null);
+      const url = this.repoUrl.value.trim() || null;
+      await this.api.setRepository(d.summary.id, url);
+      // The review button checks the saved link, so it follows the save.
+      this.data.update(v => ({ ...v, repositoryUrl: url }));
       this.toast.success(this.i18n.t('projects.repoSaved'));
     } catch (e) {
       this.toast.error(this.i18n.errorMessage(ApiError.from(e)));

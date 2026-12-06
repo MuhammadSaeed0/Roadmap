@@ -230,12 +230,20 @@ export class ApiService {
   openReviewCount() { return this.get<{ count: number }>('/review-requests/open-count'); }
   /** The account's latest request for this project; null (204) when there is none. */
   projectReviewRequest(projectId: number) { return this.get<M.ReviewRequest | null>(`/projects/${projectId}/review-request`); }
-  requestReview(projectId: number) { return this.post<M.ReviewRequest>(`/projects/${projectId}/review-request`, {}); }
+  requestReview(projectId: number) { return this.post<M.ReviewRequest>(`/projects/${projectId}/review-requests`, {}); }
+  /** All of the account's requests for a project, newest first. */
+  projectReviewRequests(projectId: number) { return this.get<M.ReviewRequest[]>(`/projects/${projectId}/review-requests`); }
+  /** Admin: every request, optionally of one status. */
+  adminReviewRequests(status: M.ReviewStatus | null) {
+    return this.get<M.ReviewRequestLists>(`/admin/review-requests${status ? `?status=${status}` : ''}`);
+  }
+  /** Admin: reject a request (cancel) or put it back in the open list (reopen). */
+  adminUpdateReview(id: number, action: 'cancel' | 'reopen') { return this.patch<M.ReviewRequest>(`/admin/review-requests/${id}`, { action }); }
   guidedReviewRequest(id: number) { return this.get<M.ReviewRequest | null>(`/guided-projects/${id}/review-request`); }
   requestGuidedReview(id: number) { return this.post<M.ReviewRequest>(`/guided-projects/${id}/review-request`, {}); }
   claimReview(id: number) { return this.post<M.ReviewRequest>(`/review-requests/${id}/claim`, {}); }
   releaseReview(id: number) { return this.post<M.ReviewRequest>(`/review-requests/${id}/release`, {}); }
-  submitReview(id: number, body: { scores: Record<string, number>; notes: string | null }) {
+  submitReview(id: number, body: M.SubmitReview) {
     return this.put<M.ReviewRequest>(`/review-requests/${id}/review`, body);
   }
   cancelReview(id: number) { return this.delete(`/review-requests/${id}`); }
@@ -301,6 +309,9 @@ export class ApiService {
   }
   private put<T>(path: string, body: unknown): Promise<T> {
     return this.run(this.http.put<T>(this.base + path, body));
+  }
+  private patch<T>(path: string, body: unknown): Promise<T> {
+    return this.run(this.http.patch<T>(this.base + path, body));
   }
   private delete(path: string): Promise<void> {
     return this.run(this.http.delete<void>(this.base + path));
