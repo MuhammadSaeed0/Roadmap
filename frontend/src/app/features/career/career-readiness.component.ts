@@ -5,8 +5,10 @@ import { ApiError } from '../../core/api-error';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { FormatNumberPipe, LocalizePipe, TranslatePipe } from '../../core/i18n/pipes';
 import { createLoader } from '../../core/loader';
-import { PortfolioItem, Reason, ReadinessArea } from '../../core/models';
+import { shareLabel } from '../../core/market-gap';
+import { MarketGapSkill, PortfolioItem, Reason, ReadinessArea } from '../../core/models';
 import { ToastService } from '../../core/ui-services';
+import { isolateLatin } from '../../shared/bidi';
 import { IconComponent } from '../../shared/icon.component';
 import { ErrorStateComponent, ProgressBarComponent, SkeletonComponent } from '../../shared/ui.components';
 
@@ -37,6 +39,31 @@ const AREA_ICONS: Record<string, string> = {
           <div class="chips">
             @for (g of r.topGaps; track g) { <a class="chip chip-warn chip-link" [href]="'#area-' + g">{{ 'career.areas.' + g + '.title' | t }}</a> }
           </div>
+        }
+      </section>
+
+      <!-- The job-market gap: the most-asked skills in junior ads whose topics are not all done yet, each to its next topic. -->
+      <section class="card" aria-labelledby="market-gap-h" data-tour="career-market-gap">
+        <h2 id="market-gap-h" class="card-title"><app-icon name="chart" /> {{ 'marketGap.careerTitle' | t }}</h2>
+        @if (gap.value(); as g) {
+          @if (g.total === 0) {
+            <p class="muted small">{{ 'marketGap.careerEmpty' | t }}</p>
+          } @else if (g.items.length === 0) {
+            <p class="small">{{ 'marketGap.careerNone' | t }}</p>
+          } @else {
+            <p class="muted small">{{ 'marketGap.careerLead' | t }}</p>
+            <ul class="evidence market-gap-list" role="list">
+              @for (item of g.items; track item.skill.tag) {
+                <li>
+                  <a [routerLink]="['/topics', item.nextTopic.id]"><span [innerHTML]="iso(item.skill, 'name')"></span> <span class="muted tiny" [innerHTML]="iso(item.nextTopic, 'title')"></span></a>
+                  <strong class="gap-share">{{ share(item.skill) }}</strong>
+                </li>
+              }
+            </ul>
+          }
+          <a class="gap-all" routerLink="/market-gap">{{ 'marketGap.seeAll' | t }} <app-icon name="chevron-right" [size]="14" /></a>
+        } @else if (gap.initialLoading()) {
+          <app-skeleton [rows]="3" />
         }
       </section>
 
@@ -113,6 +140,11 @@ const AREA_ICONS: Record<string, string> = {
     .portfolio-fold > summary .card-title { margin: 0; flex: 1; min-width: 0; }
     .portfolio-fold[open] > summary { margin-bottom: 10px; }
     .chip-link { min-height: 36px; display: inline-flex; align-items: center; }
+    .market-gap-list { margin: 8px 0; padding: 0; list-style: none; }
+    .market-gap-list li { align-items: center; }
+    .market-gap-list a { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-height: 44px; align-content: center; min-width: 0; }
+    .gap-share { white-space: nowrap; }
+    .gap-all { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-weight: 600; }
     @media (max-width: 960px) {
       .next-step a { display: inline-flex; align-items: center; min-height: 44px; }
       .chip-link { min-height: 44px; }
@@ -126,6 +158,10 @@ export class CareerReadinessComponent {
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
   protected readonly data = createLoader(() => this.api.careerReadiness());
+  protected readonly gap = createLoader(() => this.api.marketGapMine());
+
+  protected share(skill: MarketGapSkill): string { return shareLabel(this.i18n, skill); }
+  protected iso(obj: object, field: string): string { return isolateLatin(this.i18n.loc(obj, field), this.i18n.lang()); }
 
   protected icon(key: string): string { return AREA_ICONS[key] ?? 'target'; }
   protected allItems(portfolio: { items: PortfolioItem[] }[]): number { return portfolio.reduce((n, p) => n + p.items.length, 0); }

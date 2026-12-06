@@ -127,6 +127,10 @@ export class ApiService {
   progress() { return this.get<M.ProgressReport>('/progress'); }
   weekly(weekOf?: string) { return this.get<M.WeeklyReview>('/progress/weekly', { weekOf }); }
   careerReadiness() { return this.get<M.CareerReadiness>('/career-readiness'); }
+  marketGap(country?: M.JobCountry | null, roleType?: M.JobRoleType | null) {
+    return this.get<M.MarketGap>('/market-gap', { country: country ?? undefined, roleType: roleType ?? undefined });
+  }
+  marketGapMine() { return this.get<M.MarketGapMine>('/market-gap/mine'); }
   skillLevel() { return this.get<M.SkillLevel>('/skill-level'); }
   xpHistory(page = 1, pageSize = 20) { return this.get<M.XpHistory>('/skill-level/history', { page, pageSize }); }
   projectAssessment(projectId: number) { return this.get<M.ProjectAssessment>(`/projects/${projectId}/assessment`); }

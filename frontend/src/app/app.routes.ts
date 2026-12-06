@@ -91,6 +91,7 @@ export const routes: Routes = [
   // FAQ and the first-job guide: public pages too, with the app's layout for a signed-in learner.
   { path: 'faq', loadComponent: () => import('./features/faq/faq.page'), data: { titleKey: 'faq.tabTitle', descriptionKey: 'faq.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
   { path: 'jobs', loadComponent: () => import('./features/jobs/jobs.page'), data: { titleKey: 'jobs.tabTitle', descriptionKey: 'jobs.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
+  { path: 'market-gap', loadComponent: () => import('./features/market-gap/market-gap.page'), data: { titleKey: 'marketGap.tabTitle', descriptionKey: 'marketGap.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
   // A public profile: readable by anyone, signed in or not.
   { path: 'u/:handle', loadComponent: () => import('./features/profile/public-profile.page'), data: { titleKey: 'profile.title', layout: 'auth', skin: 'bird' } },
   // A phase certificate: verifiable by anyone with the link, signed in or not; printable to PDF.

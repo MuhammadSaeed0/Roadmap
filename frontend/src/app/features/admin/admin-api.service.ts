@@ -17,6 +17,7 @@ export interface AdminUser {
 }
 
 export interface AdminUserList { items: AdminUser[]; total: number; page: number; pageSize: number; }
+export interface JobAdImportResult { imported: number; rejected: { index: number; sourceUrl: string | null; errors: string[] }[]; }
 export interface AdminAudit { id: number; createdAt: string; actorEmail: string; action: string; targetEmail: string; details: string | null; }
 
 export interface AdminOverview {
@@ -71,6 +72,7 @@ export class AdminApiService {
   audit(take = 100) { return this.run(this.http.get<AdminAudit[]>(`${this.base}/audit`, { params: { take } })); }
   usage(days = 60) { return this.run(this.http.get<AdminUsage>(`${this.base}/usage`, { params: { days } })); }
   testEmail() { return this.run(this.http.post<void>(`${this.base}/test-email`, {})); }
+  importJobAds(rows: unknown[]) { return this.run(this.http.post<JobAdImportResult>(`${this.base}/job-ads/import`, rows)); }
 
   private async run<T>(request: Observable<T>): Promise<T> {
     try {
