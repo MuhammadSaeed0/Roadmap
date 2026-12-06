@@ -15,7 +15,7 @@
 //         hand-written REPORT.md of a run is never touched.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { buildIndex, compareRuns, countTechnologies, coverage, distribution, rank, roadmapTopics, validatePostings } from './lib.mjs';
+import { buildIndex, compareRuns, countTechnologies, coverage, distribution, rank, roadmapTopics, validatePostings, withTagTopics } from './lib.mjs';
 
 const root = resolve(import.meta.dirname, '..', '..');
 const runsDir = join(root, 'docs', 'market-research', 'runs');
@@ -32,7 +32,10 @@ const isLatest = runName === runs.at(-1);
 const runDir = join(runsDir, runName);
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
-const config = readJson(join(import.meta.dirname, 'config.json'));
+const rawConfig = readJson(join(import.meta.dirname, 'config.json'));
+// Topic slugs of tagged entries come from SeedData/skill-tags.json, shared with the app (see README).
+const skillTags = readJson(join(root, 'backend', 'DevPath.Api', 'SeedData', 'skill-tags.json'));
+const config = { ...rawConfig, taxonomy: withTagTopics(rawConfig.taxonomy, skillTags) };
 const run = readJson(join(runDir, 'postings.json'));
 const seedDir = baselineDir ?? join(root, 'backend', 'DevPath.Api', 'SeedData', 'roadmap');
 const phases = readdirSync(seedDir).filter(f => f.endsWith('.json')).sort().map(f => readJson(join(seedDir, f)));

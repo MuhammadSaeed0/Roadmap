@@ -1,11 +1,15 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../core/i18n/pipes';
+import { parseRole, shareLabel } from '../../core/market-gap';
+import { MarketGap } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
 import { textRuns } from '../legal/legal.content';
-import { jobsDoc } from './jobs.content';
+import { JobRole, JobSkill, jobsDoc, roleSkills } from './jobs.content';
 
 /**
  * /jobs: a guide for a beginner looking for a first .NET or Angular job in Egypt and the Gulf, readable by anyone,
@@ -15,7 +19,7 @@ import { jobsDoc } from './jobs.content';
 @Component({
   selector: 'app-jobs-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, IconComponent, NgTemplateOutlet],
+  imports: [RouterLink, IconComponent, NgTemplateOutlet, TranslatePipe],
   template: `
     @let d = doc();
     <article class="info-page" [attr.lang]="i18n.lang()">
@@ -32,7 +36,17 @@ import { jobsDoc } from './jobs.content';
               @if (i18n.lang() === 'ar') { <p class="role-en" dir="ltr" lang="en">{{ role.titleEn }}</p> }
               <p><ng-container *ngTemplateOutlet="mixed; context: { $implicit: role.what }" /></p>
               <h4>{{ d.skillsLabel }}</h4>
-              <ul>@for (s of role.skills; track $index) { <li><ng-container *ngTemplateOutlet="mixed; context: { $implicit: s }" /></li> }</ul>
+              <ul>
+                @for (s of skillsOf(role); track $index) {
+                  <li>
+                    <ng-container *ngTemplateOutlet="mixed; context: { $implicit: s.text }" />
+                    @if (shareOf(role.id, s.tag); as share) { <span class="ad-share">{{ share }}</span> }
+                  </li>
+                }
+              </ul>
+              @if (gaps()[role.id]?.total) {
+                <a class="gap-link" routerLink="/market-gap" [queryParams]="{ roleType: role.id }">{{ 'marketGap.jobsLink' | t }} <app-icon name="chevron-right" [size]="14" /></a>
+              }
               <h4>{{ d.firstLabel }}</h4>
               <ol>@for (s of role.first; track $index) { <li><ng-container *ngTemplateOutlet="mixed; context: { $implicit: s }" /></li> }</ol>
               <a class="btn btn-ghost" [routerLink]="role.phase">{{ d.phaseLink }} <app-icon name="chevron-right" [size]="15" /></a>
@@ -93,6 +107,8 @@ import { jobsDoc } from './jobs.content';
     .role { padding: 14px 16px; }
     .role h3 { margin-top: 0; }
     .role-en { color: var(--muted, inherit); font-size: .9rem; margin-top: -.25rem; }
+    .ad-share { display: inline-block; margin-inline-start: 6px; padding: 0 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: .8rem; white-space: nowrap; }
+    .gap-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-weight: 600; }
     .boards { list-style: none; padding: 0; }
     .boards li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
     .boards a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; font-weight: 600; }
@@ -105,4 +121,23 @@ export default class JobsPage {
   protected readonly auth = inject(AuthService);
   protected readonly doc = computed(() => jobsDoc(this.i18n.lang()));
   protected readonly runs = (text: string) => (this.i18n.lang() === 'ar' ? textRuns(text) : [{ text, ltr: false }]);
+  private readonly api = inject(ApiService);
+  /** The market-gap report of each role card's job type; a card without one (failed, or no ads yet) shows no shares. */
+  protected readonly gaps = signal<Record<string, MarketGap | undefined>>({});
+
+  constructor() {
+    for (const role of jobsDoc('ar').roles) {
+      this.api.marketGap(null, parseRole(role.id)).then(
+        report => this.gaps.update(g => ({ ...g, [role.id]: report })),
+        () => undefined);   // the guide reads fine without the numbers
+    }
+  }
+
+  protected skillsOf(role: JobRole): JobSkill[] { return roleSkills(role); }
+
+  /** "45% · 9 إعلانات" for a requirement whose tag the role's ads ask for; nothing otherwise. */
+  protected shareOf(roleId: string, tag: string | null): string {
+    const skill = tag ? this.gaps()[roleId]?.skills.find(s => s.tag === tag) : undefined;
+    return skill ? shareLabel(this.i18n, skill) : '';
+  }
 }

@@ -523,3 +523,15 @@ export interface Flashcard {
   kind: 'question' | 'objective'; frontEn: string; frontAr: string; backEn: string; backAr: string; whyEn: string; whyAr: string;
 }
 export interface FlashcardDeck { topicId: number; titleEn: string; titleAr: string; cards: Flashcard[]; }
+
+// ---------- Job-market gap report (/market-gap) ----------
+export type JobCountry = 'EG' | 'SA' | 'AE' | 'KW' | 'QA' | 'Other';
+export type JobRoleType = 'Backend' | 'Fullstack' | 'Support' | 'Other';
+export interface MarketGapTopic { id: number; titleEn: string; titleAr: string; isDone: boolean; }
+export interface MarketGapPhase { id: number; order: number; titleEn: string; titleAr: string; }
+export interface MarketGapSkill {
+  tag: string; nameEn: string; nameAr: string; adCount: number; share: number;
+  topics: MarketGapTopic[]; phase: MarketGapPhase | null;
+}
+export interface MarketGap { total: number; oldestPostedAt: string | null; newestPostedAt: string | null; skills: MarketGapSkill[]; }
+export interface MarketGapMine { total: number; items: { skill: MarketGapSkill; nextTopic: MarketGapTopic }[]; }

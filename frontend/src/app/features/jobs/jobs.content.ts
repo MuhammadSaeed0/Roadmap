@@ -4,6 +4,25 @@
  * No salary figures and no promise of a job: the page says so.
  */
 export interface JobRole { id: string; title: string; titleEn: string; what: string; skills: string[]; first: string[]; phase: string; }
+/** A requirement of a role card, with the job-ad skill tag it matches (skill-tags.json), if any. */
+export interface JobSkill { text: string; tag: string | null; }
+
+/**
+ * The skill tag of each requirement of each role card, in the order of the card's skills (the same in both languages).
+ * Only the tag keys live here; which topics teach a tag comes from the server (/api/market-gap), never from the app.
+ * A general line ("all the backend skills above") has none.
+ */
+export const ROLE_SKILL_TAGS: Record<string, readonly (string | null)[]> = {
+  backend: ['csharp', 'aspnet-core', 'ef-core', 'sql-server', 'git', 'unit-testing'],
+  fullstack: [null, 'typescript', 'angular', 'full-stack', 'html-css'],
+  support: ['sql', 'rest-api', 'debugging', 'git', 'communication'],
+};
+
+/** A role card's requirements with their tags. */
+export function roleSkills(role: JobRole): JobSkill[] {
+  const tags = ROLE_SKILL_TAGS[role.id] ?? [];
+  return role.skills.map((text, i) => ({ text, tag: tags[i] ?? null }));
+}
 export interface JobBoard { name: string; url: string; where: string; }
 export interface JobsDoc {
   title: string; lead: string; noPromise: string;

@@ -840,6 +840,71 @@ namespace DevPath.Api.Migrations
                     b.ToTable("InterviewQuestions");
                 });
 
+            modelBuilder.Entity("DevPath.Api.Models.JobAd", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CollectedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CompanyName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime>("PostedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RoleType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Seniority")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.PrimitiveCollection<string>("Skills")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PostedAt");
+
+                    b.HasIndex("SourceUrl")
+                        .IsUnique();
+
+                    b.ToTable("JobAds");
+                });
+
             modelBuilder.Entity("DevPath.Api.Models.LearningPath", b =>
                 {
                     b.Property<int>("Id")
@@ -2274,6 +2339,59 @@ namespace DevPath.Api.Migrations
                     b.HasIndex("Status");
 
                     b.ToTable("SiteDesigns");
+                });
+
+            modelBuilder.Entity("DevPath.Api.Models.SkillTag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.PrimitiveCollection<string>("Aliases")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("SkillTags");
+                });
+
+            modelBuilder.Entity("DevPath.Api.Models.SkillTagTopic", b =>
+                {
+                    b.Property<int>("SkillTagId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TopicId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.HasKey("SkillTagId", "TopicId");
+
+                    b.HasIndex("TopicId");
+
+                    b.ToTable("SkillTagTopics");
                 });
 
             modelBuilder.Entity("DevPath.Api.Models.SourceVisitDaily", b =>
@@ -3722,6 +3840,25 @@ namespace DevPath.Api.Migrations
                     b.Navigation("Topic");
                 });
 
+            modelBuilder.Entity("DevPath.Api.Models.SkillTagTopic", b =>
+                {
+                    b.HasOne("DevPath.Api.Models.SkillTag", "SkillTag")
+                        .WithMany("Topics")
+                        .HasForeignKey("SkillTagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DevPath.Api.Models.Topic", "Topic")
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SkillTag");
+
+                    b.Navigation("Topic");
+                });
+
             modelBuilder.Entity("DevPath.Api.Models.StudySession", b =>
                 {
                     b.HasOne("DevPath.Api.Models.ProjectTask", "ProjectTask")
@@ -4030,6 +4167,11 @@ namespace DevPath.Api.Migrations
             modelBuilder.Entity("DevPath.Api.Models.Resource", b =>
                 {
                     b.Navigation("TopicLinks");
+                });
+
+            modelBuilder.Entity("DevPath.Api.Models.SkillTag", b =>
+                {
+                    b.Navigation("Topics");
                 });
 
             modelBuilder.Entity("DevPath.Api.Models.Topic", b =>

@@ -90,7 +90,7 @@ public class SocialPreviewTests : IAsyncLifetime
         Assert.DoesNotContain(rules.Split((char)10), line => line.Trim() == "Disallow: /");
         Assert.Contains("Sitemap: https://dotnetfullstackroadmap.runasp.net/sitemap.xml", rules);
 
-        foreach (var page in new[] { "/faq", "/jobs" }) Assert.Contains($"Allow: {page}", rules);
+        foreach (var page in new[] { "/faq", "/jobs", "/market-gap" }) Assert.Contains($"Allow: {page}", rules);
 
         var sitemap = await client.GetAsync("/sitemap.xml");
         Assert.Equal(HttpStatusCode.OK, sitemap.StatusCode);
@@ -99,7 +99,7 @@ public class SocialPreviewTests : IAsyncLifetime
         var urls = doc.Descendants(System.Xml.Linq.XName.Get("loc", "http://www.sitemaps.org/schemas/sitemap/0.9"))
             .Select(e => new Uri(e.Value).PathAndQuery).ToList();
         // Every public page, in Arabic and in English; nothing behind sign-in.
-        foreach (var page in new[] { "/", "/pre-roadmap", "/roadmap", "/faq", "/jobs", "/about", "/privacy", "/terms" })
+        foreach (var page in new[] { "/", "/pre-roadmap", "/roadmap", "/faq", "/jobs", "/market-gap", "/about", "/privacy", "/terms" })
         {
             Assert.Contains($"{page}?lang=ar", urls);
             Assert.Contains($"{page}?lang=en", urls);

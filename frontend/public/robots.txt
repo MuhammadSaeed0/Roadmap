@@ -13,6 +13,7 @@ Allow: /privacy
 Allow: /terms
 Allow: /faq
 Allow: /jobs
+Allow: /market-gap
 Disallow: /api/
 Disallow: /library
 Disallow: /topics/

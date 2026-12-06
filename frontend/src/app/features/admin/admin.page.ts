@@ -8,11 +8,12 @@ import { FormatDatePipe, FormatNumberPipe, TranslatePipe } from '../../core/i18n
 import { ConfirmService, ToastService } from '../../core/ui-services';
 import { IconComponent } from '../../shared/icon.component';
 import { EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, SkeletonComponent } from '../../shared/ui.components';
+import { AdminJobAdsComponent } from './admin-job-ads.component';
 import { AdminUsageComponent } from './admin-usage.component';
 import { AdminUserPickerComponent } from './admin-user-picker.component';
 import { AdminApiService, AdminAudit, AdminOverview, AdminUser, AdminUserList, StatusAction } from './admin-api.service';
 
-type Tab = 'users' | 'admins' | 'activity' | 'usage';
+type Tab = 'users' | 'admins' | 'activity' | 'usage' | 'jobAds';
 
 /** An action that asks for an optional note (reject, suspend) opens this dialog instead of a plain confirmation. */
 interface ReasonRequest { user: AdminUser; action: 'reject' | 'suspend'; }
@@ -31,7 +32,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-admin-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, AdminUsageComponent, AdminUserPickerComponent, IconComponent, TranslatePipe, FormatDatePipe, FormatNumberPipe, PageHeaderComponent, SkeletonComponent,
+  imports: [FormsModule, AdminUsageComponent, AdminJobAdsComponent, AdminUserPickerComponent, IconComponent, TranslatePipe, FormatDatePipe, FormatNumberPipe, PageHeaderComponent, SkeletonComponent,
     ErrorStateComponent, EmptyStateComponent, RouterLink],
   template: `
     <app-page-header [title]="'admin.title' | t" [subtitle]="'admin.subtitle' | t">
@@ -273,6 +274,10 @@ const PAGE_SIZE = 20;
       @case ('usage') {
         <div id="panel-usage" role="tabpanel" aria-labelledby="tab-usage"><app-admin-usage /></div>
       }
+
+      @case ('jobAds') {
+        <div id="panel-jobAds" role="tabpanel" aria-labelledby="tab-jobAds"><app-admin-job-ads /></div>
+      }
     }
 
     <dialog #reasonDialog class="dialog" (cancel)="$event.preventDefault(); closeReason()" aria-labelledby="reason-title">
@@ -303,7 +308,7 @@ export default class AdminPage implements OnInit {
   private readonly confirm = inject(ConfirmService);
   private readonly reasonDialog = viewChild<ElementRef<HTMLDialogElement>>('reasonDialog');
 
-  protected readonly tabs: Tab[] = ['users', 'admins', 'activity', 'usage'];
+  protected readonly tabs: Tab[] = ['users', 'admins', 'activity', 'usage', 'jobAds'];
   protected readonly statuses = STATUSES;
   protected readonly tab = signal<Tab>('users');
 

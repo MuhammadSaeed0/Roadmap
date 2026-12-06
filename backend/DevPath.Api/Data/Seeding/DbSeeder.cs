@@ -99,6 +99,7 @@ public class DbSeeder(AppDbContext db, ILogger<DbSeeder> logger, IHostEnvironmen
             await SyncTutorialsAsync(content.Tutorials, topics, ct);
             await SyncGuidedProjectsAsync(content.GuidedProjects, topics, ct);
             await SyncMarketDemandAsync(content.MarketDemand, topics, ct);
+            await SyncSkillTagsAsync(content.SkillTags, topics, ct);
             await SeedLearningPathsAsync(content.LearningPaths, phases, ct);
 
             await tx.CommitAsync(ct);
@@ -235,6 +236,30 @@ public class DbSeeder(AppDbContext db, ILogger<DbSeeder> logger, IHostEnvironmen
                         TopicId = topics[slug].Id, Technology = r.Technology, Postings = r.Postings, Required = r.Required, Share = r.Share,
                         TotalPostings = seed.Postings, Run = seed.Run, PeriodFrom = seed.PeriodFrom, PeriodTo = seed.PeriodTo,
                     });
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Makes SkillTag/SkillTagTopic match skill-tags.json: tags are kept by key (job ads refer to them), links rebuilt.</summary>
+    private async Task SyncSkillTagsAsync(List<SkillTagSeed> seeds, Dictionary<string, Topic> topics, CancellationToken ct)
+    {
+        var existing = await db.SkillTags.IgnoreQueryFilters().Include(t => t.Topics).ToDictionaryAsync(t => t.Key, ct);
+        db.SkillTags.RemoveRange(existing.Values.Where(t => seeds.All(s => s.Key != t.Key)));
+        foreach (var seed in seeds)
+        {
+            if (!existing.TryGetValue(seed.Key, out var tag))
+            {
+                tag = new SkillTag { Key = seed.Key, NameEn = seed.NameEn, NameAr = seed.NameAr };
+                db.SkillTags.Add(tag);
+            }
+            tag.NameEn = seed.NameEn;
+            tag.NameAr = seed.NameAr;
+            tag.Aliases = seed.Aliases ?? [];
+            var order = seed.Topics.Select((slug, i) => (topics[slug].Id, i)).ToDictionary(x => x.Id, x => x.i);
+            foreach (var link in tag.Topics.Where(l => !order.ContainsKey(l.TopicId)).ToList()) tag.Topics.Remove(link);
+            foreach (var link in tag.Topics) link.Order = order[link.TopicId];
+            foreach (var (topicId, i) in order.Where(o => tag.Topics.All(l => l.TopicId != o.Key)).Select(o => (o.Key, o.Value)))
+                tag.Topics.Add(new SkillTagTopic { TopicId = topicId, Order = i });
+        }
         await db.SaveChangesAsync(ct);
     }
 
@@ -692,6 +717,7 @@ public class SeedContent
     public List<TutorialSeed> Tutorials { get; private init; } = [];
     public List<GuidedProjectSeed> GuidedProjects { get; private init; } = [];
     public MarketDemandSeed? MarketDemand { get; private init; }
+    public List<SkillTagSeed> SkillTags { get; private init; } = [];
     public List<LearningPathSeed> LearningPaths { get; private init; } = [];
 
     public static SeedContent Load(string dir, JsonSerializerOptions options)
@@ -732,6 +758,10 @@ public class SeedContent
             MarketDemand = File.Exists(Path.Combine(dir, "market-demand.json"))
                 ? Read<MarketDemandSeed>(Path.Combine(dir, "market-demand.json"))
                 : null,
+            // Optional: the job-ad skill tags and the topics that teach them (the market-gap report).
+            SkillTags = File.Exists(Path.Combine(dir, "skill-tags.json"))
+                ? Read<SkillTagsSeed>(Path.Combine(dir, "skill-tags.json")).Tags
+                : [],
             LearningPaths = File.Exists(Path.Combine(dir, "learning-paths.json"))
                 ? Read<List<LearningPathSeed>>(Path.Combine(dir, "learning-paths.json"))
                 : [],
@@ -784,6 +814,8 @@ public class SeedContent
                     errors.Add($"Topic '{t.Slug}' comes before its prerequisite '{pre}'");
         }
         foreach (var slug in MarketDemand?.Topics.Keys ?? Enumerable.Empty<string>()) Ref(slug, "market-demand.json");
+        Unique(SkillTags.Select(t => t.Key), "skill tag key");
+        foreach (var slug in SkillTags.SelectMany(t => t.Topics)) Ref(slug, "skill-tags.json");
 
         // Roadmaps: known phases, the same position for a shared phase everywhere (certificates say "Phase N"), and
         // every prerequisite inside each roadmap that holds the topic, or the topic could never be unlocked there.

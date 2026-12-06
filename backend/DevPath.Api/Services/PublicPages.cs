@@ -25,6 +25,7 @@ public static class PublicPages
         new("/roadmap", "monthly", "0.9"),
         new("/faq", "monthly", "0.7"),
         new("/jobs", "monthly", "0.7"),
+        new("/market-gap", "weekly", "0.6"),
         new("/sign-up", "yearly", "0.5"),
         new("/about", "yearly", "0.4"),
         new("/privacy", "yearly", "0.2"),

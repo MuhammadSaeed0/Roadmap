@@ -54,7 +54,9 @@ backend/DevPath.Api/SeedData/market-demand.json
 4. **Validate**: `node tools/market-research/analyze.mjs --check`. It reports postings outside
    the period, duplicates (same link, or same company + title + date) and technology names
    the taxonomy does not know. Add missing names to the taxonomy (with a category,
-   a relevance of 1–3 and, if the roadmap teaches it, the roadmap topic slugs).
+   a relevance of 1–3 and, if the roadmap teaches it, the roadmap topic slugs). An entry with a `tag` takes its
+   slugs from `backend/DevPath.Api/SeedData/skill-tags.json` instead, the list the app's /market-gap report also
+   reads; change the topics there, never in both places.
 5. **Analyse**: `node tools/market-research/analyze.mjs`. It writes `analysis.json` and
    `analysis.md` for the run (including how each technology moved since the previous run), adds
    the run to `history.json` and regenerates `SeedData/market-demand.json`.
