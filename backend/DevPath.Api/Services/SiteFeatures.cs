@@ -10,18 +10,21 @@ namespace DevPath.Api.Services;
 /// (read by frontend/src/app/core/features.service.ts).
 /// Community:Links lists the invitation links of the learners' WhatsApp and Telegram groups, shown in that order on
 /// /discussions while Discussions is off (empty: the page says the group opens soon).
+/// MarketGap is the job-market gap report (/market-gap, the career-tab card, the shares on /jobs): parked on 2026-12-07,
+/// its code and API kept for later; while it is off the app hides it everywhere and its route does not open.
 /// </summary>
 public static class SiteFeatures
 {
     /// <summary>The most group links the page shows.</summary>
     public const int MaxLinks = 4;
 
-    public sealed record Flags(bool Discussions, bool Reviews, IReadOnlyList<string> CommunityLinks);
+    public sealed record Flags(bool Discussions, bool Reviews, IReadOnlyList<string> CommunityLinks, bool MarketGap = false);
 
     public static Flags From(IConfiguration configuration) => new(
         configuration.GetValue("Features:Discussions", false),
         configuration.GetValue("Features:Reviews", false),
-        GroupLinks(configuration.GetSection("Community:Links").GetChildren().Select(c => c.Value)));
+        GroupLinks(configuration.GetSection("Community:Links").GetChildren().Select(c => c.Value)),
+        configuration.GetValue("Features:MarketGap", false));
 
     private static IReadOnlyList<string> GroupLinks(IEnumerable<string?> values) =>
         values.Select(GroupLink).OfType<string>().Distinct().Take(MaxLinks).ToList();
@@ -46,6 +49,7 @@ public static class SiteFeatures
             discussions = flags.Discussions,
             reviews = flags.Reviews,
             communityLinks = flags.CommunityLinks,
+            marketGap = flags.MarketGap,
         });
         var script = $"<script type=\"application/json\" id=\"site-features\">{json}</script>";
         var headEnd = indexHtml.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);

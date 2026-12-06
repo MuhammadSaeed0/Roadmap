@@ -30,7 +30,7 @@ import { UsageTracker } from '../core/usage-tracker.service';
 interface NavItem { path: string; key: string; icon: string; tab?: string; feature?: keyof SiteFeatures; }
 interface NavGroup { key: string; items: NavItem[]; }
 /** A switch is on when it is true; a list (the group links) when it has something in it. */
-const featureOn = (value: boolean | readonly string[]) => Array.isArray(value) ? value.length > 0 : value === true;
+const featureOn = (value: boolean | readonly string[] | undefined) => Array.isArray(value) ? value.length > 0 : value === true;
 
 /** Up to this width the sidebar is a drawer and the tab bar replaces the top menu (keep in step with the max-width: 960px rules in styles.css and skins.css). */
 const NARROW_MAX = 960;
@@ -330,7 +330,7 @@ export class ShellComponent {
       { path: '/skills', key: 'nav.skills', icon: 'award' },
       { path: '/cv', key: 'nav.cv', icon: 'file' },
       { path: '/jobs', key: 'footer.jobs', icon: 'briefcase' },
-      { path: '/market-gap', key: 'marketGap.title', icon: 'chart' },
+      { path: '/market-gap', key: 'marketGap.title', icon: 'chart', feature: 'marketGap' },
       { path: '/showcase', key: 'nav.showcase', icon: 'app-window' },
     ] },
     { key: 'nav.community', items: [

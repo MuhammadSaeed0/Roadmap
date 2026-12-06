@@ -46,13 +46,22 @@ describe('Main menu', () => {
     expect([...el.querySelectorAll('.tabbar .tab-label')].map(t => t.textContent?.trim()))
       .toEqual(['Home', 'Roadmap', 'Practice', 'Videos', 'Interviews', 'More']);
     expect([...el.querySelectorAll('.more-panel .more-label')].map(l => l.textContent?.trim())).toEqual(['Learn', 'Build', 'Career', 'Community', 'About the site']);
-    // Every one of the 23 pages is in a menu, About, Privacy, Terms, FAQ and the first-job guide included.
-    expect(new Set([...five, ...hrefs(el, '.more-panel a')]).size).toBe(25);
-    expect(hrefs(el, '.more-panel a')).toEqual(expect.arrayContaining(['/about', '/privacy', '/terms', '/faq', '/jobs', '/market-gap']));
+    // Every one of the 22 pages (the market gap is parked, see below) is in a menu, About, Privacy, Terms, FAQ and the first-job guide included.
+    expect(new Set([...five, ...hrefs(el, '.more-panel a')]).size).toBe(24);
+    expect(hrefs(el, '.more-panel a')).toEqual(expect.arrayContaining(['/about', '/privacy', '/terms', '/faq', '/jobs']));
     // And the footer is on the signed-in page too; the language toggle is in the header only.
-    expect(hrefs(el, '.site-footer nav a')).toEqual(expect.arrayContaining(['/about', '/faq', '/jobs', '/market-gap', '/privacy', '/terms']));
+    expect(hrefs(el, '.site-footer nav a')).toEqual(expect.arrayContaining(['/about', '/faq', '/jobs', '/privacy', '/terms']));
     expect(el.querySelector('.site-footer .lang-switch, .site-footer button[lang]')).toBeNull();
     expect(el.querySelectorAll('.lang-switch').length).toBe(1);
+  });
+
+  it('lists the market gap under More and in the footer only while its switch is on', async () => {
+    const off = await render({ discussions: true, reviews: true, communityLinks: [] });
+    expect(hrefs(off, '.more-panel a, .site-footer nav a')).not.toContain('/market-gap');
+    TestBed.resetTestingModule();
+    const on = await render({ discussions: true, reviews: true, communityLinks: [], marketGap: true });
+    expect(hrefs(on, '.more-panel a')).toContain('/market-gap');
+    expect(hrefs(on, '.site-footer nav a')).toContain('/market-gap');
   });
 
   it('leaves Peer reviews out until its switch is on, and lists the learners’ group in place of Discussions', async () => {

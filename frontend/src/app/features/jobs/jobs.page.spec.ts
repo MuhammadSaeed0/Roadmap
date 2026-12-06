@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { FeaturesService } from '../../core/features.service';
 import { ApiService } from '../../core/api.service';
 import { Account, AuthService } from '../../core/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -11,8 +12,9 @@ const skill = (tag: string, adCount: number, share: number) => ({ tag, nameEn: t
 const backend: MarketGap = { total: 9, oldestPostedAt: '2026-09-01', newestPostedAt: '2026-11-30', skills: [skill('csharp', 8, 89), skill('git', 4, 44)] };
 const empty: MarketGap = { total: 0, oldestPostedAt: null, newestPostedAt: null, skills: [] };
 
-async function render(lang: 'ar' | 'en', account: Account | null, marketGap = (_c: unknown, role: unknown) => Promise.resolve(role === 'Backend' ? backend : empty)) {
-  TestBed.configureTestingModule({ imports: [JobsPage], providers: [provideRouter([]), { provide: ApiService, useValue: { marketGap } }] });
+async function render(lang: 'ar' | 'en', account: Account | null, marketGap = (_c: unknown, role: unknown) => Promise.resolve(role === 'Backend' ? backend : empty), on = true) {
+  TestBed.configureTestingModule({ imports: [JobsPage], providers: [provideRouter([]), { provide: ApiService, useValue: { marketGap } },
+    { provide: FeaturesService, useValue: { flags: { discussions: false, reviews: false, communityLinks: [], marketGap: on } } }] });
   TestBed.inject(I18nService).lang.set(lang);
   TestBed.inject(AuthService).account.set(account);
   const fixture = TestBed.createComponent(JobsPage);
@@ -23,6 +25,13 @@ async function render(lang: 'ar' | 'en', account: Account | null, marketGap = (_
 }
 
 describe('JobsPage', () => {
+  it('asks for no report and shows no shares while the market gap is parked', async () => {
+    const calls: unknown[] = [];
+    const el = await render('ar', null, (_c, role) => { calls.push(role); return Promise.resolve(backend); }, false);
+    expect(calls).toEqual([]);
+    expect(el.querySelector('.ad-share, .gap-link')).toBeNull();
+  });
+
   it('has the same three roles, CV parts and interview steps in both languages', () => {
     const ar = jobsDoc('ar');
     const en = jobsDoc('en');

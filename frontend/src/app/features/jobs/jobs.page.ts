@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FeaturesService } from '../../core/features.service';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
@@ -126,6 +127,8 @@ export default class JobsPage {
   protected readonly gaps = signal<Record<string, MarketGap | undefined>>({});
 
   constructor() {
+    // The shares come from the market-gap report, parked with it (Features:MarketGap): off, the guide shows none.
+    if (inject(FeaturesService).flags.marketGap !== true) return;
     for (const role of jobsDoc('ar').roles) {
       this.api.marketGap(null, parseRole(role.id)).then(
         report => this.gaps.update(g => ({ ...g, [role.id]: report })),

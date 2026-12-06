@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FeaturesService } from '../../core/features.service';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../../core/api-error';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -29,7 +30,7 @@ import { AdminApiService, JobAdImportResult } from './admin-api.service';
       </div>
       <div class="actions">
         <button type="button" class="btn btn-primary" [disabled]="!rows()?.length || busy()" (click)="send()">{{ 'marketGap.admin.import' | t }}</button>
-        <a class="btn btn-ghost" routerLink="/market-gap">{{ 'marketGap.seeAll' | t }}</a>
+        @if (marketGapOn) { <a class="btn btn-ghost" routerLink="/market-gap">{{ 'marketGap.seeAll' | t }}</a> }
       </div>
 
       @if (result(); as res) {
@@ -63,6 +64,8 @@ import { AdminApiService, JobAdImportResult } from './admin-api.service';
 })
 export class AdminJobAdsComponent {
   private readonly api = inject(AdminApiService);
+  /** The report page is parked (Features:MarketGap); the ads can still be imported for when it comes back. */
+  protected readonly marketGapOn = inject(FeaturesService).flags.marketGap === true;
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
 

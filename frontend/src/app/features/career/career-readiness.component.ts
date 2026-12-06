@@ -5,6 +5,7 @@ import { ApiService } from '../../core/api.service';
 import { ApiError } from '../../core/api-error';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { FormatNumberPipe, LocalizePipe, TranslatePipe } from '../../core/i18n/pipes';
+import { FeaturesService } from '../../core/features.service';
 import { createLoader } from '../../core/loader';
 import { shareLabel } from '../../core/market-gap';
 import { MarketGapSkill, PortfolioItem, Reason, ReadinessArea } from '../../core/models';
@@ -44,6 +45,7 @@ const AREA_ICONS: Record<string, string> = {
       </section>
 
       <!-- The job-market gap: the most-asked skills in junior ads whose topics are not all done yet, each to its next topic. -->
+      @if (marketGapOn) {
       <section class="card" aria-labelledby="market-gap-h" data-tour="career-market-gap">
         <h2 id="market-gap-h" class="card-title"><app-icon name="chart" /> {{ 'marketGap.careerTitle' | t }}</h2>
         @if (gap.value(); as g) {
@@ -67,6 +69,7 @@ const AREA_ICONS: Record<string, string> = {
           <app-skeleton [rows]="3" />
         }
       </section>
+      }
 
       <div class="grid grid-2" data-tour="career-areas">
         @for (a of r.areas; track a.key) {
@@ -172,7 +175,9 @@ export class CareerReadinessComponent {
   protected readonly english = inject(InterviewEnglishStore);
   private readonly englishLoad = this.english.load();
   protected readonly data = createLoader(() => this.api.careerReadiness());
-  protected readonly gap = createLoader(() => this.api.marketGapMine());
+  /** The market-gap card is parked with the report (Features:MarketGap); while it is off nothing is asked for. */
+  protected readonly marketGapOn = inject(FeaturesService).flags.marketGap === true;
+  protected readonly gap = createLoader(() => this.marketGapOn ? this.api.marketGapMine() : Promise.resolve({ total: 0, items: [] }));
 
   protected share(skill: MarketGapSkill): string { return shareLabel(this.i18n, skill); }
   protected iso(obj: object, field: string): string { return isolateLatin(this.i18n.loc(obj, field), this.i18n.lang()); }
