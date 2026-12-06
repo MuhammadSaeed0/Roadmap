@@ -17,6 +17,9 @@ public class InterviewExperienceTests(ApiFactory factory) : IClassFixture<ApiFac
         return JsonNode.Parse(body)!;
     }
 
+    /// <summary>A unique word without digits: a run of digits would be refused as a phone number.</summary>
+    private static string Letters() => new(Guid.NewGuid().ToString("N")[..16].Select(c => char.IsDigit(c) ? (char)('g' + c - '0') : c).ToArray());
+
     private static async Task<string?> Code(HttpResponseMessage response) =>
         JsonNode.Parse(await response.Content.ReadAsStringAsync())?["code"]?.GetValue<string>();
 
@@ -38,7 +41,7 @@ public class InterviewExperienceTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var learner = await factory.CreateUserClientAsync();
         var (admin, _) = await factory.CreateAdminClientAsync();
-        var title = $"Backend role {Guid.NewGuid():N}"[..30];
+        var title = $"Backend role {Letters()}";
         var sent = await learner.PostAsJsonAsync("/api/interview-experiences", Experience(roleTitle: title));
         Assert.Equal(HttpStatusCode.Created, sent.StatusCode);
         var id = (await Json(sent))["id"]!.GetValue<int>();
@@ -134,7 +137,7 @@ public class InterviewExperienceTests(ApiFactory factory) : IClassFixture<ApiFac
         var learner = await factory.CreateUserClientAsync();
         Assert.Equal(HttpStatusCode.Forbidden, (await learner.GetAsync("/api/admin/interview-experiences")).StatusCode);
 
-        var title = $"Rejected role {Guid.NewGuid():N}"[..30];
+        var title = $"Rejected role {Letters()}";
         var id = (await Json(await learner.PostAsJsonAsync("/api/interview-experiences", Experience(roleTitle: title))))["id"]!.GetValue<int>();
         Assert.Equal(HttpStatusCode.Forbidden,
             (await learner.PostAsJsonAsync($"/api/admin/interview-experiences/{id}/review", new { decision = "approve" })).StatusCode);
