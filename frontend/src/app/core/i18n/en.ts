@@ -611,6 +611,22 @@ export const en = {
     resetConfirm: 'Clear your attempt and revealed hints for this exercise?',
   },
   interviews: {
+    englishMode: 'Interview English',
+    english: {
+      intro: 'Nine questions that are asked in English in almost every interview. Record your answer, listen to it, then compare it with the model answer. The recording stays on this device and is never uploaded.',
+      progress: '{n} of {total} practised', limit: '{n} sec', practised: 'Practised',
+      record: 'Record', again: 'Record again', stop: 'Stop', cancel: 'Cancel', startsIn: 'Recording starts in {n}…', recording: 'Recording',
+      yourRecording: 'Your recording', modelAnswer: 'Model answer', whyItWorks: 'Why it works', rateYourself: 'Rate your answer',
+      recordFirst: 'Record your answer once to see the model answer.',
+      criteria: { structure: 'Structure', clarity: 'Clarity', accuracy: 'Technical accuracy', length: 'Length' },
+      mic: {
+        deniedTitle: 'The microphone is blocked',
+        denied: 'Allow the microphone for this site: tap the lock icon next to the address, choose Microphone, then Allow, and press Record again. On a phone, also check that the browser may use the microphone in the phone settings.',
+        missingTitle: 'No microphone found', missing: 'Connect a microphone or headset, or try on your phone, then press Record again.',
+        unsupportedTitle: 'Recording is not available in this browser', unsupported: 'Open the page in an up-to-date Chrome, Edge, Firefox or Safari to record. You can still read the questions and practise out loud.',
+        failedTitle: "Couldn't start recording", failed: 'Close other apps that use the microphone, then press Record again.',
+      },
+    },
     fromMarket: 'From the market', askedIn: 'Asked in {n|experience|experiences}', realExperiences: 'Real interview experiences: what people were asked',
     mockMode: 'Mock interview', allTopics: 'All topics',
     mock: {
@@ -714,6 +730,7 @@ export const en = {
   career: {
     title: 'Career Readiness', subtitle: 'Evidence-based view of your readiness for a junior / 1–2 years full-stack .NET + Angular role.',
     disclaimer: 'This is a self-assessment tool to find gaps — no score guarantees a job or a specific level of experience.',
+    englishExercises: 'English exercises',
     outOf: '{n} of {total}',
     levels: { gap: 'Gap', developing: 'Developing', solid: 'Solid', strong: 'Strong' },
     topGaps: 'Focus next on', noGaps: 'No major gaps — keep practising and polishing your portfolio.',
