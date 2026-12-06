@@ -86,7 +86,9 @@
         }
       </nav>
 
-      <!-- Continue learning -->
+      <!-- Continue learning: the next recommended topic. Only one of the two cards shows: when a topic is in progress the
+           "pick up where you left off" card at the top already says what to do next (the owner's choice, 2026-12-06). -->
+      @if (!d.resume) {
       <section class="card accent-card" aria-labelledby="continue-h" data-tour="dashboard-continue">
         <h2 id="continue-h" class="card-title"><app-icon name="sparkle" /> {{ learningKey() | t }}</h2>
         @if (d.recommendation; as rec) {
@@ -112,6 +114,7 @@
           <app-empty-state icon="award" [title]="'dashboard.allDone' | t" />
         }
       </section>
+      }
 
       <!-- Today's plan -->
       <section class="card" aria-labelledby="plan-h" data-tour="dashboard-plan">

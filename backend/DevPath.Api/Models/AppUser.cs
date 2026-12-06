@@ -28,6 +28,8 @@ public class AppUser : IdentityUser
     public DateTime? ApprovedAt { get; set; }
     public string? ApprovedById { get; set; }
     public DateTime? LastSignInAt { get; set; }
+    /// <summary>The last time the app was opened while signed in (updated at most once an hour, from /api/auth/me).</summary>
+    public DateTime? LastSeenAt { get; set; }
     /// <summary>When the account first closed the welcome tour window (any way). Set once; the window never opens on its own again, on any device.</summary>
     public DateTime? TourSeenAt { get; set; }
 

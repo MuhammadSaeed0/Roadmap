@@ -51,6 +51,14 @@ describe('DashboardPage', () => {
     expect(card.querySelector('a')!.getAttribute('href')).toBe('/topics/7');
     expect(card.textContent).toContain('Operators');
     expect(card.textContent).toContain('Your last study was 5 days ago');
+    // One "keep going" card only: the recommendation card stays away while a topic is in progress.
+    expect(el.querySelector('[data-tour="dashboard-continue"]')).toBeNull();
+  });
+
+  it('shows the recommended next topic when nothing is in progress', async () => {
+    const el = await render('Mohamed', null, dashboard);
+    expect(el.querySelector('.resume-card')).toBeNull();
+    expect(el.querySelector('[data-tour="dashboard-continue"]')).not.toBeNull();
   });
 
   it('keeps today in one line of the plan, links skills instead of listing them, and prints the week plan', async () => {
