@@ -31,7 +31,9 @@ public record ProjectDetailDto(
     string? RepositoryUrl, IReadOnlyList<MilestoneDto> Milestones, IReadOnlyList<ProjectTaskDto> ChangeRequests,
     IReadOnlyList<PortfolioItemDto> Portfolio, int NoteCount,
     /// <summary>Library projects that practise this project's topics, the closest matches first.</summary>
-    IReadOnlyList<GuidedProjectRefDto> GuidedProjects);
+    IReadOnlyList<GuidedProjectRefDto> GuidedProjects,
+    /// <summary>The live link, its last check and the /showcase opt-in.</summary>
+    ProjectLinksDto? Links = null);
 
 public record UpdateProjectTaskProgressRequest(
     [Required] ProjectTaskStatus? Status,
@@ -39,7 +41,16 @@ public record UpdateProjectTaskProgressRequest(
 
 public record UpdatePortfolioCheckRequest([Required] bool? IsDone);
 
-public record UpdateRepositoryRequest([MaxLength(500), Url] string? RepositoryUrl);
+public record UpdateRepositoryRequest([MaxLength(500), Url] string? RepositoryUrl, string? LiveUrl = null);
+
+/// <summary>A project's links for the current account: repository, live link (checked: up | down | unknown), /showcase opt-in.</summary>
+public record ProjectLinksDto(string? RepositoryUrl, string? LiveUrl, string LiveStatus, DateTime? LiveCheckedAt, bool ShowInShowcase);
+
+public record UpdateShowcaseRequest([Required] bool? Show);
+
+/// <summary>A card on /showcase: a learner's finished-review project with a live link. Only the learner's first name.</summary>
+public record ShowcaseProjectDto(int ProjectId, string TitleEn, string TitleAr, string TechStack, string LearnerName,
+    string LiveUrl, string? RepositoryUrl, bool IsReviewed, string LiveStatus, DateTime? LiveCheckedAt);
 
 // ---------- Resources ----------
 

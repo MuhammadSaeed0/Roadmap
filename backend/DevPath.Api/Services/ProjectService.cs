@@ -144,7 +144,7 @@ public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache ca
 
         return new ProjectDetailDto(summary, SplitLines(project.RequirementsEn), SplitLines(project.RequirementsAr),
             project.Repositories.FirstOrDefault()?.RepositoryUrl, milestones, changeRequests, portfolio, noteCount,
-            guidedIds.Select(id => guidedRefs[id]).ToList());
+            guidedIds.Select(id => guidedRefs[id]).ToList(), ProjectLinksService.ToDto(project.Repositories.FirstOrDefault()));
     }
 
     public async Task<IReadOnlyList<ProjectTaskDto>> GetTasksAsync(int projectId, CancellationToken ct)
@@ -218,26 +218,6 @@ public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache ca
         await SaveAsync(ct);
 
         return new PortfolioItemDto(item.Id, item.Key, item.TitleEn, item.TitleAr, item.DescriptionEn, item.DescriptionAr, isDone);
-    }
-
-    public async Task SetRepositoryUrlAsync(int projectId, string? url, CancellationToken ct)
-    {
-        if (!await db.Projects.AnyAsync(p => p.Id == projectId, ct)) throw new NotFoundException("Project", projectId);
-        var repository = await db.ProjectRepositories.SingleOrDefaultAsync(r => r.ProjectId == projectId, ct);
-        if (string.IsNullOrWhiteSpace(url))
-        {
-            if (repository is not null) db.ProjectRepositories.Remove(repository);
-        }
-        else if (repository is null)
-        {
-            db.ProjectRepositories.Add(new ProjectRepository { ProjectId = projectId, RepositoryUrl = url.Trim(), UpdatedAt = clock.GetUtcNow().UtcDateTime });
-        }
-        else
-        {
-            repository.RepositoryUrl = url.Trim();
-            repository.UpdatedAt = clock.GetUtcNow().UtcDateTime;
-        }
-        await SaveAsync(ct);
     }
 
     /// <summary>

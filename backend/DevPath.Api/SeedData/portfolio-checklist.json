@@ -7,5 +7,8 @@
   { "key": "database", "titleEn": "Database setup", "titleAr": "إعداد قاعدة البيانات", "descriptionEn": "How to create the database, apply migrations and seed data.", "descriptionAr": "كيفية إنشاء قاعدة البيانات وتطبيق الـ Migrations وتعبئة البيانات." },
   { "key": "api-examples", "titleEn": "Example API requests", "titleAr": "أمثلة طلبات API", "descriptionEn": "An .http file or curl examples for the main endpoints.", "descriptionAr": "ملف .http أو أمثلة curl لنقاط النهاية الرئيسية." },
   { "key": "testing", "titleEn": "Testing instructions", "titleAr": "تعليمات الاختبار", "descriptionEn": "How to run the tests — and they pass.", "descriptionAr": "كيفية تشغيل الاختبارات، وأنها ناجحة." },
-  { "key": "limitations", "titleEn": "Known limitations", "titleAr": "القيود المعروفة", "descriptionEn": "An honest list of what's missing or simplified.", "descriptionAr": "قائمة صادقة بما هو ناقص أو مبسّط." }
+  { "key": "limitations", "titleEn": "Known limitations", "titleAr": "القيود المعروفة", "descriptionEn": "An honest list of what's missing or simplified.", "descriptionAr": "قائمة صادقة بما هو ناقص أو مبسّط." },
+  { "key": "live-api", "titleEn": "Live API link", "titleAr": "رابط API حي", "descriptionEn": "The API runs on a public host and answers over https.", "descriptionAr": "الـ API شغال على استضافة عامة وبيرد على https." },
+  { "key": "live-frontend", "titleEn": "Live frontend link", "titleAr": "رابط الواجهة حي", "descriptionEn": "The Angular app is deployed and talks to the live API.", "descriptionAr": "تطبيق Angular منشور وبيكلّم الـ API الحي." },
+  { "key": "mobile", "titleEn": "Opens on a phone", "titleAr": "الموقع بيفتح على الموبايل", "descriptionEn": "The live site works on a phone screen without sideways scrolling.", "descriptionAr": "الموقع الحي شغال على شاشة الموبايل من غير scroll بالعرض." }
 ]

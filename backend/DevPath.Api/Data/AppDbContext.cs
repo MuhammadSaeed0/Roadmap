@@ -397,6 +397,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
             OwnedByUser(e);
             e.HasKey(x => new { x.UserId, x.ProjectId });
             e.Property(x => x.RepositoryUrl).HasMaxLength(500);
+            e.Property(x => x.LiveUrl).HasMaxLength(300);
+            e.Property(x => x.LiveStatus).HasConversion<string>().HasMaxLength(10);
+            // The public /showcase page reads opted-in rows across accounts.
+            e.HasIndex(x => x.ShowInShowcase);
             e.HasOne(x => x.Project).WithMany(p => p.Repositories).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
         });
 

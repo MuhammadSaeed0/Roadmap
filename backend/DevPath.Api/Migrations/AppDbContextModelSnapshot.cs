@@ -1806,10 +1806,24 @@ namespace DevPath.Api.Migrations
                     b.Property<int>("ProjectId")
                         .HasColumnType("int");
 
-                    b.Property<string>("RepositoryUrl")
+                    b.Property<DateTime?>("LiveCheckedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LiveStatus")
                         .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("LiveUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("RepositoryUrl")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("ShowInShowcase")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -1817,6 +1831,8 @@ namespace DevPath.Api.Migrations
                     b.HasKey("UserId", "ProjectId");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("ShowInShowcase");
 
                     b.ToTable("ProjectRepositories");
                 });

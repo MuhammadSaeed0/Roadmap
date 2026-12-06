@@ -81,7 +81,9 @@ public record CvSkillSuggestion(string Name, string Category, CvEvidence Evidenc
 
 public record CvProjectSuggestion(
     string Key, string Name, string Status, int TasksDone, int TasksTotal, IReadOnlyList<string> Technologies,
-    string Description, IReadOnlyList<string> Highlights, string RepoUrl, string Date, CvEvidence Evidence);
+    string Description, IReadOnlyList<string> Highlights, string RepoUrl, string Date, CvEvidence Evidence,
+    /// <summary>The project's live link (main projects), put in the CV entry's demo link.</summary>
+    string LiveUrl = "");
 
 public record CvCourseworkSuggestion(string Title, string Detail, CvEvidence Evidence);
 

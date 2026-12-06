@@ -55,7 +55,7 @@ public class CvSuggestionService(AppDbContext db)
             })
             .ToListAsync(ct);
         var projects = await db.Projects.AsNoTracking().OrderBy(p => p.Order)
-            .Select(p => new { p.Id, p.Slug, p.TitleEn, p.TitleAr, p.SummaryEn, p.SummaryAr, p.TechStack, Repo = p.Repositories.Select(r => r.RepositoryUrl).FirstOrDefault() })
+            .Select(p => new { p.Id, p.Slug, p.TitleEn, p.TitleAr, p.SummaryEn, p.SummaryAr, p.TechStack, Repo = p.Repositories.Select(r => r.RepositoryUrl).FirstOrDefault(), Live = p.Repositories.Select(r => r.LiveUrl).FirstOrDefault() })
             .ToListAsync(ct);
         var phases = await db.Phases.AsNoTracking().OrderBy(p => p.Order).Select(p => new { p.Id, p.TitleEn, p.TitleAr }).ToListAsync(ct);
 
@@ -117,7 +117,7 @@ public class CvSuggestionService(AppDbContext db)
             projectSuggestions.Add(new CvProjectSuggestion(
                 "project:" + p.Slug, arabic ? p.TitleAr : p.TitleEn, complete ? "completed" : "in-progress", done.Count, own.Count,
                 p.TechStack.Split('·', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries),
-                arabic ? p.SummaryAr : p.SummaryEn, finishedMilestones, p.Repo ?? "", last?.Year.ToString() ?? "", evidence));
+                arabic ? p.SummaryAr : p.SummaryEn, finishedMilestones, p.Repo ?? "", last?.Year.ToString() ?? "", evidence, p.Live ?? ""));
         }
         // ... and completed mini-project / full-stack exercises
         foreach (var e in exercises.Where(e => e.Type is ExerciseType.MiniProject or ExerciseType.FullStack))

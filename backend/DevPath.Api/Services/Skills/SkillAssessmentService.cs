@@ -224,7 +224,7 @@ public class SkillAssessmentService(AppDbContext db, SkillRules rules, TimeProvi
             .Select(p => new
             {
                 p.Id, p.Slug, p.Order, p.TitleEn, p.TitleAr,
-                HasRepository = p.Repositories.Any(),
+                HasRepository = p.Repositories.Any(r => r.RepositoryUrl != null),
                 PortfolioDone = p.PortfolioChecks.Count(c => c.IsDone),
                 Tasks = p.Milestones.SelectMany(m => m.Tasks).Select(t => new
                 {
