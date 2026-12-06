@@ -49,9 +49,10 @@ describe('Main menu', () => {
     // Every one of the 22 pages is in a menu, About, Privacy, Terms, FAQ and the first-job guide included.
     expect(new Set([...five, ...hrefs(el, '.more-panel a')]).size).toBe(22);
     expect(hrefs(el, '.more-panel a')).toEqual(expect.arrayContaining(['/about', '/privacy', '/terms', '/faq', '/jobs']));
-    // And the footer is on the signed-in page too, with the language toggle.
+    // And the footer is on the signed-in page too; the language toggle is in the header only.
     expect(hrefs(el, '.site-footer nav a')).toEqual(expect.arrayContaining(['/about', '/faq', '/jobs', '/privacy', '/terms']));
-    expect(el.querySelectorAll('.site-footer-lang button').length).toBe(2);
+    expect(el.querySelector('.site-footer .lang-switch, .site-footer button[lang]')).toBeNull();
+    expect(el.querySelectorAll('.lang-switch').length).toBe(1);
   });
 
   it('leaves Peer reviews out until its switch is on, and lists the learners’ group in place of Discussions', async () => {
