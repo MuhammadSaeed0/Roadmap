@@ -51,6 +51,8 @@ const appRoutes: Routes = [
   { path: 'paths/:id/edit', loadComponent: () => import('./features/paths/path-create.page'), data: { titleKey: 'nav.paths', helpId: 'path-create', skin: 'threads' } },
   { path: 'paths/:id', loadComponent: () => import('./features/paths/path-detail.page'), data: { titleKey: 'nav.paths', helpId: 'path', skin: 'threads' } },
   { path: 'marketing', loadComponent: () => import('./features/marketing/marketing.page'), data: { titleKey: 'nav.invite', helpId: 'marketing', skin: 'bird' } },
+  // Admins manage every code review request from the "All requests" tab of /reviews.
+  { path: 'admin/reviews', redirectTo: () => inject(Router).createUrlTree(['/reviews'], { queryParams: { tab: 'all' } }) },
   { path: 'admin', loadComponent: () => import('./features/admin/admin.page'), canActivate: [adminGuard], data: { titleKey: 'nav.admin', helpId: 'admin', skin: 'bird' } },
   // Site design previews: the main administrator only. The front page is mounted here so it can be previewed signed in.
   { path: 'admin/design', loadComponent: () => import('./features/admin/design/design-preview.page'), canActivate: [ownerGuard], data: { titleKey: 'admin.designStudio', helpId: 'admin', skin: 'bird' } },

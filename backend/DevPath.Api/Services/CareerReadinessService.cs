@@ -98,17 +98,21 @@ public class CareerReadinessService(AppDbContext db, LearningStateLoader stateLo
         var checklist = await db.PortfolioChecklistItems.AsNoTracking().OrderBy(i => i.Order).ToListAsync(ct);
         var checks = await db.PortfolioChecks.AsNoTracking().Where(c => c.IsDone).ToListAsync(ct);
         var portfolioTotal = checklist.Count * summaries.Count;
+        var reviewed = await projects.ReviewedProjectIdsAsync(ct);
         areas.Add(Area("portfolio", Pct(checks.Count, portfolioTotal),
-            [new("portfolioItemsDone", checks.Count, portfolioTotal)],
+            [new("portfolioItemsDone", checks.Count, portfolioTotal), new("codeReviews", Math.Min(reviewed.Count, CodeReviewTarget), CodeReviewTarget)],
             new ReasonDto("completeChecklist")));
 
         var portfolio = summaries.Select(p => new ProjectPortfolioDto(p.Id, p.Slug, p.TitleEn, p.TitleAr,
             checklist.Select(i => new PortfolioItemDto(i.Id, i.Key, i.TitleEn, i.TitleAr, i.DescriptionEn, i.DescriptionAr,
-                checks.Any(c => c.ProjectId == p.Id && c.ChecklistItemId == i.Id))).ToList())).ToList();
+                checks.Any(c => c.ProjectId == p.Id && c.ChecklistItemId == i.Id))).ToList(), reviewed.Contains(p.Id))).ToList();
 
         var gaps = areas.OrderBy(a => a.Score).Where(a => a.Score < 50).Take(3).Select(a => a.Key).ToList();
         return new CareerReadinessDto(areas, gaps, portfolio);
     }
+
+    /// <summary>Reviewed projects that count as enough evidence of code reviews ("X of 4").</summary>
+    public const int CodeReviewTarget = 4;
 
     private static double Pct(double done, double total) => total <= 0 ? 0 : Math.Round(done / total * 100, 1);
 

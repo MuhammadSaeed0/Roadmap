@@ -84,7 +84,9 @@ const AREA_ICONS: Record<string, string> = {
             <p class="label">{{ 'career.evidenceTitle' | t }}</p>
             <ul class="evidence" role="list">
               @for (e of a.evidence; track e.code) {
-                <li><span>{{ 'career.evidence.' + e.code | t }}</span><strong>{{ e.value | fmtNum: 1 }} / {{ e.target | fmtNum }}</strong></li>
+                <li><span>{{ 'career.evidence.' + e.code | t }}</span>
+                  @if (e.code === 'codeReviews') { <strong>{{ 'career.outOf' | t: { n: e.value, total: e.target } }}</strong> }
+                  @else { <strong>{{ e.value | fmtNum: 1 }} / {{ e.target | fmtNum }}</strong> }</li>
               }
             </ul>
             <p class="next-step"><app-icon name="arrow-right" [size]="14" />
@@ -109,7 +111,10 @@ const AREA_ICONS: Record<string, string> = {
             <thead>
               <tr>
                 <th scope="col">{{ 'career.portfolio' | t }}</th>
-                @for (p of r.portfolio; track p.projectId) { <th scope="col"><a [routerLink]="['/projects', p.projectId]">{{ p | loc: 'title' }}</a></th> }
+                @for (p of r.portfolio; track p.projectId) {
+                  <th scope="col"><a [routerLink]="['/projects', p.projectId]">{{ p | loc: 'title' }}</a>
+                    @if (p.isReviewed) { <span class="badge reviewed-badge"><app-icon name="check-circle" [size]="12" /> {{ 'reviews.reviewedBadge' | t }}</span> }</th>
+                }
               </tr>
             </thead>
             <tbody>

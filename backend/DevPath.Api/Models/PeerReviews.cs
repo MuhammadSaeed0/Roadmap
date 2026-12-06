@@ -29,6 +29,10 @@ public class ProjectReviewRequest
     /// <summary>JSON object: criterion key → score 0..4. Set when the review is submitted.</summary>
     public string? Scores { get; set; }
     public string? Notes { get; set; }
+    /// <summary>JSON object: portfolio checklist key → "pass" or "needsWork". Set when a main-project review is submitted.</summary>
+    public string? Criteria { get; set; }
+    /// <summary>JSON array of exactly three fixes the reviewer asks for. Set with <see cref="Criteria"/>.</summary>
+    public string? ThreeFixes { get; set; }
 
     public DateTime CreatedAt { get; set; }
     public DateTime? ClaimedAt { get; set; }

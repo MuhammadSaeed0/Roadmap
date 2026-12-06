@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using DevPath.Api.Data;
 using DevPath.Api.DTOs;
 using DevPath.Api.Models;
@@ -21,17 +22,65 @@ public class PeerReviewService(AppDbContext db, ICurrentUser currentUser, SkillR
     public async Task<ReviewRequestListsDto> ListAsync(CancellationToken ct)
     {
         var me = UserId;
+        var isAdmin = await IsAdminAsync(me, ct);
         var finished = await ProjectCompletion.CompletedProjectIdsAsync(db, me, ct);
         var finishedGuided = await ProjectCompletion.CompletedGuidedProjectIdsAsync(db, me, ct);
+        // An admin can review any project; everyone else only projects they finished themselves.
         var open = await Query()
             .Where(r => r.Status == ReviewRequestStatus.Open && r.RequesterId != me
-                && ((r.ProjectId != null && finished.Contains(r.ProjectId.Value)) || (r.GuidedProjectId != null && finishedGuided.Contains(r.GuidedProjectId.Value))))
+                && (isAdmin || (r.ProjectId != null && finished.Contains(r.ProjectId.Value)) || (r.GuidedProjectId != null && finishedGuided.Contains(r.GuidedProjectId.Value))))
             .OrderBy(r => r.CreatedAt).ToListAsync(ct);
         var requested = await Query().Where(r => r.RequesterId == me).OrderByDescending(r => r.CreatedAt).ToListAsync(ct);
         var reviewing = await Query()
             .Where(r => r.ReviewerId == me && (r.Status == ReviewRequestStatus.Claimed || r.Status == ReviewRequestStatus.Completed))
             .OrderByDescending(r => r.ClaimedAt).ToListAsync(ct);
-        return new ReviewRequestListsDto(Criteria(), open.Select(ToDto).ToList(), requested.Select(ToDto).ToList(), reviewing.Select(ToDto).ToList());
+        return new ReviewRequestListsDto(Criteria(), await ToDtosAsync(open, ct), await ToDtosAsync(requested, ct), await ToDtosAsync(reviewing, ct),
+            await ChecklistAsync(ct), IsAdmin: isAdmin);
+    }
+
+    /// <summary>Admin view: every request, newest first, optionally of one status (Open, Claimed, Completed, Cancelled).</summary>
+    public async Task<ReviewRequestListsDto> AdminListAsync(string? status, CancellationToken ct)
+    {
+        var query = Query();
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (!Enum.TryParse<ReviewRequestStatus>(status, true, out var s) || !Enum.IsDefined(s))
+                throw new RequestValidationException("status", "invalid_status", "Status must be Open, Claimed, Completed or Cancelled.");
+            query = query.Where(r => r.Status == s);
+        }
+        var all = await query.OrderByDescending(r => r.CreatedAt).Take(500).ToListAsync(ct);
+        return new ReviewRequestListsDto(Criteria(), [], [], [], await ChecklistAsync(ct), await ToDtosAsync(all, ct), IsAdmin: true);
+    }
+
+    /// <summary>Admin: reject (cancel) a request, or put a claimed one back in the open list.</summary>
+    public async Task<ReviewRequestDto> AdminUpdateAsync(int id, AdminReviewUpdate body, CancellationToken ct)
+    {
+        var request = await db.ProjectReviewRequests.FirstOrDefaultAsync(r => r.Id == id, ct) ?? throw new NotFoundException("Review request", id);
+        if (request.Status is ReviewRequestStatus.Completed or ReviewRequestStatus.Cancelled)
+            throw new BusinessRuleException("review_closed", "This request is already closed.");
+        switch (body.Action?.Trim().ToLowerInvariant())
+        {
+            case "cancel":
+                request.Status = ReviewRequestStatus.Cancelled;
+                break;
+            case "reopen":
+                request.Status = ReviewRequestStatus.Open;
+                request.ReviewerId = null;
+                request.ClaimedAt = null;
+                break;
+            default:
+                throw new RequestValidationException("action", "invalid_action", "Action must be cancel or reopen.");
+        }
+        await db.SaveChangesAsync(ct);
+        return (await ToDtosAsync([await Query().FirstAsync(r => r.Id == id, ct)], ct))[0];
+    }
+
+    /// <summary>The current account's requests for a project, newest first (all statuses).</summary>
+    public async Task<IReadOnlyList<ReviewRequestDto>> ForProjectAsync(int projectId, CancellationToken ct)
+    {
+        var me = UserId;
+        var list = await Query().Where(x => x.RequesterId == me && x.ProjectId == projectId).OrderByDescending(x => x.CreatedAt).ToListAsync(ct);
+        return await ToDtosAsync(list, ct);
     }
 
     /// <summary>How many open requests the current account could review now (shown next to "Peer reviews" in the menu).</summary>
@@ -52,18 +101,21 @@ public class PeerReviewService(AppDbContext db, ICurrentUser currentUser, SkillR
         var me = UserId;
         var r = await Query().Where(x => x.RequesterId == me && x.ProjectId == projectId && x.Status != ReviewRequestStatus.Cancelled)
             .OrderByDescending(x => x.CreatedAt).FirstOrDefaultAsync(ct);
-        return r is null ? null : ToDto(r);
+        return r is null ? null : (await ToDtosAsync([r], ct))[0];
     }
 
     public async Task<ReviewRequestDto> RequestAsync(int projectId, CancellationToken ct)
     {
         var me = UserId;
         if (!await db.Projects.AnyAsync(p => p.Id == projectId, ct)) throw new NotFoundException("Project", projectId);
-        if (!(await ProjectCompletion.CompletedProjectIdsAsync(db, me, ct)).Contains(projectId))
-            throw new BusinessRuleException("project_not_finished", "Finish every task of the project before asking for a review.");
+        // The same checks, in the same order, as the project page uses to explain a disabled button.
         var repository = await db.ProjectRepositories.Where(r => r.ProjectId == projectId).Select(r => r.RepositoryUrl).FirstOrDefaultAsync(ct);
         if (string.IsNullOrWhiteSpace(repository))
-            throw new BusinessRuleException("repository_required", "Add the project's repository link so a reviewer can read your code.");
+            throw new BusinessRuleException("repository_required", "Save the project's repository link so a reviewer can read your code.");
+        if (await ProgressAsync(me, projectId, ct) <= 0)
+            throw new BusinessRuleException("project_not_started", "Finish at least one task of the project before asking for a review.");
+        if (!IsGitHubRepository(repository))
+            throw new BusinessRuleException("repository_not_github", "The repository link must be a GitHub repository: https://github.com/<owner>/<repo>.");
         if (await db.ProjectReviewRequests.AnyAsync(r => r.RequesterId == me && r.ProjectId == projectId
                 && (r.Status == ReviewRequestStatus.Open || r.Status == ReviewRequestStatus.Claimed), ct))
             throw new BusinessRuleException("review_pending", "This project already has a review request in progress.");
@@ -121,7 +173,7 @@ public class PeerReviewService(AppDbContext db, ICurrentUser currentUser, SkillR
         var finishedIt = request.ProjectId is int projectId
             ? (await ProjectCompletion.CompletedProjectIdsAsync(db, me, ct)).Contains(projectId)
             : (await ProjectCompletion.CompletedGuidedProjectIdsAsync(db, me, ct)).Contains(request.GuidedProjectId!.Value);
-        if (!finishedIt)
+        if (!finishedIt && !await IsAdminAsync(me, ct))
             throw new BusinessRuleException("project_not_finished", "Finish this project yourself before reviewing someone else's.");
 
         // Only one reviewer can win: the update succeeds only while the request is still open.
@@ -163,6 +215,22 @@ public class PeerReviewService(AppDbContext db, ICurrentUser currentUser, SkillR
         var notes = body.Notes?.Trim();
         if (notes is { Length: > 4000 }) throw new RequestValidationException("notes", "too_long", "Notes can be at most 4000 characters.");
 
+        // A main project is also judged against the portfolio checklist, with exactly three fixes to make.
+        if (request.ProjectId is not null || body.Criteria is not null || body.ThreeFixes is not null)
+        {
+            var keys = (await ChecklistAsync(ct)).Select(i => i.Key).ToList();
+            var given = body.Criteria ?? [];
+            if (keys.Any(k => !given.ContainsKey(k)) || given.Keys.Any(k => !keys.Contains(k)) || given.Values.Any(v => v is not (Pass or NeedsWork)))
+                throw new RequestValidationException("criteria", "invalid_criteria", "Mark every checklist item as pass or needsWork.");
+            var fixes = (body.ThreeFixes ?? []).Select(f => f?.Trim() ?? "").ToList();
+            if (fixes.Count != 3 || fixes.Any(string.IsNullOrEmpty))
+                throw new RequestValidationException("threeFixes", "three_fixes_required", "Write exactly three fixes.");
+            if (fixes.Any(f => f.Length > 500))
+                throw new RequestValidationException("threeFixes", "too_long", "Each fix can be at most 500 characters.");
+            request.Criteria = JsonSerializer.Serialize(keys.ToDictionary(k => k, k => given[k]));
+            request.ThreeFixes = JsonSerializer.Serialize(fixes);
+        }
+
         request.Scores = JsonSerializer.Serialize(criteria.ToDictionary(c => c, c => scores[c]));
         request.Notes = string.IsNullOrEmpty(notes) ? null : notes;
         request.Status = ReviewRequestStatus.Completed;
@@ -187,6 +255,45 @@ public class PeerReviewService(AppDbContext db, ICurrentUser currentUser, SkillR
 
     private IReadOnlyList<string> Criteria() => rules.ReviewCriteria.Select(c => c.Key).ToList();
 
+    public const string Pass = "pass";
+    public const string NeedsWork = "needsWork";
+
+    private static readonly Regex GitHubRepository = new(@"^https?://(www\.)?github\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+(/.*)?$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    /// <summary>A link to a repository on github.com (https://github.com/owner/repo, optionally deeper).</summary>
+    public static bool IsGitHubRepository(string url) => GitHubRepository.IsMatch(url.Trim());
+
+    /// <summary>The portfolio checklist, read from the same table as the career tab, so its wording lives in one place.</summary>
+    private async Task<IReadOnlyList<ReviewChecklistItemDto>> ChecklistAsync(CancellationToken ct) =>
+        await db.PortfolioChecklistItems.AsNoTracking().OrderBy(i => i.Order)
+            .Select(i => new ReviewChecklistItemDto(i.Key, i.TitleEn, i.TitleAr, i.DescriptionEn, i.DescriptionAr)).ToListAsync(ct);
+
+    private Task<bool> IsAdminAsync(string userId, CancellationToken ct) =>
+        db.UserRoles.AnyAsync(ur => ur.UserId == userId && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Admin), ct);
+
+    /// <summary>An account's progress (0-100) on a main project: completed core tasks of all core tasks.</summary>
+    private async Task<double> ProgressAsync(string userId, int projectId, CancellationToken ct)
+    {
+        var total = await db.ProjectTasks.CountAsync(t => t.Milestone.ProjectId == projectId && !t.IsChangeRequest, ct);
+        if (total == 0) return 0;
+        var done = await db.ProjectTaskProgress.IgnoreQueryFilters()
+            .CountAsync(p => p.UserId == userId && p.Status == ProjectTaskStatus.Completed
+                && p.ProjectTask.Milestone.ProjectId == projectId && !p.ProjectTask.IsChangeRequest, ct);
+        return Math.Round(done * 100.0 / total, 1);
+    }
+
+    private async Task<List<ReviewRequestDto>> ToDtosAsync(IReadOnlyList<ProjectReviewRequest> list, CancellationToken ct)
+    {
+        var result = new List<ReviewRequestDto>(list.Count);
+        foreach (var r in list)
+        {
+            var dto = ToDto(r);
+            result.Add(r.ProjectId is int pid ? dto with { Progress = await ProgressAsync(r.RequesterId, pid, ct) } : dto);
+        }
+        return result;
+    }
+
     private IQueryable<ProjectReviewRequest> Query() =>
         db.ProjectReviewRequests.AsNoTracking().Include(r => r.Project).Include(r => r.GuidedProject)
             .Include(r => r.Requester).Include(r => r.Reviewer);
@@ -196,20 +303,23 @@ public class PeerReviewService(AppDbContext db, ICurrentUser currentUser, SkillR
     {
         var me = UserId;
         var r = await Query().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("Review request", id);
-        if (r.RequesterId != me && r.ReviewerId != me) throw new NotFoundException("Review request", id);
-        return ToDto(r);
+        if (r.RequesterId != me && r.ReviewerId != me && !await IsAdminAsync(me, ct)) throw new NotFoundException("Review request", id);
+        return (await ToDtosAsync([r], ct))[0];
     }
 
     private ReviewRequestDto ToDto(ProjectReviewRequest r)
     {
         var me = currentUser.Id;
         var scores = r.Scores is null ? null : JsonSerializer.Deserialize<Dictionary<string, int>>(r.Scores);
+        var criteria = r.Criteria is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(r.Criteria);
+        var fixes = r.ThreeFixes is null ? null : JsonSerializer.Deserialize<List<string>>(r.ThreeFixes);
         var (titleEn, titleAr, techStack) = r.Project is { } p ? (p.TitleEn, p.TitleAr, p.TechStack)
             : (r.GuidedProject!.TitleEn, r.GuidedProject.TitleAr, r.GuidedProject.TechStack);
         return new ReviewRequestDto(
             r.Id, r.ProjectId, titleEn, titleAr, techStack,
             r.Requester.FullName, r.RepositoryUrl, r.Status.ToString(), r.Reviewer?.FullName,
-            r.RequesterId == me, r.ReviewerId == me, scores, r.Notes, r.CreatedAt, r.ClaimedAt, r.CompletedAt, r.GuidedProjectId);
+            r.RequesterId == me, r.ReviewerId == me, scores, r.Notes, r.CreatedAt, r.ClaimedAt, r.CompletedAt, r.GuidedProjectId,
+            criteria, fixes);
     }
 
     private async Task NotifyAsync(string recipientId, NotificationKind kind, int? projectId, int? guidedProjectId, string actorId, string en, string ar, CancellationToken ct)

@@ -10,7 +10,9 @@ public record ProjectSummaryDto(
     string TechStack, PhaseRefDto StartAfterPhase,
     int TotalTasks, int CompletedTasks, int InProgressTasks, int BlockedTasks, double Percent,
     string Status, string? CurrentMilestoneEn, string? CurrentMilestoneAr,
-    int ChangeRequestsUnlocked, int ChangeRequestsDone, int PortfolioDone, int PortfolioTotal);
+    int ChangeRequestsUnlocked, int ChangeRequestsDone, int PortfolioDone, int PortfolioTotal,
+    /// <summary>Another learner finished a code review of this project for the current account.</summary>
+    bool IsReviewed = false);
 
 public record ProjectTaskDto(
     int Id, string Key, int MilestoneId, int Order, string TitleEn, string TitleAr,
@@ -216,7 +218,7 @@ public record EvidenceDto(string Code, double Value, double Target);
 
 public record ReadinessAreaDto(string Key, double Score, string Level, IReadOnlyList<EvidenceDto> Evidence, ReasonDto NextStep);
 
-public record ProjectPortfolioDto(int ProjectId, string Slug, string TitleEn, string TitleAr, IReadOnlyList<PortfolioItemDto> Items);
+public record ProjectPortfolioDto(int ProjectId, string Slug, string TitleEn, string TitleAr, IReadOnlyList<PortfolioItemDto> Items, bool IsReviewed = false);
 
 public record CareerReadinessDto(
     IReadOnlyList<ReadinessAreaDto> Areas, IReadOnlyList<string> TopGaps, IReadOnlyList<ProjectPortfolioDto> Portfolio);

@@ -41,19 +41,160 @@ public class PeerReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
         return items.Where(i => sourceKey(i!["sourceKey"]!.GetValue<string>())).Sum(i => i!["points"]!.GetValue<int>());
     }
 
+    /// <summary>Marks only the first task of project 1 done: progress above zero, far from finished.</summary>
+    private static async Task StartProjectAsync(HttpClient client)
+    {
+        var project = await Json(await client.GetAsync($"/api/projects/{ProjectId}"));
+        var first = project["milestones"]!.AsArray().SelectMany(m => m!["tasks"]!.AsArray()).First()!;
+        (await client.PutAsJsonAsync($"/api/project-tasks/{first["id"]!.GetValue<int>()}/progress", new { status = "Completed" })).EnsureSuccessStatusCode();
+    }
+
+    private static Task<HttpResponseMessage> SetRepository(HttpClient client, string url) =>
+        client.PutAsJsonAsync($"/api/projects/{ProjectId}/repository", new { repositoryUrl = url });
+
+    /// <summary>A full review body: every score, every checklist item, three fixes.</summary>
+    private static async Task<object> FullReview(HttpClient reviewer, int score, string verdict = "pass")
+    {
+        var lists = await Json(await reviewer.GetAsync("/api/review-requests"));
+        return new
+        {
+            scores = lists["criteria"]!.AsArray().ToDictionary(c => c!.GetValue<string>(), _ => score),
+            criteria = lists["checklist"]!.AsArray().ToDictionary(i => i!["key"]!.GetValue<string>(), _ => verdict),
+            threeFixes = new[] { "Add a README section on setup", "Cover the service with tests", "Remove the unused DTO" },
+            notes = "Clear structure.",
+        };
+    }
+
     [Fact]
-    public async Task Asking_for_a_review_needs_a_finished_project_and_a_repository()
+    public async Task Asking_for_a_review_checks_the_repository_progress_github_and_open_requests_in_that_order()
     {
         var learner = await factory.CreateUserClientAsync();
-        Assert.Equal("project_not_finished", await Code(await learner.PostAsync($"/api/projects/{ProjectId}/review-request", null)));
+        Assert.Equal("repository_required", await Code(await learner.PostAsync($"/api/projects/{ProjectId}/review-requests", null)));
 
-        await FinishProjectAsync(learner, withRepository: false);
-        Assert.Equal("repository_required", await Code(await learner.PostAsync($"/api/projects/{ProjectId}/review-request", null)));
+        (await SetRepository(learner, "https://gitlab.com/learner/inventory")).EnsureSuccessStatusCode();
+        Assert.Equal("project_not_started", await Code(await learner.PostAsync($"/api/projects/{ProjectId}/review-requests", null)));
 
-        (await learner.PutAsJsonAsync($"/api/projects/{ProjectId}/repository", new { repositoryUrl = "https://github.com/learner/inventory" })).EnsureSuccessStatusCode();
-        var request = await Json(await learner.PostAsync($"/api/projects/{ProjectId}/review-request", null));
+        await StartProjectAsync(learner);
+        Assert.Equal("repository_not_github", await Code(await learner.PostAsync($"/api/projects/{ProjectId}/review-requests", null)));
+
+        (await SetRepository(learner, "https://github.com/learner/inventory")).EnsureSuccessStatusCode();
+        var request = await Json(await learner.PostAsync($"/api/projects/{ProjectId}/review-requests", null));
         Assert.Equal("Open", request["status"]!.GetValue<string>());
+        Assert.True(request["progress"]!.GetValue<double>() > 0);
+        Assert.Equal("review_pending", await Code(await learner.PostAsync($"/api/projects/{ProjectId}/review-requests", null)));
+        // The old singular route still works the same way.
         Assert.Equal("review_pending", await Code(await learner.PostAsync($"/api/projects/{ProjectId}/review-request", null)));
+
+        var mine = (await Json(await learner.GetAsync($"/api/projects/{ProjectId}/review-requests"))).AsArray();
+        Assert.Single(mine);
+        Assert.Equal(request["id"]!.GetValue<int>(), mine[0]!["id"]!.GetValue<int>());
+    }
+
+    [Theory]
+    [InlineData("https://github.com/owner/repo", true)]
+    [InlineData("https://www.github.com/owner/repo.git", true)]
+    [InlineData("https://github.com/owner/repo/tree/main/src", true)]
+    [InlineData("https://github.com/owner", false)]
+    [InlineData("https://gist.github.com/owner/abc", false)]
+    [InlineData("https://notgithub.com/owner/repo", false)]
+    public void Only_github_repository_links_are_accepted(string url, bool ok) =>
+        Assert.Equal(ok, DevPath.Api.Services.PeerReviewService.IsGitHubRepository(url));
+
+    [Fact]
+    public async Task A_review_needs_every_checklist_item_and_exactly_three_fixes_then_shows_up_as_reviewed()
+    {
+        var requester = await factory.CreateUserClientAsync();
+        var reviewer = await factory.CreateUserClientAsync();
+        await StartProjectAsync(requester);
+        (await SetRepository(requester, "https://github.com/learner/inventory")).EnsureSuccessStatusCode();
+        await FinishProjectAsync(reviewer);
+        var id = (await Json(await requester.PostAsync($"/api/projects/{ProjectId}/review-requests", null)))["id"]!.GetValue<int>();
+
+        var lists = await Json(await reviewer.GetAsync("/api/review-requests"));
+        Assert.Equal(9, lists["checklist"]!.AsArray().Count);
+        var listed = lists["open"]!.AsArray().First(r => r!["id"]!.GetValue<int>() == id)!;
+        Assert.True(listed["progress"]!.GetValue<double>() is > 0 and < 100);
+        await Json(await reviewer.PostAsync($"/api/review-requests/{id}/claim", null));
+
+        var full = JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(await FullReview(reviewer, 3, "needsWork")))!.AsObject();
+        var twoFixes = full.DeepClone().AsObject();
+        twoFixes["threeFixes"] = new JsonArray("one", "two");
+        Assert.Equal("three_fixes_required", await ValidationCode(await reviewer.PutAsJsonAsync($"/api/review-requests/{id}/review", twoFixes)));
+        var blankFix = full.DeepClone().AsObject();
+        blankFix["threeFixes"] = new JsonArray("one", "two", "  ");
+        Assert.Equal("three_fixes_required", await ValidationCode(await reviewer.PutAsJsonAsync($"/api/review-requests/{id}/review", blankFix)));
+        var missingItem = full.DeepClone().AsObject();
+        missingItem["criteria"]!.AsObject().Remove(missingItem["criteria"]!.AsObject().First().Key);
+        Assert.Equal("invalid_criteria", await ValidationCode(await reviewer.PutAsJsonAsync($"/api/review-requests/{id}/review", missingItem)));
+        var badVerdict = full.DeepClone().AsObject();
+        badVerdict["criteria"]![badVerdict["criteria"]!.AsObject().First().Key] = "maybe";
+        Assert.Equal("invalid_criteria", await ValidationCode(await reviewer.PutAsJsonAsync($"/api/review-requests/{id}/review", badVerdict)));
+
+        var done = await Json(await reviewer.PutAsJsonAsync($"/api/review-requests/{id}/review", full));
+        Assert.Equal("Completed", done["status"]!.GetValue<string>());
+        Assert.Equal(9, done["criteria"]!.AsObject().Count);
+        Assert.Equal("needsWork", done["criteria"]!.AsObject().First().Value!.GetValue<string>());
+        Assert.Equal(3, done["threeFixes"]!.AsArray().Count);
+
+        // The requester: the result on the project, a badge on the cards, the career line and a notification back to the project.
+        var mine = (await Json(await requester.GetAsync($"/api/projects/{ProjectId}/review-requests"))).AsArray();
+        Assert.Equal("Completed", mine[0]!["status"]!.GetValue<string>());
+        Assert.Equal("Cover the service with tests", mine[0]!["threeFixes"]![1]!.GetValue<string>());
+        var cards = (await Json(await requester.GetAsync("/api/projects"))).AsArray();
+        Assert.True(cards.First(p => p!["id"]!.GetValue<int>() == ProjectId)!["isReviewed"]!.GetValue<bool>());
+        Assert.All(cards.Where(p => p!["id"]!.GetValue<int>() != ProjectId), p => Assert.False(p!["isReviewed"]!.GetValue<bool>()));
+        Assert.True((await Json(await requester.GetAsync($"/api/projects/{ProjectId}")))["summary"]!["isReviewed"]!.GetValue<bool>());
+        var career = await Json(await requester.GetAsync("/api/career-readiness"));
+        var portfolioArea = career["areas"]!.AsArray().First(a => a!["key"]!.GetValue<string>() == "portfolio")!;
+        var codeReviews = portfolioArea["evidence"]!.AsArray().First(e => e!["code"]!.GetValue<string>() == "codeReviews")!;
+        Assert.Equal(1, codeReviews["value"]!.GetValue<double>());
+        Assert.Equal(4, codeReviews["target"]!.GetValue<double>());
+        Assert.True(career["portfolio"]!.AsArray().First(p => p!["projectId"]!.GetValue<int>() == ProjectId)!["isReviewed"]!.GetValue<bool>());
+        var note = (await Json(await requester.GetAsync("/api/notifications")))["items"]!.AsArray()
+            .First(n => n!["kind"]!.GetValue<string>() == "ReviewCompleted")!;
+        Assert.Equal(ProjectId, note["projectId"]!.GetValue<int>());
+
+        // Someone else's career tab doesn't count it.
+        var other = await Json(await reviewer.GetAsync("/api/career-readiness"));
+        Assert.Equal(0, other["areas"]!.AsArray().First(a => a!["key"]!.GetValue<string>() == "portfolio")!["evidence"]!.AsArray()
+            .First(e => e!["code"]!.GetValue<string>() == "codeReviews")!["value"]!.GetValue<double>());
+    }
+
+    [Fact]
+    public async Task An_admin_can_review_any_project_and_manage_every_request()
+    {
+        var requester = await factory.CreateUserClientAsync();
+        await StartProjectAsync(requester);
+        (await SetRepository(requester, "https://github.com/learner/inventory")).EnsureSuccessStatusCode();
+        var id = (await Json(await requester.PostAsync($"/api/projects/{ProjectId}/review-requests", null)))["id"]!.GetValue<int>();
+
+        // A learner can't use the admin routes.
+        Assert.Equal(HttpStatusCode.Forbidden, (await requester.GetAsync("/api/admin/review-requests")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await requester.PatchAsJsonAsync($"/api/admin/review-requests/{id}", new { action = "cancel" })).StatusCode);
+
+        var (admin, _) = await factory.CreateAdminClientAsync();
+        var lists = await Json(await admin.GetAsync("/api/review-requests"));
+        Assert.True(lists["isAdmin"]!.GetValue<bool>());
+        Assert.Contains(lists["open"]!.AsArray(), r => r!["id"]!.GetValue<int>() == id);
+        Assert.Contains((await Json(await admin.GetAsync("/api/admin/review-requests?status=open")))["all"]!.AsArray(), r => r!["id"]!.GetValue<int>() == id);
+        Assert.DoesNotContain((await Json(await admin.GetAsync("/api/admin/review-requests?status=Completed")))["all"]!.AsArray(), r => r!["id"]!.GetValue<int>() == id);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/admin/review-requests?status=nope")).StatusCode);
+
+        // Claim without having finished the project, give it back through the admin route, then reject it.
+        Assert.Equal("Claimed", (await Json(await admin.PostAsync($"/api/review-requests/{id}/claim", null)))["status"]!.GetValue<string>());
+        Assert.Equal("Open", (await Json(await admin.PatchAsJsonAsync($"/api/admin/review-requests/{id}", new { action = "reopen" })))["status"]!.GetValue<string>());
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PatchAsJsonAsync($"/api/admin/review-requests/{id}", new { action = "explode" })).StatusCode);
+        Assert.Equal("Cancelled", (await Json(await admin.PatchAsJsonAsync($"/api/admin/review-requests/{id}", new { action = "cancel" })))["status"]!.GetValue<string>());
+        Assert.Equal("review_closed", await Code(await admin.PatchAsJsonAsync($"/api/admin/review-requests/{id}", new { action = "reopen" })));
+        // The requester may ask again once it was rejected.
+        Assert.Equal("Open", (await Json(await requester.PostAsync($"/api/projects/{ProjectId}/review-requests", null)))["status"]!.GetValue<string>());
+    }
+
+    private static async Task<string?> ValidationCode(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        return JsonNode.Parse(body)?["code"]?.GetValue<string>() ?? body;
     }
 
     [Fact]
@@ -113,7 +254,9 @@ public class PeerReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, (await reviewer.PutAsJsonAsync($"/api/review-requests/{id}/review",
             new { scores = scores.ToDictionary(kv => kv.Key, _ => 5) })).StatusCode);
 
-        var done = await Json(await reviewer.PutAsJsonAsync($"/api/review-requests/{id}/review", new { scores, notes = "Clear structure; add tests for the repository." }));
+        var body = JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(await FullReview(reviewer, 3)))!.AsObject();
+        Assert.Equal(HttpStatusCode.BadRequest, (await reviewer.PutAsJsonAsync($"/api/review-requests/{id}/review", new { scores })).StatusCode);
+        var done = await Json(await reviewer.PutAsJsonAsync($"/api/review-requests/{id}/review", body));
         Assert.Equal("Completed", done["status"]!.GetValue<string>());
 
         // The requester sees the review, gets notified, and the rubric points are now at the Reviewed tier.

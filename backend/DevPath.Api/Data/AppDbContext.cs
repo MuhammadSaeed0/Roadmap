@@ -690,6 +690,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
             e.Property(x => x.RepositoryUrl).HasMaxLength(500);
             e.Property(x => x.Scores).HasMaxLength(2000);
             e.Property(x => x.Notes).HasMaxLength(4000);
+            e.Property(x => x.Criteria).HasMaxLength(2000);
+            e.Property(x => x.ThreeFixes).HasMaxLength(2000);
             e.HasIndex(x => new { x.Status, x.ProjectId });
             e.HasIndex(x => new { x.RequesterId, x.ProjectId });
             e.HasIndex(x => new { x.Status, x.GuidedProjectId });

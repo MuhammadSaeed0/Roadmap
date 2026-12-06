@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DevPath.Api.Services;
 
-public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache cache)
+public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache cache, ICurrentUser currentUser)
 {
     /// <summary>
     /// Every project with the learner's progress, built once per request, since a page such as the dashboard or the
@@ -84,8 +84,16 @@ public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache ca
         var projects = await LoadProjectsAsync(ct);
         var checklistTotal = (await cache.GetAsync("portfolio-checklist-count", false,
             async () => (object)await db.PortfolioChecklistItems.CountAsync(CancellationToken.None)) as int?) ?? 0;
-        return projects.Select(p => Summarize(p, checklistTotal)).ToList();
+        var reviewed = await ReviewedProjectIdsAsync(ct);
+        return projects.Select(p => Summarize(p, checklistTotal) with { IsReviewed = reviewed.Contains(p.Id) }).ToList();
     }
+
+    /// <summary>The current account's projects with a finished code review (empty when signed out).</summary>
+    public async Task<HashSet<int>> ReviewedProjectIdsAsync(CancellationToken ct) =>
+        currentUser.Id is { } me ? (await ProjectCompletion.PeerReviewedProjectIdsAsync(db, me, ct)).ToHashSet() : [];
+
+    /// <summary>The current account's progress (0-100) on a project: completed core tasks of all core tasks.</summary>
+    public Task<double> PercentAsync(int projectId, CancellationToken ct) => ProjectPercentAsync(projectId, ct);
 
     public async Task<ProjectDetailDto> GetDetailAsync(int id, CancellationToken ct)
     {
@@ -93,7 +101,7 @@ public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache ca
             ?? throw new NotFoundException("Project", id);
 
         var checklist = await db.PortfolioChecklistItems.AsNoTracking().OrderBy(i => i.Order).ToListAsync(ct);
-        var summary = Summarize(project, checklist.Count);
+        var summary = Summarize(project, checklist.Count) with { IsReviewed = (await ReviewedProjectIdsAsync(ct)).Contains(id) };
         var topics = await TopicRefsAsync(project, ct);
         var noteCount = await db.Notes.CountAsync(n => n.ProjectId == id ||
             (n.ProjectTask != null && n.ProjectTask.Milestone.ProjectId == id), ct);

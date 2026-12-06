@@ -1,5 +1,6 @@
 using DevPath.Api.DTOs;
 using DevPath.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DevPath.Api.Controllers;
@@ -21,6 +22,23 @@ public class PeerReviewsController(PeerReviewService reviews) : ControllerBase
 
     [HttpPost("api/projects/{projectId:int}/review-request")]
     public Task<ReviewRequestDto> RequestReview(int projectId, CancellationToken ct) => reviews.RequestAsync(projectId, ct);
+
+    /// <summary>My review requests for a project, newest first.</summary>
+    [HttpGet("api/projects/{projectId:int}/review-requests")]
+    public Task<IReadOnlyList<ReviewRequestDto>> ForProject(int projectId, CancellationToken ct) => reviews.ForProjectAsync(projectId, ct);
+
+    [HttpPost("api/projects/{projectId:int}/review-requests")]
+    public Task<ReviewRequestDto> Create(int projectId, CancellationToken ct) => reviews.RequestAsync(projectId, ct);
+
+    /// <summary>Admin: every request, optionally of one status.</summary>
+    [HttpGet("api/admin/review-requests")]
+    [Authorize(Policy = Policies.Admin)]
+    public Task<ReviewRequestListsDto> AdminList([FromQuery] string? status, CancellationToken ct) => reviews.AdminListAsync(status, ct);
+
+    /// <summary>Admin: reject a request ("cancel") or put it back in the open list ("reopen").</summary>
+    [HttpPatch("api/admin/review-requests/{id:int}")]
+    [Authorize(Policy = Policies.Admin)]
+    public Task<ReviewRequestDto> AdminUpdate(int id, AdminReviewUpdate body, CancellationToken ct) => reviews.AdminUpdateAsync(id, body, ct);
 
     [HttpGet("api/guided-projects/{guidedProjectId:int}/review-request")]
     public async Task<ActionResult<ReviewRequestDto>> LatestGuided(int guidedProjectId, CancellationToken ct) =>

@@ -29,12 +29,12 @@ public class SiteFeaturesTests
     }
 
     [Fact]
-    public void The_shipped_settings_keep_both_pages_off_and_list_the_whatsapp_then_the_telegram_group()
+    public void The_shipped_settings_keep_discussions_off_turn_reviews_on_and_list_the_whatsapp_then_the_telegram_group()
     {
         var settings = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
         var flags = SiteFeatures.From(new ConfigurationBuilder().AddJsonFile(settings).Build());
         Assert.False(flags.Discussions);
-        Assert.False(flags.Reviews);
+        Assert.True(flags.Reviews);
         Assert.Collection(flags.CommunityLinks,
             link => Assert.StartsWith("https://chat.whatsapp.com/", link),
             link => Assert.StartsWith("https://t.me/", link));
