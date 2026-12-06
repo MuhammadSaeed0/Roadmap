@@ -700,6 +700,11 @@ button.stat-card:hover { border-color: var(--accent); }
 .qa + .qa { margin-top: 0; }
 .qa-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 18px; border: 0; background: none; text-align: start; cursor: pointer; color: var(--text); flex-wrap: wrap; }
 .qa-head:hover { background: var(--surface-2); }
+/* /interviews: "Asked in N experiences" under a question, and the link to the experiences page. */
+.qa .asked-in { display: inline-flex; align-items: center; gap: 5px; margin: -6px 18px 12px; min-height: 28px; }
+.practice-card .asked-in { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; min-height: 28px; }
+.experiences-link { margin: 0 0 10px; }
+.experiences-link a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .qa-q { flex: 1 1 320px; font-weight: 600; }
 .qa-body { padding: 4px 18px 18px; border-top: 1px solid var(--border); padding-top: 14px; }
 .qa-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; }

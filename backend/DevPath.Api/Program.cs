@@ -162,6 +162,13 @@ builder.Services.AddRateLimiter(o =>
         http.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
     o.AddPolicy(CvRateLimits.Render, http => RateLimitPartition.GetFixedWindowLimiter(Account(http),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 90, Window = TimeSpan.FromMinutes(1) }));
+    // Per account: a few interview experiences a day (the account is counted here, never stored with the experience).
+    o.AddPolicy(DevPath.Api.Controllers.InterviewExperiencesController.SubmitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(Account(http),
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = builder.Configuration.GetValue("InterviewExperiences:SubmissionsPerDay", 3),
+            Window = TimeSpan.FromDays(1),
+        }));
 });
 
 // ---------- API ----------
@@ -221,6 +228,7 @@ builder.Services.AddScoped<LearningStateLoader>();
 builder.Services.AddScoped<TrackContext>();
 builder.Services.AddScoped<TrackService>();
 builder.Services.AddScoped<MarketGapService>();
+builder.Services.AddScoped<InterviewExperienceService>();
 builder.Services.AddScoped<TopicService>();
 builder.Services.AddSingleton<GlossaryService>();
 builder.Services.AddScoped<ProjectService>();

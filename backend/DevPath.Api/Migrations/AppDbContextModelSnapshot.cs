@@ -534,6 +534,41 @@ namespace DevPath.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DevPath.Api.Models.ExperienceQuestionMatch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ExperienceId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InterviewQuestionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuestionIndex")
+                        .HasColumnType("int");
+
+                    b.Property<double>("Score")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InterviewQuestionId", "Status");
+
+                    b.HasIndex("ExperienceId", "QuestionIndex", "InterviewQuestionId")
+                        .IsUnique();
+
+                    b.ToTable("ExperienceQuestionMatches");
+                });
+
             modelBuilder.Entity("DevPath.Api.Models.GuidedProject", b =>
                 {
                     b.Property<int>("Id")
@@ -746,6 +781,81 @@ namespace DevPath.Api.Migrations
                     b.HasIndex("StepId");
 
                     b.ToTable("GuidedStepProgress");
+                });
+
+            modelBuilder.Entity("DevPath.Api.Models.InterviewExperience", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CompanySize")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("InterviewedAt")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<bool>("PublishConsent")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Questions")
+                        .IsRequired()
+                        .HasMaxLength(16000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReviewReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RoleTitle")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("RoleType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Stages")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("TakeHome")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "InterviewedAt");
+
+                    b.ToTable("InterviewExperiences");
                 });
 
             modelBuilder.Entity("DevPath.Api.Models.InterviewProgress", b =>
@@ -3335,6 +3445,25 @@ namespace DevPath.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("DevPath.Api.Models.ExperienceQuestionMatch", b =>
+                {
+                    b.HasOne("DevPath.Api.Models.InterviewExperience", "Experience")
+                        .WithMany("Matches")
+                        .HasForeignKey("ExperienceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DevPath.Api.Models.InterviewQuestion", "InterviewQuestion")
+                        .WithMany()
+                        .HasForeignKey("InterviewQuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Experience");
+
+                    b.Navigation("InterviewQuestion");
+                });
+
             modelBuilder.Entity("DevPath.Api.Models.GuidedProjectRepository", b =>
                 {
                     b.HasOne("DevPath.Api.Models.GuidedProject", "Project")
@@ -4138,6 +4267,11 @@ namespace DevPath.Api.Migrations
             modelBuilder.Entity("DevPath.Api.Models.GuidedProjectStep", b =>
                 {
                     b.Navigation("ProgressRows");
+                });
+
+            modelBuilder.Entity("DevPath.Api.Models.InterviewExperience", b =>
+                {
+                    b.Navigation("Matches");
                 });
 
             modelBuilder.Entity("DevPath.Api.Models.InterviewQuestion", b =>

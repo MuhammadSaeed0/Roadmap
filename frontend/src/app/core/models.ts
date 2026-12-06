@@ -567,3 +567,33 @@ export interface MarketGapSkill {
 }
 export interface MarketGap { total: number; oldestPostedAt: string | null; newestPostedAt: string | null; skills: MarketGapSkill[]; }
 export interface MarketGapMine { total: number; items: { skill: MarketGapSkill; nextTopic: MarketGapTopic }[]; }
+
+// ---------- Anonymous interview experiences (/interview-experiences) ----------
+export type CompanySize = 'Small' | 'Mid' | 'Large' | 'Unknown';
+export type InterviewStageKind = 'Screening' | 'Technical' | 'Hr' | 'TakeHome' | 'Final';
+export type InterviewOutcome = 'Offer' | 'Rejected' | 'NoAnswer' | 'Pending';
+export type ExperienceStatus = 'Pending' | 'Approved' | 'Rejected';
+export type ExperienceMatchStatus = 'Suggested' | 'Confirmed' | 'Dismissed';
+export const COMPANY_SIZES: CompanySize[] = ['Small', 'Mid', 'Large', 'Unknown'];
+export const STAGE_KINDS: InterviewStageKind[] = ['Screening', 'Technical', 'Hr', 'TakeHome', 'Final'];
+export const INTERVIEW_OUTCOMES: InterviewOutcome[] = ['Offer', 'Rejected', 'NoAnswer', 'Pending'];
+export interface ExperienceStage { name: string; kind: InterviewStageKind; durationMinutes: number | null; notes: string | null; }
+export interface ExperienceTakeHome { description: string; hours: number | null; }
+export interface SubmitExperience {
+  country: JobCountry; companySize: CompanySize; roleType: JobRoleType; roleTitle: string; stages: ExperienceStage[];
+  questions: string[]; takeHome: ExperienceTakeHome | null; outcome: InterviewOutcome; interviewedAt: string; publishConsent: boolean;
+}
+export interface InterviewExperience {
+  id: number; country: JobCountry; companySize: CompanySize; roleType: JobRoleType; roleTitle: string; stages: ExperienceStage[];
+  questions: { text: string; questionId: number | null }[]; takeHome: ExperienceTakeHome | null; outcome: InterviewOutcome; interviewedAt: string;
+}
+export interface InterviewExperienceList { items: InterviewExperience[]; approvedCount: number; from: string | null; to: string | null; }
+export interface ExperienceQuestionCount { questionId: number; count: number; }
+export interface ExperienceMatch {
+  id: number; questionIndex: number; questionId: number; questionEn: string; questionAr: string; score: number; status: ExperienceMatchStatus;
+}
+export interface AdminExperience {
+  id: number; country: JobCountry; companySize: CompanySize; roleType: JobRoleType; roleTitle: string; stages: ExperienceStage[];
+  questions: string[]; takeHome: ExperienceTakeHome | null; outcome: InterviewOutcome; interviewedAt: string; status: ExperienceStatus;
+  reviewReason: string | null; createdAt: string; matches: ExperienceMatch[];
+}

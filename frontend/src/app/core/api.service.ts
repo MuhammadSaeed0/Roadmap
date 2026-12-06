@@ -137,6 +137,18 @@ export class ApiService {
     return this.get<M.MarketGap>('/market-gap', { country: country ?? undefined, roleType: roleType ?? undefined });
   }
   marketGapMine() { return this.get<M.MarketGapMine>('/market-gap/mine'); }
+  // ----- Anonymous interview experiences -----
+  interviewExperiences(query: Query = {}) { return this.get<M.InterviewExperienceList>('/interview-experiences', query); }
+  experienceQuestionCounts() { return this.get<M.ExperienceQuestionCount[]>('/interview-experiences/question-counts'); }
+  submitExperience(body: M.SubmitExperience) { return this.post<{ id: number; status: M.ExperienceStatus }>('/interview-experiences', body); }
+  adminExperiences(status: M.ExperienceStatus | null) { return this.get<M.AdminExperience[]>('/admin/interview-experiences', { status }); }
+  reviewExperience(id: number, decision: 'approve' | 'reject', reason: string | null) {
+    return this.post<M.AdminExperience>(`/admin/interview-experiences/${id}/review`, { decision, reason });
+  }
+  rematchExperience(id: number) { return this.post<M.AdminExperience>(`/admin/interview-experiences/${id}/match`, {}); }
+  setExperienceMatch(matchId: number, status: M.ExperienceMatchStatus) {
+    return this.put<M.AdminExperience>(`/admin/interview-experiences/matches/${matchId}`, { status });
+  }
   skillLevel() { return this.get<M.SkillLevel>('/skill-level'); }
   xpHistory(page = 1, pageSize = 20) { return this.get<M.XpHistory>('/skill-level/history', { page, pageSize }); }
   projectAssessment(projectId: number) { return this.get<M.ProjectAssessment>(`/projects/${projectId}/assessment`); }

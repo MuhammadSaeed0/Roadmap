@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DevPath.Api.Services;
 
-public class InterviewService(AppDbContext db, TimeProvider clock, ContentCache cache)
+public class InterviewService(AppDbContext db, TimeProvider clock, ContentCache cache, InterviewExperienceService experiences)
 {
     private record QuestionRow(int Id, string Key, InterviewCategory Category, int TopicId, Difficulty Difficulty,
         string QuestionEn, string QuestionAr, string AnswerEn, string AnswerAr, string? ExampleCode, string? FollowUpEn, string? FollowUpAr);
@@ -96,9 +96,12 @@ public class InterviewService(AppDbContext db, TimeProvider clock, ContentCache 
         var page = Math.Max(1, query.Page);
         var size = Math.Clamp(query.PageSize, 1, 50);
         var term = query.Q?.Trim();
+        // "From the market": only questions that an administrator linked to a real, approved interview experience.
+        var market = query.Market ? await experiences.ConfirmedQuestionIdsAsync(ct) : null;
         var inCategory = (await LoadAsync(roadmapTopics, ct))
             .Where(q => query.Category == null || q.Category == query.Category)
             .Where(q => HasRating(q, query.Rating))
+            .Where(q => market == null || market.Contains(q.Id))
             .ToList();
         var matches = inCategory
             .Where(q => query.TopicId == null || q.TopicId == query.TopicId)
