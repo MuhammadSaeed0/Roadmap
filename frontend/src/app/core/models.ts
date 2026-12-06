@@ -597,3 +597,6 @@ export interface AdminExperience {
   questions: string[]; takeHome: ExperienceTakeHome | null; outcome: InterviewOutcome; interviewedAt: string; status: ExperienceStatus;
   reviewReason: string | null; createdAt: string; matches: ExperienceMatch[];
 }
+
+// ---------- Interview English progress (GET /api/interview-english) ----------
+export interface InterviewEnglishProgress { exerciseId: string; lastAttemptAt: string; criteria: Record<string, boolean>; }

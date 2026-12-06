@@ -137,6 +137,15 @@ export class ApiService {
     return this.get<M.MarketGap>('/market-gap', { country: country ?? undefined, roleType: roleType ?? undefined });
   }
   marketGapMine() { return this.get<M.MarketGapMine>('/market-gap/mine'); }
+  // ----- Interview English progress (the recordings stay in the browser) -----
+  englishProgress() { return this.get<M.InterviewEnglishProgress[]>('/interview-english'); }
+  recordEnglishAttempt(id: string, body: { lastAttemptAt?: string; criteria?: Record<string, boolean> }) {
+    return this.put<M.InterviewEnglishProgress>(`/interview-english/${encodeURIComponent(id)}/attempt`, body);
+  }
+  setEnglishCriteria(id: string, criteria: Record<string, boolean>) {
+    return this.put<M.InterviewEnglishProgress>(`/interview-english/${encodeURIComponent(id)}/criteria`, { criteria });
+  }
+
   // ----- Anonymous interview experiences -----
   interviewExperiences(query: Query = {}) { return this.get<M.InterviewExperienceList>('/interview-experiences', query); }
   experienceQuestionCounts() { return this.get<M.ExperienceQuestionCount[]>('/interview-experiences/question-counts'); }

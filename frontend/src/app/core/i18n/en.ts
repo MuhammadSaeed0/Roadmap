@@ -613,10 +613,11 @@ export const en = {
   interviews: {
     englishMode: 'Interview English',
     english: {
-      intro: 'Nine questions that are asked in English in almost every interview. Record your answer, listen to it, then compare it with the model answer. The recording stays on this device and is never uploaded.',
+      intro: 'Nine questions that are asked in English in almost every interview. Record your answer, listen to it, then compare it with the model answer. The recording stays on this device and is never uploaded; your progress is saved with your account.',
       progress: '{n} of {total} practised', limit: '{n} sec', practised: 'Practised',
       record: 'Record', again: 'Record again', stop: 'Stop', cancel: 'Cancel', startsIn: 'Recording starts in {n}…', recording: 'Recording',
       yourRecording: 'Your recording', modelAnswer: 'Model answer', whyItWorks: 'Why it works', rateYourself: 'Rate your answer',
+      saveFailed: "Couldn't save your progress. Check your connection; it will be saved with your next change.",
       recordFirst: 'Record your answer once to see the model answer.',
       criteria: { structure: 'Structure', clarity: 'Clarity', accuracy: 'Technical accuracy', length: 'Length' },
       mic: {

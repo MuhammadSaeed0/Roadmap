@@ -30,6 +30,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
     public DbSet<TopicDemand> TopicDemand => Set<TopicDemand>();
     public DbSet<JobAd> JobAds => Set<JobAd>();
     public DbSet<InterviewExperience> InterviewExperiences => Set<InterviewExperience>();
+    public DbSet<InterviewEnglishAttempt> InterviewEnglishAttempts => Set<InterviewEnglishAttempt>();
     public DbSet<ExperienceQuestionMatch> ExperienceQuestionMatches => Set<ExperienceQuestionMatch>();
     public DbSet<SkillTag> SkillTags => Set<SkillTag>();
     public DbSet<SkillTagTopic> SkillTagTopics => Set<SkillTagTopic>();
@@ -580,6 +581,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
             e.HasIndex(x => x.Code).IsUnique();
             e.HasIndex(x => new { x.UserId, x.PhaseId }).IsUnique();   // one certificate per learner and phase
             e.HasOne(x => x.Phase).WithMany().HasForeignKey(x => x.PhaseId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<InterviewEnglishAttempt>(e =>
+        {
+            OwnedByUser(e);
+            e.HasKey(x => new { x.UserId, x.ExerciseId });
+            e.Property(x => x.ExerciseId).HasMaxLength(50);
+            e.Property(x => x.Criteria).HasMaxLength(500);
         });
 
         b.Entity<GuidedProjectRepository>(e =>
