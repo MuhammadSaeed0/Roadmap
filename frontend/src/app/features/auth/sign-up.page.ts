@@ -15,7 +15,8 @@ import {
 } from './auth-ui';
 
 type Field = 'fullName' | 'email' | 'phone' | 'password' | 'confirmPassword';
-const FIELDS: readonly Field[] = ['fullName', 'email', 'phone', 'password', 'confirmPassword'];
+/** In the order they appear on the page, so "the first field to fix" is the first one the visitor sees. */
+const FIELDS: readonly Field[] = ['fullName', 'email', 'password', 'confirmPassword', 'phone'];
 /** The input of each field, for moving to the first one that needs fixing. */
 const INPUT_IDS: Record<Field, string> = { fullName: 'su-name', email: 'su-email', phone: 'su-phone', password: 'su-password', confirmPassword: 'su-confirm' };
 

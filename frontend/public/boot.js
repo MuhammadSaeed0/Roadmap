@@ -1,7 +1,8 @@
 // Apply the language, direction and theme before Angular starts, so the page never flashes in the wrong direction
 // or colour. Angular takes over from here (core/i18n/i18n.service.ts follows the same order).
 // Language order: ?lang=ar|en in the address (a link's choice, saved like the EN/AR toggle), then the saved choice,
-// then Arabic: the audience is Arabic-speaking, so a first visit opens in Arabic even when the browser is set to English.
+// then the language the server sent the page in (it read the devpath.lang cookie, then the browser's Accept-Language;
+// backend Services/PageLanguage.cs), then Arabic. The saved choice is copied to the cookie so the server sees it too.
 (function () {
   try {
     var lang = null;
@@ -9,14 +10,15 @@
     if (param === 'ar' || param === 'en') {
       lang = param;
       try { localStorage.setItem('devpath.lang', lang); } catch (e) { /* not saved: this page still opens in it */ }
+      saveCookie(lang);
     }
     if (!lang) {
       var saved = null;
       try { saved = localStorage.getItem('devpath.lang'); } catch (e) { /* storage unavailable */ }
-      if (saved === 'ar' || saved === 'en') lang = saved;
+      if (saved === 'ar' || saved === 'en') { lang = saved; saveCookie(lang); }
     }
-    if (!lang) lang = 'ar';
     var html = document.documentElement;
+    if (!lang) lang = html.lang === 'en' ? 'en' : 'ar';
     html.lang = lang;
     html.dir = lang === 'ar' ? 'rtl' : 'ltr';
     var theme = 'system';
@@ -24,6 +26,10 @@
     if (theme === 'system') theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     html.dataset.theme = theme;
   } catch (e) { /* defaults apply */ }
+
+  function saveCookie(lang) {
+    document.cookie = 'devpath.lang=' + lang + '; max-age=31536000; path=/; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+  }
 })();
 
 // The app's code may come from a CDN (backend Services/CdnAssets.cs). If this browser can't load it from there (the CDN

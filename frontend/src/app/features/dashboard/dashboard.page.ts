@@ -77,6 +77,9 @@ export default class DashboardPage {
     return projects.find(p => p.status === 'active') ?? projects.find(p => p.status === 'notStarted') ?? projects[0];
   });
 
+  /** The overall progress as one whole number, used by both the sentence and the ring so they always agree. */
+  protected readonly overallPercent = computed(() => Math.round(this.data.value()?.overall.percent ?? 0));
+
   /** "Resume" only when a project is under way; before that the same link starts the first project. */
   protected readonly projectKey = computed(() => this.activeProject()?.status === 'active' ? 'dashboard.resumeProject' : 'dashboard.startProject');
 

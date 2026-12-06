@@ -59,6 +59,12 @@ describe('DashboardPage', () => {
     expect(el.textContent).not.toContain('Start learning');
   });
 
+  it('shows one rounded percentage, the same in the sentence and the ring', async () => {
+    const el = await render('Mohamed', null, dashboard);   // 12.5%
+    expect(el.querySelector('.hero-line')!.textContent).toContain('13%');
+    expect(el.querySelector('.ring-text')!.textContent!.replace(/\s/g, '')).toBe('13%');
+  });
+
   it('keeps today in one line of the plan, links skills instead of listing them, and prints the week plan', async () => {
     const el = await render('Mohamed', null, {
       ...dashboard,

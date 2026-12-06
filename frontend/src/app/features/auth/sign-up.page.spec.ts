@@ -48,6 +48,20 @@ describe('SignUpPage', () => {
     expect((el.querySelector('button[type=submit]') as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('focuses the first wrong field in page order: the password comes before the phone', async () => {
+    const { el, type, submit } = await render();
+    await type('su-name', 'Sara Ali');
+    await type('su-email', 'sara@example.com');
+    await type('su-password', 'onlyletters');
+    await type('su-confirm', 'onlyletters');
+    await type('su-phone', '12');
+    await submit();
+    expect(signUp).not.toHaveBeenCalled();
+    expect(document.activeElement?.id).toBe('su-password');
+    expect(el.querySelector('#su-phone')!.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector('#su-phone')!.getAttribute('aria-describedby')).toBe('su-phone-help');
+  });
+
   it('checks each field when the visitor leaves it, and keeps what was typed', async () => {
     const { el, type, errors } = await render();
     await type('su-name', 'Al');

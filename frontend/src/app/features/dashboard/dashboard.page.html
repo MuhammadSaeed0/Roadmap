@@ -26,7 +26,7 @@
         <div class="hero-text">
           <h1 id="page-title" tabindex="-1">{{ greeting() }}</h1>
           <p class="hero-line">
-            {{ 'dashboard.completed' | t: { pct: (d.overall.percent | fmtNum: 1) } }}
+            {{ 'dashboard.completed' | t: { pct: (overallPercent() | fmtNum) } }}
             <button type="button" class="info-btn" [attr.aria-expanded]="showWeightNote()" aria-controls="weight-note"
                     [attr.aria-label]="'dashboard.weightInfo' | t" [title]="'dashboard.weightInfo' | t" (click)="showWeightNote.set(!showWeightNote())">
               <app-icon name="info" [size]="15" />
@@ -47,7 +47,7 @@
           <!-- Each skill's progress lives on the skills page; the dashboard links to it instead of repeating it. -->
           <a class="hero-skills-link" routerLink="/skills" [queryParams]="{ tab: 'progress' }">{{ 'dashboard.skillsLink' | t }} <app-icon name="chevron-right" [size]="14" /></a>
         </div>
-        <app-progress-ring [value]="d.overall.percent" [size]="128" [stroke]="11" [label]="'dashboard.overall' | t" />
+        <app-progress-ring [value]="overallPercent()" [size]="128" [stroke]="11" [label]="'dashboard.overall' | t" />
       </section>
 
       <!-- Placement check: offered until the first topic is done -->

@@ -151,30 +151,38 @@ public class SocialPreviewTests : IAsyncLifetime
     private static string? Tag(string html, string key) =>
         Regex.Match(html, $"<meta (?:property|name)=\"{Regex.Escape(key)}\" content=\"([^\"]*)\"") is { Success: true } m ? m.Groups[1].Value : null;
 
-    private async Task<(string Html, HttpResponseMessage Response)> PageAsync(string url, string? acceptLanguage = null)
+    private async Task<(string Html, HttpResponseMessage Response)> PageAsync(string url, string? acceptLanguage = null, string? savedLang = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         if (acceptLanguage is not null) request.Headers.TryAddWithoutValidation("Accept-Language", acceptLanguage);
+        if (savedLang is not null) request.Headers.TryAddWithoutValidation("Cookie", $"devpath.lang={savedLang}");
         var response = await _factory.CreateClient().SendAsync(request);
         return (await response.Content.ReadAsStringAsync(), response);
     }
 
     [Theory]
-    [InlineData("/", null, "ar")]                                  // no header: Arabic
-    [InlineData("/", "fr-FR,fr;q=0.9", "ar")]                      // neither Arabic nor English: Arabic
-    [InlineData("/", "en-US,en;q=0.9", "ar")]                      // a browser set to English still opens in Arabic
-    [InlineData("/", "ar-EG,ar;q=0.9,en;q=0.8", "ar")]
-    [InlineData("/?lang=ar", "en-US", "ar")]
-    [InlineData("/?lang=en", "ar-EG", "en")]                      // only the link (or the toggle) chooses English
-    [InlineData("/pre-roadmap?lang=en", null, "en")]
-    [InlineData("/roadmap", "en-US", "ar")]
-    [InlineData("/roadmap?lang=en", "ar-EG", "en")]
-    [InlineData("/?lang=xx", "en-US", "ar")]                       // an unknown value is ignored
-    public async Task The_page_and_its_preview_tags_come_in_one_language(string url, string? acceptLanguage, string expected)
+    [InlineData("/", null, null, "ar")]                                    // no header: Arabic
+    [InlineData("/", "fr-FR,fr;q=0.9", null, "ar")]                        // neither Arabic nor English: Arabic
+    [InlineData("/", "en-US,en;q=0.9", null, "en")]                        // a browser set to English
+    [InlineData("/", "ar-EG,ar;q=0.9,en;q=0.8", null, "ar")]               // a browser set to Arabic
+    [InlineData("/", "fr-FR,en;q=0.5,ar;q=0.4", null, "en")]               // the best of the two it asks for
+    [InlineData("/", "en;q=0.3,ar;q=0.8", null, "ar")]                     // quality, not order
+    [InlineData("/", "en-US", "ar", "ar")]                                 // the saved choice beats the browser
+    [InlineData("/", "ar-EG", "en", "en")]
+    [InlineData("/", "en-US", "xx", "en")]                                 // an unknown saved value is ignored
+    [InlineData("/?lang=ar", "en-US", "en", "ar")]                         // the link beats everything
+    [InlineData("/?lang=en", "ar-EG", "ar", "en")]
+    [InlineData("/pre-roadmap?lang=en", null, null, "en")]
+    [InlineData("/roadmap", "en-US", null, "en")]
+    [InlineData("/roadmap?lang=en", "ar-EG", null, "en")]
+    [InlineData("/?lang=xx", "en-US", null, "en")]                         // an unknown value is ignored
+    public async Task The_page_and_its_preview_tags_come_in_one_language(string url, string? acceptLanguage, string? savedLang, string expected)
     {
-        var (html, response) = await PageAsync(url, acceptLanguage);
+        var (html, response) = await PageAsync(url, acceptLanguage, savedLang);
         Assert.Contains($"<html lang=\"{expected}\" dir=\"{(expected == "ar" ? "rtl" : "ltr")}\">", html);
-        Assert.DoesNotContain("Accept-Language", response.Headers.Vary);
+        // Caches keep one copy per language: the answer depends on the cookie and on the browser's languages.
+        Assert.Contains("Cookie", response.Headers.Vary);
+        Assert.Contains("Accept-Language", response.Headers.Vary);
         var arabic = new Regex("[؀-ۿ]");
         foreach (var key in new[] { "description", "og:title", "og:description", "twitter:title", "twitter:description" })
         {
