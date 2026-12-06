@@ -122,14 +122,13 @@ describe('Landing page', () => {
     design.published.set(CURRENT_DESIGN);
   });
 
-  it('opens in Arabic for a first visit, from an Arabic or an English browser', () => {
+  it('opens a first visit in the language the server sent the page in, Arabic when it sent none', () => {
     localStorage.removeItem('devpath.lang');
-    for (const languages of [['ar-EG', 'en'], ['en-US']]) {
-      vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages);
-      vi.spyOn(navigator, 'language', 'get').mockReturnValue(languages[0]);
-      expect(initialLang('')).toBe('ar');
-      vi.restoreAllMocks();
+    for (const [served, expected] of [['ar', 'ar'], ['en', 'en'], ['', 'ar']]) {
+      document.documentElement.lang = served;
+      expect(initialLang('')).toBe(expected);
     }
+    document.documentElement.lang = 'ar';
   });
 
   it('lets a visitor without an account read the Pre-Roadmap guide in the public layout', async () => {

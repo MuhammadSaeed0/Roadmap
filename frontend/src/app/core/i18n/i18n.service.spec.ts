@@ -16,6 +16,7 @@ describe('I18nService', () => {
 
   it('opens in Arabic, right-to-left, when nothing is saved', () => {
     localStorage.removeItem('devpath.lang');
+    document.documentElement.lang = 'ar';   // what the server sends with no cookie and no browser preference
     const i18n = create();
     expect(i18n.lang()).toBe('ar');
     expect(document.documentElement.dir).toBe('rtl');
@@ -37,6 +38,10 @@ describe('I18nService', () => {
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.documentElement.lang).toBe('ar');
     expect(localStorage.getItem('devpath.lang')).toBe('ar');
+    // The same choice as a cookie, so the server sends the next page in it (Services/PageLanguage.cs).
+    expect(document.cookie).toContain('devpath.lang=ar');
+    i18n.setLang('en');
+    expect(document.cookie).toContain('devpath.lang=en');
   });
 
   describe('first visit', () => {
@@ -44,7 +49,7 @@ describe('I18nService', () => {
       vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
       vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages);
     }
-    beforeEach(() => localStorage.removeItem('devpath.lang'));
+    beforeEach(() => { localStorage.removeItem('devpath.lang'); document.documentElement.lang = 'ar'; });
     afterEach(() => vi.restoreAllMocks());
 
     it('uses Arabic when nothing is saved and the browser prefers Arabic', () => {
@@ -56,11 +61,12 @@ describe('I18nService', () => {
       expect(localStorage.getItem('devpath.lang')).toBeNull();
     });
 
-    it('uses Arabic on a first visit even when the browser prefers English', () => {
+    it('keeps the language the server sent the page in (English for a browser set to English)', () => {
       browserLanguages('en-US', ['en-US', 'en']);
+      document.documentElement.lang = 'en';   // the server read Accept-Language: en-US
       const i18n = create();
-      expect(i18n.lang()).toBe('ar');
-      expect(document.documentElement.dir).toBe('rtl');
+      expect(i18n.lang()).toBe('en');
+      expect(document.documentElement.dir).toBe('ltr');
       expect(localStorage.getItem('devpath.lang')).toBeNull();
     });
 

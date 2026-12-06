@@ -7,20 +7,48 @@ namespace DevPath.Api.Services;
 /// The language index.html is sent in, so the page, its meta description and its link preview (Open Graph and X tags)
 /// match before any script runs: crawlers from Facebook, WhatsApp and X never run the app.
 ///
-/// Order: ?lang=ar|en, then Arabic. The audience is Arabic-speaking, so a first visit opens in Arabic whatever the
-/// browser's Accept-Language says (a browser set to English still gets Arabic); the EN / العربية toggle and ?lang=en
-/// switch to English. The saved choice in localStorage can't reach the server; public/boot.js applies it before the
-/// first paint, and core/i18n/i18n.service.ts follows the same order in the app.
+/// Order (the owner's choice, 2026-12-06): ?lang=ar|en, then the devpath.lang cookie (the saved choice: the EN /
+/// العربية toggle and ?lang= write it, see core/i18n/i18n.service.ts and public/boot.js), then the browser's
+/// Accept-Language (the first of Arabic or English it asks for, by quality), then Arabic. The answer varies by Cookie
+/// and Accept-Language, so caches keep one copy per language. In the browser, boot.js and the app take the saved choice
+/// and otherwise keep the language this page was sent in, so the two never disagree.
 /// </summary>
 public static partial class PageLanguage
 {
     public const string Arabic = "ar";
     public const string English = "en";
 
+    /// <summary>The cookie that carries the saved choice to the server ("ar" or "en").</summary>
+    public const string CookieName = "devpath.lang";
+
+    /// <summary>What the page's language depends on, for the Vary header.</summary>
+    public const string VaryHeaders = "Cookie, Accept-Language";
+
     public static string Resolve(HttpRequest request)
     {
-        var query = request.Query["lang"].ToString().Trim().ToLowerInvariant();
-        return query is Arabic or English ? query : Arabic;
+        if (Known(request.Query["lang"].ToString()) is { } query) return query;
+        if (Known(request.Cookies[CookieName]) is { } saved) return saved;
+        return FromAcceptLanguage(request) ?? Arabic;
+    }
+
+    private static string? Known(string? value)
+    {
+        var v = value?.Trim().ToLowerInvariant();
+        return v is Arabic or English ? v : null;
+    }
+
+    /// <summary>The first of Arabic or English the browser asks for, best quality first (ties keep the header's order).</summary>
+    private static string? FromAcceptLanguage(HttpRequest request)
+    {
+        IList<Microsoft.Net.Http.Headers.StringWithQualityHeaderValue> ranges;
+        try { ranges = request.GetTypedHeaders().AcceptLanguage; }
+        catch (FormatException) { return null; }
+        return ranges
+            .Select((r, i) => (Tag: r.Value.Value ?? "", Quality: r.Quality ?? 1, Index: i))
+            .Where(r => r.Quality > 0)
+            .OrderByDescending(r => r.Quality).ThenBy(r => r.Index)
+            .Select(r => r.Tag.Split('-')[0].ToLowerInvariant())
+            .FirstOrDefault(tag => tag is Arabic or English);
     }
 
     /// <summary>

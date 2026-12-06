@@ -9,6 +9,17 @@ export type Lang = 'en' | 'ar';
 type Params = Record<string, string | number | null | undefined>;
 
 const STORAGE_KEY = 'devpath.lang';
+
+/**
+ * Saves the choice in localStorage and in the devpath.lang cookie, the copy the server reads to send each page in the
+ * same language (Services/PageLanguage.cs). A year; the whole site; sent on same-site navigations only.
+ */
+export function saveLang(lang: Lang): void {
+  try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* storage unavailable: preference just isn't remembered */ }
+  if (typeof document === 'undefined') return;
+  const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; secure' : '';
+  document.cookie = `${STORAGE_KEY}=${lang}; max-age=31536000; path=/; samesite=lax${secure}`;
+}
 const dictionaries: Record<Lang, Translations> = { en, ar };
 /** Sections registered by lazily loaded pages (see registerTranslations). */
 const extensions: Record<Lang, Record<string, unknown>> = { en: {}, ar: {} };
@@ -92,7 +103,7 @@ export class I18nService {
    */
   setLang(lang: Lang): void {
     this.lang.set(lang);
-    try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* storage unavailable: preference just isn't remembered */ }
+    saveLang(lang);
     // A page opened as ?lang=ar (a shared or search link) keeps the parameter in step, so a reload or a copied
     // address opens in the language just chosen, not the one in the link.
     if (typeof location !== 'undefined' && typeof history !== 'undefined') {
@@ -205,20 +216,22 @@ export class I18nService {
  * server, which can't read localStorage):
  * 1. ?lang=ar|en in the address: a link's choice (YouTube descriptions use ?lang=ar or ?lang=en), saved like the toggle;
  * 2. the saved choice (devpath.lang);
- * 3. Arabic. The audience is Arabic-speaking, so a first visit opens in Arabic whatever the browser's languages are;
- *    the EN / العربية toggle switches and saves.
+ * 3. the language the server sent the page in (<html lang>): it reads the saved cookie and then the browser's
+ *    Accept-Language, so the app never disagrees with the page it arrived in;
+ * 4. Arabic. The EN / العربية toggle switches and saves.
  */
 export function initialLang(search = typeof location === 'undefined' ? '' : location.search): Lang {
   const param = new URLSearchParams(search).get('lang')?.toLowerCase();
   if (param === 'ar' || param === 'en') {
-    try { localStorage.setItem(STORAGE_KEY, param); } catch { /* not saved: this page still opens in it */ }
+    saveLang(param);
     return param;
   }
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'ar' || saved === 'en') return saved;
-  } catch { /* storage unavailable: Arabic */ }
-  return 'ar';
+  } catch { /* storage unavailable */ }
+  const served = typeof document === 'undefined' ? '' : document.documentElement.lang;
+  return served === 'en' ? 'en' : 'ar';
 }
 
 function lookup(dict: unknown, key: string): unknown {
