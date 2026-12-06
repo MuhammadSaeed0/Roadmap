@@ -10,8 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DevPath.Api.Tests;
 
 /// <summary>
-/// The comeback email: one email to a learner who studied before and has been away 3 to 30 days, pointing at where they
-/// left off; on by default, off from Settings or from its own link. This class has its own database and email capture.
+/// The comeback email: one email a day to a learner who studied before and hasn't opened the site for a day (up to 30
+/// days), pointing at where they left off; on by default, off from Settings or from its own link. This class has its own database and email capture.
 /// </summary>
 public class ComebackTests(ComebackTests.Factory factory) : IClassFixture<ComebackTests.Factory>
 {
@@ -31,8 +31,8 @@ public class ComebackTests(ComebackTests.Factory factory) : IClassFixture<Comeba
         await db.SaveChangesAsync();
     }
 
-    /// <summary>A learner with one topic in progress, last touched (and last signed in) <paramref name="daysAgo"/> days ago.</summary>
-    private async Task<(HttpClient Client, string Email, string Id, Topic Topic)> LearnerAwayAsync(int daysAgo)
+    /// <summary>A learner with one topic in progress, last touched (and last signed in and seen) <paramref name="daysAgo"/> days ago.</summary>
+    private async Task<(HttpClient Client, string Email, string Id, Topic Topic)> LearnerAwayAsync(double daysAgo)
     {
         var email = $"away.{Guid.NewGuid():N}@example.com";
         var client = await factory.CreateUserClientAsync(email);
@@ -44,6 +44,7 @@ public class ComebackTests(ComebackTests.Factory factory) : IClassFixture<Comeba
             var user = await db.Users.SingleAsync(u => u.Email == email);
             id = user.Id;
             user.LastSignInAt = at;
+            user.LastSeenAt = at;
             topic = await db.Topics.IgnoreQueryFilters().Where(t => !t.IsDraft).OrderBy(t => t.Id).FirstAsync();
             db.TopicProgress.Add(new TopicProgress { UserId = id, TopicId = topic.Id, Status = TopicStatus.InProgress, StartedAt = at, UpdatedAt = at });
         });
@@ -51,7 +52,7 @@ public class ComebackTests(ComebackTests.Factory factory) : IClassFixture<Comeba
     }
 
     [Fact]
-    public async Task A_learner_away_a_few_days_gets_one_email_pointing_where_they_left_off()
+    public async Task A_learner_away_gets_one_email_a_day_pointing_where_they_left_off()
     {
         var (client, email, id, topic) = await LearnerAwayAsync(5);
         var prefs = JsonNode.Parse(await client.GetStringAsync("/api/preferences"))!;
@@ -64,17 +65,23 @@ public class ComebackTests(ComebackTests.Factory factory) : IClassFixture<Comeba
         Assert.Contains("/unsubscribe?token=", mail.Unsubscribe);
         Assert.EndsWith("&kind=comeback", mail.Unsubscribe);
 
-        // One per absence.
+        // Not twice the same day.
         await RunAsync();
         Assert.Single(factory.Emails.To(email, "comeback"));
 
-        // Back to studying, then away again: another one.
+        // Still away the next day: another one.
+        await WithDbAsync(async db =>
+            (await db.LearningPreferences.IgnoreQueryFilters().SingleAsync(x => x.UserId == id)).LastComebackSentAt = DateTime.UtcNow.AddDays(-1));
+        await RunAsync();
+        Assert.Equal(2, factory.Emails.To(email, "comeback").Count);
+
+        // Opening the app counts as coming back: nothing more while they keep visiting.
         await WithDbAsync(async db =>
         {
-            var p = await db.TopicProgress.IgnoreQueryFilters().SingleAsync(x => x.UserId == id);
-            p.UpdatedAt = DateTime.UtcNow.AddDays(-4);
-            (await db.LearningPreferences.IgnoreQueryFilters().SingleAsync(x => x.UserId == id)).LastComebackSentAt = DateTime.UtcNow.AddDays(-6);
+            (await db.Users.SingleAsync(u => u.Id == id)).LastSeenAt = null;
+            (await db.LearningPreferences.IgnoreQueryFilters().SingleAsync(x => x.UserId == id)).LastComebackSentAt = DateTime.UtcNow.AddDays(-1);
         });
+        (await client.GetAsync("/api/auth/me")).EnsureSuccessStatusCode();
         await RunAsync();
         Assert.Equal(2, factory.Emails.To(email, "comeback").Count);
     }
@@ -82,7 +89,7 @@ public class ComebackTests(ComebackTests.Factory factory) : IClassFixture<Comeba
     [Fact]
     public async Task Nobody_active_lately_long_gone_or_new_gets_it()
     {
-        var (_, recent, _, _) = await LearnerAwayAsync(1);
+        var (_, recent, _, _) = await LearnerAwayAsync(0.5);
         var (_, gone, _, _) = await LearnerAwayAsync(45);
         var fresh = $"fresh.{Guid.NewGuid():N}@example.com";
         await factory.CreateUserClientAsync(fresh);                          // never studied
@@ -98,7 +105,11 @@ public class ComebackTests(ComebackTests.Factory factory) : IClassFixture<Comeba
     {
         var (client, email, id, _) = await LearnerAwayAsync(5);
         (await client.PutAsJsonAsync("/api/preferences", new { dailyGoalMinutes = 60, allowSkippingPrerequisites = false, weekStartsOn = "Monday", weeklyDigest = true })).EnsureSuccessStatusCode();
-        await WithDbAsync(async db => (await db.Users.SingleAsync(u => u.Id == id)).LastSignInAt = DateTime.UtcNow.AddDays(-5));
+        await WithDbAsync(async db =>
+        {
+            var user = await db.Users.SingleAsync(u => u.Id == id);
+            user.LastSignInAt = user.LastSeenAt = DateTime.UtcNow.AddDays(-5);
+        });
         await RunAsync();
         var link = new Uri(Assert.Single(factory.Emails.To(email, "comeback")).Unsubscribe!);
         var token = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(link.Query)["token"].ToString();

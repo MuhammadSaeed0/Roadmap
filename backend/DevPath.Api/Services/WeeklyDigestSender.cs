@@ -98,14 +98,15 @@ public class WeeklyDigestSender(AppDbContext db, IAccountEmailSender sender, Acc
     private Task<int> SentLastDayAsync(DateTime now, CancellationToken ct) =>
         db.LearningPreferences.IgnoreQueryFilters().CountAsync(p => p.LastDigestSentAt > now.AddDays(-1) || p.LastComebackSentAt > now.AddDays(-1), ct);
 
-    /// <summary>Days away before the comeback email, and the longest absence it is still sent for.</summary>
-    public const int ComebackAfterDays = 3, ComebackUntilDays = 30;
+    /// <summary>Days away before the first comeback email, and the longest absence it is still sent for.</summary>
+    public const int ComebackAfterDays = 1, ComebackUntilDays = 30;
 
     /// <summary>
-    /// The comeback email: learners who studied before (a topic touched or a study session logged) and have been away
-    /// from 3 to 30 days get one email pointing at where they left off. One per absence: another waits until they have
-    /// been active since. Not within two days of a weekly email, and only to approved accounts with a confirmed email
-    /// that didn't turn it off. Returns how many went out.
+    /// The comeback email (the owner's choice, 2026-12-06: every day the learner stays away): learners who studied before
+    /// (a topic touched or a study session logged) and haven't opened the site for a day get one email a day pointing at
+    /// where they left off, until they come back or 30 days have gone by. Opening the app counts as coming back
+    /// (AppUser.LastSeenAt, from /api/auth/me), as do signing in and studying. Not on the day a weekly email went out,
+    /// and only to approved accounts with a confirmed email that didn't turn it off. Returns how many went out.
     /// </summary>
     public async Task<int> SendComebackDueAsync(CancellationToken ct)
     {
@@ -128,21 +129,23 @@ public class WeeklyDigestSender(AppDbContext db, IAccountEmailSender sender, Acc
         if (away.Count == 0) return 0;
         var ids = away.Keys.ToList();
         var users = await db.Users.Where(u => ids.Contains(u.Id) && u.Status == AccountStatus.Approved && u.EmailConfirmed && u.Email != null)
-            .Select(u => new { u.Id, Email = u.Email!, u.FullName, u.LastSignInAt }).ToListAsync(ct);
+            .Select(u => new { u.Id, Email = u.Email!, u.FullName, u.LastSignInAt, u.LastSeenAt }).ToListAsync(ct);
         var prefs = await db.LearningPreferences.IgnoreQueryFilters().Where(p => ids.Contains(p.UserId)).ToDictionaryAsync(p => p.UserId, ct);
 
+        // "A day" is 23 hours, so the hourly run doesn't drift an hour later every day.
+        var dayAgo = now.AddHours(-23);
         var due = users
-            .Select(u => new { User = u, Away = Max(away[u.Id], u.LastSignInAt), Pref = prefs.GetValueOrDefault(u.Id) })
+            .Select(u => new { User = u, Away = Max(Max(away[u.Id], u.LastSignInAt), u.LastSeenAt), Pref = prefs.GetValueOrDefault(u.Id) })
             .Where(x => x.Away <= until
                 && (x.Pref is null || (x.Pref.ComebackReminder
-                    && (x.Pref.LastComebackSentAt is null || x.Pref.LastComebackSentAt < x.Away)
-                    && (x.Pref.LastDigestSentAt is null || x.Pref.LastDigestSentAt < now.AddDays(-2)))))
+                    && (x.Pref.LastComebackSentAt is null || x.Pref.LastComebackSentAt < dayAgo)
+                    && (x.Pref.LastDigestSentAt is null || x.Pref.LastDigestSentAt < dayAgo))))
             .OrderBy(x => x.Away).Take(budget).ToList();
 
         var sent = 0;
         foreach (var x in due)
         {
-            var message = await BuildComebackAsync(x.User.Id, x.User.Email, x.User.FullName, x.Away, now, ct);
+            var message = await BuildComebackAsync(x.User.Id, x.User.Email, x.User.FullName, away[x.User.Id], now, ct);
             try { await sender.SendAsync(message, ct); }
             catch (EmailDeliveryException e)
             {
@@ -168,12 +171,19 @@ public class WeeklyDigestSender(AppDbContext db, IAccountEmailSender sender, Acc
     private async Task<EmailMessage> BuildComebackAsync(string userId, string email, string name, DateTime away, DateTime now, CancellationToken ct)
     {
         var days = Math.Max(ComebackAfterDays, (int)(now - away).TotalDays);
+        var (agoAr, agoEn) = days switch
+        {
+            1 => ("من يوم", "a day ago"),
+            2 => ("من يومين", "2 days ago"),
+            <= 10 => ($"من {days} أيام", $"{days} days ago"),
+            _ => ($"من {days} يومًا", $"{days} days ago"),
+        };
         var current = await db.TopicProgress.IgnoreQueryFilters()
             .Where(p => p.UserId == userId && p.Status == TopicStatus.InProgress && !p.Topic.IsDraft)
             .OrderByDescending(p => p.UpdatedAt)
             .Select(p => new { p.TopicId, p.Topic.TitleEn, p.Topic.TitleAr }).FirstOrDefaultAsync(ct);
-        var ar = new List<string> { $"آخر مرة ذاكرت كانت من {days} أيام. ربع ساعة النهارده كفاية ترجعك للمسار." };
-        var en = new List<string> { $"Your last study was {days} days ago. Fifteen minutes today is enough to get back on track." };
+        var ar = new List<string> { $"آخر مرة ذاكرت كانت {agoAr}. ربع ساعة النهارده كفاية ترجعك للمسار." };
+        var en = new List<string> { $"Your last study was {agoEn}. Fifteen minutes today is enough to get back on track." };
         if (current is not null)
         {
             ar.Add($"كنت واقف عند: {(string.IsNullOrWhiteSpace(current.TitleAr) ? current.TitleEn : current.TitleAr)}.");

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 
 namespace DevPath.Api.Controllers;
 
@@ -93,10 +94,15 @@ public class AuthController(
     /// <summary>The signed-in account and its status. 401 when the cookie is missing, expired or revoked.</summary>
     [HttpGet("me")]
     [Authorize(Policy = Policies.SignedIn)]
-    public async Task<ActionResult<AccountDto>> Me([FromServices] AccountAccess access)
+    public async Task<ActionResult<AccountDto>> Me([FromServices] AccountAccess access, [FromServices] Data.AppDbContext db)
     {
         // The authorization policy has already read this account for this request: no further database round trip.
         if (await access.GetAsync(HttpContext.RequestAborted) is not { } a) return Unauthorized();
+        // The app asks for this on every visit, so it marks the visit for the comeback email (at most one write an hour).
+        var now = clock.GetUtcNow().UtcDateTime;
+        var hourAgo = now.AddHours(-1);
+        await db.Users.Where(u => u.Id == a.Id && (u.LastSeenAt == null || u.LastSeenAt < hourAgo))
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.LastSeenAt, now), HttpContext.RequestAborted);
         return new AccountDto(a.Id, a.Email, a.FullName, a.CreatedAt, a.Status, a.EmailVerifiedAt is not null,
             a.IsAdmin && a.Status == AccountStatus.Approved, a.IsOwner, a.StatusReason, a.TourSeenAt is not null);
     }

@@ -154,6 +154,9 @@ namespace DevPath.Api.Migrations
                     b.Property<bool>("IsProfilePublic")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("LastSignInAt")
                         .HasColumnType("datetime2");
 
