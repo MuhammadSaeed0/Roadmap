@@ -7,6 +7,8 @@ export interface SiteFeatures {
   reviews: boolean;
   /** The learners' WhatsApp and Telegram groups (Community:Links on the server), shown while discussions are off. */
   communityLinks: readonly string[];
+  /** The job-market gap report (/market-gap and its links): parked, off unless Features:MarketGap is on. */
+  marketGap?: boolean;
 }
 
 const OFF: SiteFeatures = { discussions: false, reviews: false, communityLinks: [] };
@@ -27,7 +29,7 @@ function read(document: Document): SiteFeatures {
     const links = Array.isArray(raw?.communityLinks)
       ? raw.communityLinks.filter((l): l is string => typeof l === 'string' && l.startsWith('https://'))
       : [];
-    return { discussions: raw?.discussions === true, reviews: raw?.reviews === true, communityLinks: links };
+    return { discussions: raw?.discussions === true, reviews: raw?.reviews === true, communityLinks: links, marketGap: raw?.marketGap === true };
   } catch {
     return OFF;
   }

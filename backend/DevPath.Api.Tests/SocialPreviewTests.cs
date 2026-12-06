@@ -99,7 +99,7 @@ public class SocialPreviewTests : IAsyncLifetime
         var urls = doc.Descendants(System.Xml.Linq.XName.Get("loc", "http://www.sitemaps.org/schemas/sitemap/0.9"))
             .Select(e => new Uri(e.Value).PathAndQuery).ToList();
         // Every public page, in Arabic and in English; nothing behind sign-in.
-        foreach (var page in new[] { "/", "/pre-roadmap", "/roadmap", "/faq", "/jobs", "/market-gap", "/about", "/privacy", "/terms" })
+        foreach (var page in new[] { "/", "/pre-roadmap", "/roadmap", "/faq", "/jobs", "/about", "/privacy", "/terms" })
         {
             Assert.Contains($"{page}?lang=ar", urls);
             Assert.Contains($"{page}?lang=en", urls);

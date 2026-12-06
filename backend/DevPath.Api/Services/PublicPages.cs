@@ -25,7 +25,7 @@ public static class PublicPages
         new("/roadmap", "monthly", "0.9"),
         new("/faq", "monthly", "0.7"),
         new("/jobs", "monthly", "0.7"),
-        new("/market-gap", "weekly", "0.6"),
+        // "/market-gap" comes back here when Features:MarketGap is switched on again (SiteFeatures.cs).
         new("/deploy", "monthly", "0.6"),
         new("/showcase", "weekly", "0.5"),
         new("/interview-experiences", "weekly", "0.6"),

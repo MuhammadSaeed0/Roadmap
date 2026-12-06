@@ -99,7 +99,7 @@ export const routes: Routes = [
   // Anonymous interview experiences: the approved list is public; telling one needs a sign-in (never stored with it).
   { path: 'interview-experiences', loadComponent: () => import('./features/interview-experiences/experiences.page'), data: { titleKey: 'experiences.tabTitle', descriptionKey: 'experiences.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'chatgreen' } },
   { path: 'interview-experiences/new', loadComponent: () => import('./features/interview-experiences/experience-form.page'), canActivate: [authGuard], data: { titleKey: 'experiences.newTitle', helpId: 'interviews', skin: 'chatgreen' } },
-  { path: 'market-gap', loadComponent: () => import('./features/market-gap/market-gap.page'), data: { titleKey: 'marketGap.tabTitle', descriptionKey: 'marketGap.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
+  { path: 'market-gap', canMatch: [() => inject(FeaturesService).flags.marketGap === true], loadComponent: () => import('./features/market-gap/market-gap.page'), data: { titleKey: 'marketGap.tabTitle', descriptionKey: 'marketGap.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
   // A public profile: readable by anyone, signed in or not.
   { path: 'u/:handle', loadComponent: () => import('./features/profile/public-profile.page'), data: { titleKey: 'profile.title', layout: 'auth', skin: 'bird' } },
   // A phase certificate: verifiable by anyone with the link, signed in or not; printable to PDF.

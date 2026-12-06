@@ -18,14 +18,14 @@ public class SiteFeaturesTests
     public void Both_pages_are_off_by_default()
     {
         var html = SiteFeatures.Render(Page, Config());
-        Assert.Contains("<script type=\"application/json\" id=\"site-features\">{\"discussions\":false,\"reviews\":false,\"communityLinks\":[]}</script></head>", html);
+        Assert.Contains("<script type=\"application/json\" id=\"site-features\">{\"discussions\":false,\"reviews\":false,\"communityLinks\":[],\"marketGap\":false}</script></head>", html);
     }
 
     [Fact]
     public void Configuration_turns_a_page_back_on()
     {
         var html = SiteFeatures.Render(Page, Config(("Features:Discussions", "true")));
-        Assert.Contains("{\"discussions\":true,\"reviews\":false,\"communityLinks\":[]}", html);
+        Assert.Contains("{\"discussions\":true,\"reviews\":false,\"communityLinks\":[],\"marketGap\":false}", html);
     }
 
     [Fact]
@@ -35,6 +35,7 @@ public class SiteFeaturesTests
         var flags = SiteFeatures.From(new ConfigurationBuilder().AddJsonFile(settings).Build());
         Assert.False(flags.Discussions);
         Assert.True(flags.Reviews);
+        Assert.False(flags.MarketGap);
         Assert.Collection(flags.CommunityLinks,
             link => Assert.StartsWith("https://chat.whatsapp.com/", link),
             link => Assert.StartsWith("https://t.me/", link));
