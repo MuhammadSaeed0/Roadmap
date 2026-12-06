@@ -11,7 +11,7 @@ import { I18nService } from '../core/i18n/i18n.service';
 @Component({ template: 'page' }) class Page {}
 
 const paths = ['', 'roadmap', 'practice', 'videos', 'interviews', 'pre-roadmap', 'paths', 'glossary', 'resources', 'notes',
-  'projects', 'project-library', 'playground', 'skills', 'cv', 'reviews', 'discussions', 'about', 'privacy', 'terms', 'faq', 'jobs'];
+  'projects', 'project-library', 'playground', 'skills', 'cv', 'reviews', 'discussions', 'about', 'privacy', 'terms', 'faq', 'jobs', 'deploy', 'showcase'];
 
 async function render(flags: SiteFeatures, url = '/') {
   TestBed.configureTestingModule({
@@ -47,7 +47,7 @@ describe('Main menu', () => {
       .toEqual(['Home', 'Roadmap', 'Practice', 'Videos', 'Interviews', 'More']);
     expect([...el.querySelectorAll('.more-panel .more-label')].map(l => l.textContent?.trim())).toEqual(['Learn', 'Build', 'Career', 'Community', 'About the site']);
     // Every one of the 22 pages is in a menu, About, Privacy, Terms, FAQ and the first-job guide included.
-    expect(new Set([...five, ...hrefs(el, '.more-panel a')]).size).toBe(22);
+    expect(new Set([...five, ...hrefs(el, '.more-panel a')]).size).toBe(24);
     expect(hrefs(el, '.more-panel a')).toEqual(expect.arrayContaining(['/about', '/privacy', '/terms', '/faq', '/jobs']));
     // And the footer is on the signed-in page too; the language toggle is in the header only.
     expect(hrefs(el, '.site-footer nav a')).toEqual(expect.arrayContaining(['/about', '/faq', '/jobs', '/privacy', '/terms']));

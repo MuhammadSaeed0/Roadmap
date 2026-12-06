@@ -36,6 +36,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>The approval queue is on for the shared factory, so its tests cover it; OpenSignUpFactory turns it off.</summary>
     protected virtual bool RequireApproval => true;
     public CapturingEmailSender Emails { get; } = new();
+    /// <summary>Answers live checks without the network: Up unless a URL is set otherwise.</summary>
+    public FakeLiveSiteProber LiveProber { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -57,6 +59,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IYouTubeClient>(YouTube);
             services.RemoveAll<IAccountEmailSender>();
             services.AddSingleton<IAccountEmailSender>(Emails);
+            services.RemoveAll<ILiveSiteProber>();
+            services.AddSingleton<ILiveSiteProber>(LiveProber);
         });
     }
 

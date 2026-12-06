@@ -7,7 +7,7 @@ export const en = {
     // The top bar and tab bar: five main pages, then "More" with the groups below.
     tab: { dashboard: 'Home', roadmap: 'Roadmap', practice: 'Practice', videos: 'Videos', interviews: 'Interviews' },
     siteGroup: 'About the site', main: 'Main', more: 'More', allPages: 'All pages', careerGroup: 'Career', community: 'Community',
-    preRoadmap: 'Pre-Roadmap',
+    preRoadmap: 'Pre-Roadmap', deploy: 'Deploy guide', showcase: 'Learner projects',
     guides: 'Project library',
     dashboard: 'Home', glossary: 'Glossary', roadmap: 'My Roadmap', library: 'Learning Library', projects: 'Main Projects',
     practice: 'Practice Lab', interviews: 'Interview Preparation', resources: 'Resources', notes: 'My Notes',
@@ -40,6 +40,7 @@ export const en = {
       project_not_started: 'Finish at least one task of the project first.', repository_not_github: 'The repository link must be on GitHub.',
       three_fixes_required: 'Write exactly three fixes.', invalid_criteria: 'Mark every item: pass or needs work.', review_closed: 'This request is already closed.',
       invalid_handle: 'Use 3–30 lowercase letters, digits or single hyphens.', handle_taken: 'Another account already uses this name.',
+      https_required: 'The live link must start with https://.', live_url_required: 'Save a live link first.',
       quiz_locked: 'Pass the previous level first.', quiz_not_available: 'This quiz level isn’t available for this topic.',
       quiz_invalid_answers: 'Answer every question once, then submit again.',
       not_found: 'That record no longer exists.', attempt_required: 'Write and save your own attempt before revealing the solution.',
@@ -571,7 +572,14 @@ export const en = {
     crIntro: 'Realistic requests from a stakeholder. They unlock as the project progresses and teach you to change existing code safely. They are optional.',
     locked: 'Unlocks at {pct}%', blockedReason: 'What is blocking this task?', blockedReasonPlaceholder: 'e.g. Waiting for SQL Server setup',
     acceptance: 'Acceptance criteria', relatedTopics: 'Related topics', portfolio: 'Portfolio checklist', repository: 'Repository URL',
-    repoPlaceholder: 'https://github.com/you/project', repoSaved: 'Repository saved', techStack: 'Tech stack', open: 'Open project',
+    live: {
+      label: 'Live link', help: 'The address of the site or API online, starting with https://.', httpsOnly: 'The link must start with https:// and have no spaces.',
+      saved: 'Saved live link', saving: 'Saving and checking…', check: 'Check the link', checking: 'Checking…', checkedAt: 'Last check: {date}',
+      status: { up: 'Up', down: 'Not opening', unknown: 'Not checked yet' },
+      showcase: 'Show my project on the page', showcaseHint: 'It appears on Learner projects once it has a live link and a finished code review.',
+      shown: 'Your project will appear on Learner projects once it meets the conditions.', hidden: 'Your project is not listed.', guide: 'How to deploy your project for free',
+    },
+    repoPlaceholder: 'https://github.com/you/project', repoSaved: 'Links saved', techStack: 'Tech stack', open: 'Open project',
     overallProgress: 'Project progress', taskUpdated: 'Task updated', setStatus: 'Set status', notFound: 'This project doesn’t exist.',
     crCount: '{done} of {unlocked} unlocked change requests done', noCr: 'No change requests yet.',
   },
@@ -855,6 +863,19 @@ export const en = {
   jobs: {
     tabTitle: 'Your first .NET or Angular job · DevPath',
     metaDescription: 'A beginner’s guide for Egypt and the Gulf: the jobs to apply for, the skills they ask for, where the ads are, a CV with no experience, and how to talk about your projects.',
+  },
+  deploy: {
+    tabTitle: 'Deploy guide: put an ASP.NET Core and Angular project online for free · DevPath',
+    metaDescription: 'Step by step: the API on MonsterASP or Render, the database on SQL Server or Neon, and Angular on Cloudflare Pages.',
+    title: 'Deploy guide', contents: 'Contents', before: 'Before you start', troubleshooting: 'When something doesn’t work',
+    option: 'Option {n}', toProjects: 'Go to your projects and add the live link',
+  },
+  showcase: {
+    tabTitle: 'Learner projects: live, reviewed projects · DevPath',
+    metaDescription: 'ASP.NET Core and Angular projects built by DevPath learners, online and reviewed by another learner.',
+    title: 'Learner projects', lead: 'Live projects built by DevPath learners, each with its code reviewed by another learner. The author chose to list it here.',
+    empty: 'No projects listed yet', emptyHint: 'A project appears here once it has a live link and a finished code review, and its author turns on “Show my project on the page”.',
+    by: 'Built by {name}', open: 'Open the site', addYours: 'Want your project here? Start with the deploy guide.',
   },
   marketGap: {
     tabTitle: 'Market gap: the skills junior job ads ask for · DevPath',

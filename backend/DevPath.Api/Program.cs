@@ -110,9 +110,19 @@ builder.Services.AddScoped<AccountWorkflow>();
 builder.Services.AddScoped<AdminService>();
 builder.Services.AddScoped<SiteDesignService>();
 builder.Services.AddScoped<WeeklyDigestSender>();
+builder.Services.AddScoped<ProjectLinksService>();
+builder.Services.AddHttpClient<ILiveSiteProber, LiveSiteProber>(client =>
+    {
+        client.Timeout = LiveSiteProber.Timeout + TimeSpan.FromSeconds(2);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("DevPath-LiveCheck/1.0");
+    })
+    .ConfigurePrimaryHttpMessageHandler(LiveSiteProber.CreateHandler);
 // The weekly email runs hourly while the site is up; tests drive WeeklyDigestSender directly instead.
 if (!builder.Environment.IsEnvironment("Testing") && builder.Configuration.GetValue("Digest:Enabled", true))
     builder.Services.AddHostedService<WeeklyDigestService>();
+// Re-checks the live links listed on /showcase; tests call ProjectLinksService.RecheckShowcaseAsync directly.
+if (!builder.Environment.IsEnvironment("Testing"))
+    builder.Services.AddHostedService<LiveCheckService>();
 builder.Services.AddSingleton<PublishedDesignCache>();
 
 // Keys that protect the auth cookie live in the database, so sign-ins survive app restarts and

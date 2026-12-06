@@ -8,7 +8,7 @@ export const ar: Translations = {
   nav: {
     tab: { dashboard: 'الرئيسية', roadmap: 'الخارطة', practice: 'التدريب', videos: 'الفيديوهات', interviews: 'المقابلات' },
     main: 'الأساسية', siteGroup: 'عن الموقع', more: 'المزيد', allPages: 'كل الصفحات', careerGroup: 'المسار المهني', community: 'المجتمع',
-    preRoadmap: 'قبل خارطة الطريق',
+    preRoadmap: 'قبل خارطة الطريق', deploy: 'دليل النشر', showcase: 'مشاريع المتعلمين',
     guides: 'مكتبة المشاريع',
     dashboard: 'الرئيسية', glossary: 'قاموس المصطلحات', roadmap: 'خارطة طريقي', library: 'مكتبة التعلم', projects: 'المشاريع الرئيسية',
     practice: 'مختبر التدريب', interviews: 'التحضير للمقابلات', resources: 'المصادر', notes: 'ملاحظاتي',
@@ -41,6 +41,7 @@ export const ar: Translations = {
       project_not_started: 'خلّص مهمة واحدة على الأقل من المشروع الأول.', repository_not_github: 'رابط المستودع لازم يكون على GitHub.',
       three_fixes_required: 'اكتب تلات تصليحات بالظبط.', invalid_criteria: 'حدّد كل بند: تمام أو محتاج شغل.', review_closed: 'الطلب ده اتقفل خلاص.',
       invalid_handle: 'استخدم من 3 إلى 30 حرفًا إنجليزيًا صغيرًا أو رقمًا أو شرطة واحدة.', handle_taken: 'هذا الاسم مستخدم في حساب آخر.',
+      https_required: 'لازم الرابط الحي يبدأ بـ https:// عشان يتحفظ', live_url_required: 'احفظ رابط حي الأول.',
       quiz_locked: 'اجتز المستوى السابق أولًا.', quiz_not_available: 'هذا المستوى من الاختبار غير متاح لهذا الموضوع.',
       quiz_invalid_answers: 'أجب عن كل سؤال مرة واحدة ثم أرسل مرة أخرى.',
       not_found: 'هذا السجل لم يعد موجودًا.', attempt_required: 'اكتب محاولتك واحفظها قبل كشف الحل.',
@@ -571,7 +572,14 @@ export const ar: Translations = {
     crIntro: 'طلبات واقعية من أصحاب المصلحة، تُفتح مع تقدم المشروع وتعلّمك تعديل الكود الموجود بأمان. وهي اختيارية.',
     locked: 'يُفتح عند {pct}%', blockedReason: 'ما الذي يوقف هذه المهمة؟', blockedReasonPlaceholder: 'مثال: بانتظار إعداد SQL Server',
     acceptance: 'معايير القبول', relatedTopics: 'مواضيع مرتبطة', portfolio: 'قائمة تحقق معرض الأعمال', repository: 'رابط المستودع',
-    repoPlaceholder: 'https://github.com/you/project', repoSaved: 'تم حفظ المستودع', techStack: 'التقنيات', open: 'فتح المشروع',
+    live: {
+      label: 'رابط حي', help: 'لازم يبدأ بـ https:// ويكون الموقع أو الـ API منشور على الإنترنت', httpsOnly: 'لازم الرابط يبدأ بـ https:// ويكون من غير مسافات',
+      saved: 'الرابط الحي المحفوظ', saving: 'بيحفظ ويفحص…', check: 'افحص الرابط', checking: 'بيفحص…', checkedAt: 'آخر فحص: {date}',
+      status: { up: 'شغال', down: 'مش بيفتح', unknown: 'لسه ما اتفحصش' },
+      showcase: 'اعرض مشروعي في الصفحة', showcaseHint: 'بيظهر في مشاريع المتعلمين لما يكون ليه رابط حي ومراجعة كود مكتملة.',
+      shown: 'هيظهر مشروعك في صفحة مشاريع المتعلمين لما يكمّل الشروط.', hidden: 'مشروعك مش معروض في الصفحة.', guide: 'إزاي تنشر مشروعك ببلاش',
+    },
+    repoPlaceholder: 'https://github.com/you/project', repoSaved: 'تم حفظ الروابط', techStack: 'التقنيات', open: 'فتح المشروع',
     overallProgress: 'تقدم المشروع', taskUpdated: 'تم تحديث المهمة', setStatus: 'تغيير الحالة', notFound: 'هذا المشروع غير موجود.',
     crCount: 'طلبات التغيير المنجزة: {done} من {unlocked} مفتوحة', noCr: 'لا توجد طلبات تغيير بعد.',
   },
@@ -855,6 +863,19 @@ export const ar: Translations = {
   jobs: {
     tabTitle: 'أول شغل كمطوّر ‎.NET أو Angular · مسار المبرمج',
     metaDescription: 'دليل للمبتدئ في مصر والخليج: الوظايف اللي تتقدّم عليها، المهارات المطلوبة، الإعلانات فين، مثال CV من غير خبرة، وإزاي تتكلم عن مشاريعك.',
+  },
+  deploy: {
+    tabTitle: 'دليل النشر: انشر مشروع ASP.NET Core وAngular ببلاش · مسار المبرمج',
+    metaDescription: 'خطوة بخطوة بالعربي: انشر الـ API على MonsterASP أو Render، وقاعدة البيانات على SQL Server أو Neon، وAngular على Cloudflare Pages.',
+    title: 'دليل النشر', contents: 'محتوى الدليل', before: 'قبل ما تبدأ', troubleshooting: 'لو حاجة ما اشتغلتش',
+    option: 'الاختيار {n}', toProjects: 'روح لمشاريعك وحطّ الرابط الحي',
+  },
+  showcase: {
+    tabTitle: 'مشاريع المتعلمين: مشاريع حية اتراجعت · مسار المبرمج',
+    metaDescription: 'مشاريع ASP.NET Core وAngular عملها متعلمين مسار المبرمج، منشورة على الإنترنت وراجعها متعلم تاني.',
+    title: 'مشاريع المتعلمين', lead: 'مشاريع حية عملها متعلمين على مسار المبرمج، وكل مشروع منها راجع الكود بتاعه متعلم تاني. صاحب المشروع هو اللي اختار يعرضه هنا.',
+    empty: 'لسه مفيش مشاريع معروضة', emptyHint: 'المشروع بيظهر هنا لما يبقى ليه رابط حي، ومراجعة كود مكتملة، وصاحبه يختار «اعرض مشروعي في الصفحة».',
+    by: 'عمله {name}', open: 'افتح الموقع', addYours: 'عايز مشروعك هنا؟ ابدأ بدليل النشر.',
   },
   marketGap: {
     tabTitle: 'فجوة السوق: المهارات اللي إعلانات المبتدئين بتطلبها · مسار المبرمج',

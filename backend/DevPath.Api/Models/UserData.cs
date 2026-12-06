@@ -103,9 +103,19 @@ public class ProjectRepository : IUserOwned
     public string UserId { get; set; } = "";
     public int ProjectId { get; set; }
     public Project Project { get; set; } = null!;
-    public required string RepositoryUrl { get; set; }
+    /// <summary>The code repository; null when only a live link is saved.</summary>
+    public string? RepositoryUrl { get; set; }
+    /// <summary>Where the running project can be opened (https only).</summary>
+    public string? LiveUrl { get; set; }
+    /// <summary>The result of the last HEAD request to <see cref="LiveUrl"/>.</summary>
+    public LiveStatus LiveStatus { get; set; }
+    public DateTime? LiveCheckedAt { get; set; }
+    /// <summary>The learner agreed to list this project on /showcase (it still needs a live link and a finished review).</summary>
+    public bool ShowInShowcase { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
+
+public enum LiveStatus { Unknown, Up, Down }
 
 public class PracticeProgress : IUserOwned
 {

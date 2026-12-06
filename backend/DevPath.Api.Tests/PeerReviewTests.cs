@@ -111,7 +111,7 @@ public class PeerReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var id = (await Json(await requester.PostAsync($"/api/projects/{ProjectId}/review-requests", null)))["id"]!.GetValue<int>();
 
         var lists = await Json(await reviewer.GetAsync("/api/review-requests"));
-        Assert.Equal(9, lists["checklist"]!.AsArray().Count);
+        Assert.Equal(12, lists["checklist"]!.AsArray().Count);
         var listed = lists["open"]!.AsArray().First(r => r!["id"]!.GetValue<int>() == id)!;
         Assert.True(listed["progress"]!.GetValue<double>() is > 0 and < 100);
         await Json(await reviewer.PostAsync($"/api/review-requests/{id}/claim", null));
@@ -132,7 +132,7 @@ public class PeerReviewTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var done = await Json(await reviewer.PutAsJsonAsync($"/api/review-requests/{id}/review", full));
         Assert.Equal("Completed", done["status"]!.GetValue<string>());
-        Assert.Equal(9, done["criteria"]!.AsObject().Count);
+        Assert.Equal(12, done["criteria"]!.AsObject().Count);
         Assert.Equal("needsWork", done["criteria"]!.AsObject().First().Value!.GetValue<string>());
         Assert.Equal(3, done["threeFixes"]!.AsArray().Count);
 

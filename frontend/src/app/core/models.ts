@@ -164,6 +164,18 @@ export interface ProjectDetail {
   milestones: Milestone[]; changeRequests: ProjectTask[]; portfolio: PortfolioItem[]; noteCount: number;
   /** Library projects that practise this project's topics, closest first. */
   guidedProjects: GuidedProjectRef[];
+  /** The live link, its last check and the /showcase opt-in. */
+  links?: ProjectLinks | null;
+}
+export type LiveStatus = 'up' | 'down' | 'unknown';
+/** One row per learner and project: repository + live link (HEAD-checked) + the /showcase opt-in. */
+export interface ProjectLinks {
+  repositoryUrl: string | null; liveUrl: string | null; liveStatus: LiveStatus; liveCheckedAt: string | null; showInShowcase: boolean;
+}
+/** A card on /showcase. Only the learner's first name. */
+export interface ShowcaseProject {
+  projectId: number; titleEn: string; titleAr: string; techStack: string; learnerName: string;
+  liveUrl: string; repositoryUrl: string | null; isReviewed: boolean; liveStatus: LiveStatus; liveCheckedAt: string | null;
 }
 
 export interface ExerciseSummary {
