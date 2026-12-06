@@ -1,5 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { ApiService } from '../../core/api.service';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { InterviewEnglishProgress } from '../../core/models';
+import { ToastService } from '../../core/ui-services';
 import { InterviewEnglishComponent, clock, micProblem } from './interview-english.component';
 import { ENGLISH_CRITERIA, ENGLISH_EXERCISES } from './interview-english.data';
 import { ENGLISH_PROGRESS_KEY, InterviewEnglishStore } from './interview-english.store';
@@ -21,16 +24,37 @@ class FakeRecorder {
   }
 }
 
-function render(getUserMedia: () => Promise<unknown>) {
+/** A stand-in for /api/interview-english: one account's rows, kept between "visits". */
+function fakeServer(rows: Record<string, InterviewEnglishProgress> = {}, fail = false) {
+  const api = {
+    englishProgress: vi.fn(() => Promise.resolve(Object.values(rows))),
+    recordEnglishAttempt: vi.fn((id: string, body: { lastAttemptAt?: string; criteria?: Record<string, boolean> }) => {
+      if (fail) return Promise.reject(new Error('offline'));
+      const old = rows[id];
+      const at = body.lastAttemptAt && (!old || body.lastAttemptAt > old.lastAttemptAt) ? body.lastAttemptAt : old?.lastAttemptAt ?? new Date().toISOString();
+      rows[id] = { exerciseId: id, lastAttemptAt: body.lastAttemptAt ? at : new Date().toISOString(), criteria: { ...(old?.criteria ?? {}), ...(body.criteria ?? {}) } };
+      return Promise.resolve(rows[id]);
+    }),
+    setEnglishCriteria: vi.fn((id: string, criteria: Record<string, boolean>) => {
+      if (fail) return Promise.reject(new Error('offline'));
+      rows[id] = { ...rows[id], criteria: { ...rows[id].criteria, ...criteria } };
+      return Promise.resolve(rows[id]);
+    }),
+  };
+  return { api, rows };
+}
+
+function render(getUserMedia: () => Promise<unknown>, server = fakeServer()) {
   const track = { stop: vi.fn() };
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn(getUserMedia) } });
   vi.stubGlobal('MediaRecorder', FakeRecorder);
   vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:rec'), revokeObjectURL: vi.fn() }));
-  TestBed.configureTestingModule({});
+  const toast = { error: vi.fn(), success: vi.fn() };
+  TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: server.api }, { provide: ToastService, useValue: toast }] });
   TestBed.inject(I18nService).lang.set('ar');
   const fixture = TestBed.createComponent(InterviewEnglishComponent);
   fixture.detectChanges();
-  return { fixture, el: fixture.nativeElement as HTMLElement, track };
+  return { fixture, el: fixture.nativeElement as HTMLElement, track, server, toast };
 }
 
 const card = (el: HTMLElement, id: string) => el.querySelector<HTMLElement>('#en-' + id)!;
@@ -78,9 +102,12 @@ describe('Interview English exercises', () => {
     expect(first.querySelector('.model')).toBeNull();
   });
 
-  it('counts down, records, stops into a player, unlocks the model answer and remembers it after a reload', async () => {
+  it('counts down, records, stops into a player, unlocks the model answer and keeps it with the account', async () => {
     vi.useFakeTimers();
-    const { fixture, el, track } = render(() => Promise.resolve({ getTracks: () => [track] }));
+    const server = fakeServer();
+    const { fixture, el, track } = render(() => Promise.resolve({ getTracks: () => [track] }), server);
+    await vi.advanceTimersByTimeAsync(0);
+    fixture.detectChanges();
     const first = card(el, 'about-yourself');
     expect(first.textContent).toContain('سجّل إجابتك مرة');
     buttonIn(first, 'سجّل')!.click();
@@ -104,13 +131,17 @@ describe('Interview English exercises', () => {
     expect(model.querySelector('.answer')?.getAttribute('dir')).toBe('ltr');
     model.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
 
-    const saved = JSON.parse(localStorage.getItem(ENGLISH_PROGRESS_KEY)!);
-    expect(saved['about-yourself'].lastAttemptAt).toBeTruthy();
-    expect(saved['about-yourself'].criteria.structure).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(server.api.recordEnglishAttempt).toHaveBeenCalledWith('about-yourself', {});
+    expect(server.api.setEnglishCriteria).toHaveBeenCalledWith('about-yourself', { structure: true });
+    expect(server.rows['about-yourself'].criteria['structure']).toBe(true);
+    expect(localStorage.getItem(ENGLISH_PROGRESS_KEY)).toBeNull();
 
-    // A new visit (a fresh store) reads the same state: practised, answer open to view, the box still ticked.
+    // Another visit or device (a fresh store, same account) reads the same state from the server.
     TestBed.resetTestingModule();
-    const again = render(() => Promise.resolve({ getTracks: () => [] }));
+    const again = render(() => Promise.resolve({ getTracks: () => [] }), server);
+    await vi.advanceTimersByTimeAsync(0);
+    again.fixture.detectChanges();
     const store = TestBed.inject(InterviewEnglishStore);
     expect(store.practisedCount()).toBe(1);
     const reloaded = card(again.el, 'about-yourself');
@@ -123,11 +154,48 @@ describe('Interview English exercises', () => {
   it('stops on its own at the time limit', async () => {
     vi.useFakeTimers();
     const { fixture, el } = render(() => Promise.resolve({ getTracks: () => [] }));
+    await vi.advanceTimersByTimeAsync(0);
     const ex = ENGLISH_EXERCISES[3];
     buttonIn(card(el, ex.id), 'سجّل')!.click();
     await vi.advanceTimersByTimeAsync(3000 + ex.timeLimitSeconds * 1000);
     fixture.detectChanges();
     expect(card(el, ex.id).querySelector('audio')).not.toBeNull();
     expect(FakeRecorder.last?.state).toBe('inactive');
+  });
+
+  it('moves progress this browser kept before into the account once, keeping the account\'s own rating', async () => {
+    localStorage.setItem(ENGLISH_PROGRESS_KEY, JSON.stringify({
+      'two-years': { lastAttemptAt: '2026-11-20T10:00:00.000Z', criteria: { clarity: true, length: true } },
+      'about-yourself': { lastAttemptAt: '2026-11-21T10:00:00.000Z', criteria: {} },
+    }));
+    const server = fakeServer({ 'two-years': { exerciseId: 'two-years', lastAttemptAt: '2026-11-25T10:00:00.000Z', criteria: { length: false } } });
+    const { fixture, el } = render(() => Promise.resolve({ getTracks: () => [] }), server);
+    await fixture.whenStable();
+    await new Promise(r => setTimeout(r, 0));
+    fixture.detectChanges();
+    expect(server.api.recordEnglishAttempt).toHaveBeenCalledWith('two-years', { lastAttemptAt: '2026-11-20T10:00:00.000Z', criteria: { clarity: true, length: false } });
+    expect(server.rows['two-years'].lastAttemptAt).toBe('2026-11-25T10:00:00.000Z');
+    expect(Object.keys(server.rows).sort()).toEqual(['about-yourself', 'two-years']);
+    expect(localStorage.getItem(ENGLISH_PROGRESS_KEY)).toBeNull();
+    expect(el.querySelector('.intro strong')?.textContent).toContain('2 من 9');
+  });
+
+  it('keeps the local copy and says so when the account cannot be reached', async () => {
+    localStorage.setItem(ENGLISH_PROGRESS_KEY, JSON.stringify({ 'when-stuck': { lastAttemptAt: '2026-11-20T10:00:00.000Z', criteria: {} } }));
+    const { fixture, toast } = render(() => Promise.resolve({ getTracks: () => [] }), fakeServer({}, true));
+    await fixture.whenStable();
+    await new Promise(r => setTimeout(r, 0));
+    expect(localStorage.getItem(ENGLISH_PROGRESS_KEY)).not.toBeNull();
+    await TestBed.inject(InterviewEnglishStore).setCriterion('when-stuck', 'clarity', true);
+    expect(toast.error).not.toHaveBeenCalled();   // nothing to rate: the attempt never reached the account
+    await TestBed.inject(InterviewEnglishStore).recordAttempt('when-stuck');
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the same nine exercise ids as the API (Services/InterviewEnglishService.cs)', () => {
+    expect(ENGLISH_EXERCISES.map(e => e.id)).toEqual([
+      'about-yourself', 'project-one-minute', 'bug-you-fixed', 'why-this-role', 'teammate-disagreement',
+      'non-technical-concept', 'when-stuck', 'two-years', 'questions-for-us',
+    ]);
   });
 });

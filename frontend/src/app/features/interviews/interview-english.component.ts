@@ -26,7 +26,7 @@ export function micProblem(error: unknown): MicProblem {
 /**
  * The "إنجليزي المقابلة" mode of /interviews: nine spoken exercises. "سجّل" asks for the microphone, counts down, then
  * records with MediaRecorder until "إيقاف" or the time limit. The recording stays in this page's memory (never
- * uploaded); only the time of the last attempt and the self-rating are kept, in localStorage. The model answer opens
+ * uploaded); only the time of the last attempt and the self-rating are saved, with the account. The model answer opens
  * after the first recording.
  */
 @Component({
@@ -147,7 +147,7 @@ export class InterviewEnglishComponent {
   private timer: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
-    this.store.refresh();
+    void this.store.load(true);
     inject(DestroyRef).onDestroy(() => {
       this.release(true);
       for (const url of Object.values(this.recordings())) URL.revokeObjectURL(url);
@@ -211,7 +211,7 @@ export class InterviewEnglishComponent {
     const old = this.recordings()[id];
     if (old) URL.revokeObjectURL(old);
     this.recordings.update(r => ({ ...r, [id]: URL.createObjectURL(blob) }));
-    this.store.recordAttempt(id);
+    void this.store.recordAttempt(id);
   }
 
   /** Stops the timer and the microphone; with discard, a running recording is dropped without saving. */
@@ -224,5 +224,5 @@ export class InterviewEnglishComponent {
     this.session.set(null);
   }
 
-  protected rate(ex: EnglishExercise, key: EnglishCriterionKey, met: boolean): void { this.store.setCriterion(ex.id, key, met); }
+  protected rate(ex: EnglishExercise, key: EnglishCriterionKey, met: boolean): void { void this.store.setCriterion(ex.id, key, met); }
 }

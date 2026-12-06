@@ -783,6 +783,29 @@ namespace DevPath.Api.Migrations
                     b.ToTable("GuidedStepProgress");
                 });
 
+            modelBuilder.Entity("DevPath.Api.Models.InterviewEnglishAttempt", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ExerciseId")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Criteria")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("LastAttemptAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "ExerciseId");
+
+                    b.ToTable("InterviewEnglishAttempts");
+                });
+
             modelBuilder.Entity("DevPath.Api.Models.InterviewExperience", b =>
                 {
                     b.Property<int>("Id")
@@ -3526,6 +3549,15 @@ namespace DevPath.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Step");
+                });
+
+            modelBuilder.Entity("DevPath.Api.Models.InterviewEnglishAttempt", b =>
+                {
+                    b.HasOne("DevPath.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DevPath.Api.Models.InterviewProgress", b =>
