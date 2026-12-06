@@ -20,6 +20,7 @@ import { SITE_OWNER, whatsappUrl } from '../core/site-owner';
         <a routerLink="/about">{{ 'footer.about' | t }}</a>
         <a routerLink="/faq">{{ 'footer.faq' | t }}</a>
         <a routerLink="/jobs">{{ 'footer.jobs' | t }}</a>
+        <a routerLink="/market-gap">{{ 'marketGap.title' | t }}</a>
         @if (owner.youtubeUrl) { <a [href]="owner.youtubeUrl" target="_blank" rel="noopener">{{ 'footer.channel' | t }}</a> }
         @if (owner.email) { <a [href]="'mailto:' + owner.email">{{ 'footer.contact' | t }}</a> }
         @if (whatsapp) { <a [href]="whatsapp" target="_blank" rel="noopener noreferrer">{{ 'footer.whatsapp' | t }}</a> }

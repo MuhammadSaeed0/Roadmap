@@ -330,6 +330,7 @@ export class ShellComponent {
       { path: '/skills', key: 'nav.skills', icon: 'award' },
       { path: '/cv', key: 'nav.cv', icon: 'file' },
       { path: '/jobs', key: 'footer.jobs', icon: 'briefcase' },
+      { path: '/market-gap', key: 'marketGap.title', icon: 'chart' },
       { path: '/showcase', key: 'nav.showcase', icon: 'app-window' },
     ] },
     { key: 'nav.community', items: [

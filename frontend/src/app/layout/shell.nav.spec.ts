@@ -11,7 +11,7 @@ import { I18nService } from '../core/i18n/i18n.service';
 @Component({ template: 'page' }) class Page {}
 
 const paths = ['', 'roadmap', 'practice', 'videos', 'interviews', 'pre-roadmap', 'paths', 'glossary', 'resources', 'notes',
-  'projects', 'project-library', 'playground', 'skills', 'cv', 'reviews', 'discussions', 'about', 'privacy', 'terms', 'faq', 'jobs', 'deploy', 'showcase'];
+  'projects', 'project-library', 'playground', 'skills', 'cv', 'reviews', 'discussions', 'about', 'privacy', 'terms', 'faq', 'jobs', 'deploy', 'showcase', 'market-gap'];
 
 async function render(flags: SiteFeatures, url = '/') {
   TestBed.configureTestingModule({
@@ -46,11 +46,11 @@ describe('Main menu', () => {
     expect([...el.querySelectorAll('.tabbar .tab-label')].map(t => t.textContent?.trim()))
       .toEqual(['Home', 'Roadmap', 'Practice', 'Videos', 'Interviews', 'More']);
     expect([...el.querySelectorAll('.more-panel .more-label')].map(l => l.textContent?.trim())).toEqual(['Learn', 'Build', 'Career', 'Community', 'About the site']);
-    // Every one of the 22 pages is in a menu, About, Privacy, Terms, FAQ and the first-job guide included.
-    expect(new Set([...five, ...hrefs(el, '.more-panel a')]).size).toBe(24);
-    expect(hrefs(el, '.more-panel a')).toEqual(expect.arrayContaining(['/about', '/privacy', '/terms', '/faq', '/jobs']));
+    // Every one of the 23 pages is in a menu, About, Privacy, Terms, FAQ and the first-job guide included.
+    expect(new Set([...five, ...hrefs(el, '.more-panel a')]).size).toBe(25);
+    expect(hrefs(el, '.more-panel a')).toEqual(expect.arrayContaining(['/about', '/privacy', '/terms', '/faq', '/jobs', '/market-gap']));
     // And the footer is on the signed-in page too; the language toggle is in the header only.
-    expect(hrefs(el, '.site-footer nav a')).toEqual(expect.arrayContaining(['/about', '/faq', '/jobs', '/privacy', '/terms']));
+    expect(hrefs(el, '.site-footer nav a')).toEqual(expect.arrayContaining(['/about', '/faq', '/jobs', '/market-gap', '/privacy', '/terms']));
     expect(el.querySelector('.site-footer .lang-switch, .site-footer button[lang]')).toBeNull();
     expect(el.querySelectorAll('.lang-switch').length).toBe(1);
   });
