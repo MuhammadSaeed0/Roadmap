@@ -19,7 +19,7 @@ public class PlacementService(AppDbContext db, TrackContext tracks, TimeProvider
 
     public const int PerPhase = 2;
     /// <summary>The check covers phases 1 to this one (by roadmap order).</summary>
-    public const int LastPhaseOrder = 8;
+    public const int LastPhaseOrder = 10;
     public const int KnownConfidence = 4;
 
     public async Task<PlacementQuizDto> GetAsync(CancellationToken ct)

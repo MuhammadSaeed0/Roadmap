@@ -1,6 +1,7 @@
 {
   "slug": "professional-skills",
-  "order": 12,
+  "order": 13,
+  "afterFirstJob": true,
   "titleEn": "Professional Development Skills",
   "titleAr": "مهارات التطوير الاحترافي",
   "descriptionEn": "The skills that make you effective in a real team: reading code, debugging, planning, reviewing, securing, diagnosing and shipping.",

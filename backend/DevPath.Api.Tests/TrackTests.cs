@@ -46,7 +46,7 @@ public class TrackTests(TrackTests.Factory factory) : IClassFixture<TrackTests.F
         var anonymous = await Json(await factory.CreateClient().GetAsync("/api/tracks"));
         Assert.Equal([DotNet], Slugs(anonymous));
         var card = anonymous["tracks"]![0]!;
-        Assert.Equal(14, card["phaseCount"]!.GetValue<int>());
+        Assert.Equal(15, card["phaseCount"]!.GetValue<int>());
         Assert.True(card["topicCount"]!.GetValue<int>() >= 166);
         Assert.Contains("Angular", card["technologies"]!.AsArray().Select(t => t!.GetValue<string>()));
         Assert.Null(anonymous["chosenSlug"]);
@@ -102,7 +102,7 @@ public class TrackTests(TrackTests.Factory factory) : IClassFixture<TrackTests.F
 
         // Progress is per topic, so switching back keeps it.
         await Json(await owner.PutAsJsonAsync("/api/tracks/active", new { slug = DotNet }));
-        Assert.Equal(14, (await Json(await owner.GetAsync("/api/roadmap")))["phases"]!.AsArray().Count);
+        Assert.Equal(15, (await Json(await owner.GetAsync("/api/roadmap")))["phases"]!.AsArray().Count);
     }
 
     [Theory]

@@ -76,7 +76,7 @@ public class TopicService(
                     : projectSummaries.Count == 0 ? 0 : Math.Round(projectSummaries.Average(s => s.Percent), 1),
                 topics.Where(t => !t.IsDone).Sum(t => t.Minutes),
                 topics.Select(t => ToSummary(t, state, summaries[t.Id].SummaryEn, summaries[t.Id].SummaryAr, inReview.Contains(t.Id))).ToList(),
-                phaseProjects, phaseGuided, p.Position, otherTracks[p.Id].ToList());
+                phaseProjects, phaseGuided, p.Position, otherTracks[p.Id].ToList(), p.AfterFirstJob);
         }).ToList();
 
         return new RoadmapDto(phases, ProgressCalculator.CurrentPhase(state)?.Id, track?.Slug);

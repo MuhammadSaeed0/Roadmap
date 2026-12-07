@@ -1,6 +1,6 @@
 {
   "slug": "angular",
-  "order": 8,
+  "order": 10,
   "titleEn": "Angular",
   "titleAr": "Angular",
   "descriptionEn": "Build modern single-page applications with standalone components, signals, routing, reactive forms and HttpClient.",

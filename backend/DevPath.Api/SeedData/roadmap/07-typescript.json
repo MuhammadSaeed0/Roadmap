@@ -1,6 +1,6 @@
 {
   "slug": "typescript",
-  "order": 7,
+  "order": 9,
   "titleEn": "TypeScript",
   "titleAr": "TypeScript",
   "descriptionEn": "JavaScript with types — the language of Angular. Many concepts will feel familiar after C#.",

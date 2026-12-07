@@ -1,6 +1,6 @@
 {
   "slug": "sql-server-for-dotnet",
-  "order": 6,
+  "order": 8,
   "titleEn": "SQL Server for .NET Developers",
   "titleAr": "SQL Server لمطوري .NET",
   "descriptionEn": "Take the SQL basics further in real applications: indexes and execution plans, transactions, concurrency, security and how to design data access.",

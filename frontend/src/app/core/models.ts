@@ -64,6 +64,8 @@ export interface Phase {
   position: number;
   /** Slugs of the other roadmaps that hold this phase: progress here counts in them too. */
   sharedWith: string[];
+  /** Can wait until after the first job (labelled «بعد أول شغل»); still fully open. */
+  afterFirstJob?: boolean;
 }
 export interface Roadmap { phases: Phase[]; currentPhaseId: number | null; trackSlug: string | null; }
 /** GET /tracks: a roadmap card. doneTopics and sharedPhases are the signed-in learner's (0 for visitors). */
@@ -78,7 +80,7 @@ export interface Track {
 export interface Tracks { tracks: Track[]; activeSlug: string | null; chosenSlug: string | null; }
 /** GET /catalog: the roadmap's names and ids for public pages. */
 export interface Catalog {
-  phases: { id: number; slug: string; order: number; titleEn: string; titleAr: string; topics: { id: number; slug: string; titleEn: string; titleAr: string; estimatedMinutes?: number }[] }[];
+  phases: { id: number; slug: string; order: number; titleEn: string; titleAr: string; afterFirstJob?: boolean; topics: { id: number; slug: string; titleEn: string; titleAr: string; estimatedMinutes?: number }[] }[];
   paths: { id: number; slug: string; nameEn: string; nameAr: string }[];
 }
 /** GET /glossary: a term in both languages and the topic that explains it. */

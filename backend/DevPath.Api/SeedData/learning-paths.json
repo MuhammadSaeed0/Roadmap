@@ -6,7 +6,7 @@
     "descriptionEn": "Master server-side development with C#, ASP.NET Core, Entity Framework, SQL Server and testing.",
     "descriptionAr": "أتقن تطوير الخوادم مع C# و ASP.NET Core و Entity Framework و SQL Server والاختبار.",
     "iconName": "server",
-    "phases": ["csharp-fundamentals", "object-oriented-programming", "modern-csharp", "aspnet-core", "ef-core", "sql-server-for-dotnet", "testing"]
+    "phases": ["csharp-fundamentals", "object-oriented-programming", "modern-csharp", "testing-basics", "aspnet-core", "ef-core", "sql-server-for-dotnet", "testing"]
   },
   {
     "slug": "full-stack-developer",
@@ -15,7 +15,7 @@
     "descriptionEn": "The complete roadmap: backend, frontend, integration, testing and deployment.",
     "descriptionAr": "المسار الكامل: الخلفيات والواجهات والتكامل والاختبار والنشر.",
     "iconName": "layers",
-    "phases": ["csharp-fundamentals", "object-oriented-programming", "modern-csharp", "aspnet-core", "ef-core", "sql-server-for-dotnet", "typescript", "angular", "full-stack-integration", "testing", "git-github", "professional-skills", "cloud-devops", "full-stack-projects"]
+    "phases": ["csharp-fundamentals", "git-github", "object-oriented-programming", "modern-csharp", "testing-basics", "aspnet-core", "ef-core", "sql-server-for-dotnet", "typescript", "angular", "full-stack-integration", "testing", "professional-skills", "cloud-devops", "full-stack-projects"]
   },
   {
     "slug": "api-specialist",
@@ -24,7 +24,7 @@
     "descriptionEn": "Focus on building robust APIs: data access, ASP.NET Core, testing, security and deployment.",
     "descriptionAr": "ركّز على بناء واجهات برمجة قوية: الوصول للبيانات وASP.NET Core والاختبار والأمان والنشر.",
     "iconName": "plug",
-    "phases": ["sql-server-for-dotnet", "ef-core", "aspnet-core", "testing", "professional-skills", "cloud-devops"]
+    "phases": ["sql-server-for-dotnet", "ef-core", "aspnet-core", "testing-basics", "testing", "professional-skills", "cloud-devops"]
   },
   {
     "slug": "frontend-developer",
@@ -33,7 +33,7 @@
     "descriptionEn": "Build modern web interfaces with TypeScript and Angular.",
     "descriptionAr": "ابنِ واجهات ويب حديثة مع TypeScript و Angular.",
     "iconName": "monitor",
-    "phases": ["typescript", "angular", "full-stack-integration", "testing"]
+    "phases": ["typescript", "angular", "full-stack-integration", "testing-basics", "testing"]
   },
   {
     "slug": "database-expert",

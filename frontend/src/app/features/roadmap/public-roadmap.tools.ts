@@ -14,6 +14,7 @@ export const PHASE_TOOLS: Readonly<Record<string, readonly string[]>> = {
   'typescript': ['HTML', 'CSS', 'JavaScript', 'TypeScript'],
   'angular': ['Angular', 'RxJS', 'Signals'],
   'full-stack-integration': ['Angular', 'ASP.NET Core', 'Postman', 'Chrome DevTools'],
+  'testing-basics': ['xUnit'],
   'testing': ['xUnit', 'Moq', 'NSubstitute', 'Vitest'],
   'git-github': ['Git', 'GitHub', 'VS Code'],
   'professional-skills': ['Visual Studio', 'VS Code', 'Serilog', 'Jira'],

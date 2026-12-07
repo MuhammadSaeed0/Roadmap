@@ -17,7 +17,7 @@ public record TopicState(
 }
 
 /// <summary>A phase. <see cref="Order"/> is its place in the whole catalog; <see cref="Position"/> its number in the roadmap.</summary>
-public record PhaseState(int Id, string Slug, int Order, string TitleEn, string TitleAr, int Position = 0);
+public record PhaseState(int Id, string Slug, int Order, string TitleEn, string TitleAr, int Position = 0, bool AfterFirstJob = false);
 
 /// <summary>
 /// Snapshot of the whole roadmap with progress. The roadmap is small (~150 topics),
@@ -66,7 +66,7 @@ public class LearningStateLoader(AppDbContext db, TrackContext tracks, ContentCa
         // Phases and topics are catalogue content (cached); only the progress is read per request.
         var phases = await cache.GetAsync("learning-phases", db.ShowDrafts, () => db.Phases.AsNoTracking()
             .OrderBy(p => p.Order)
-            .Select(p => new PhaseState(p.Id, p.Slug, p.Order, p.TitleEn, p.TitleAr))
+            .Select(p => new PhaseState(p.Id, p.Slug, p.Order, p.TitleEn, p.TitleAr, 0, p.AfterFirstJob))
             .ToListAsync(CancellationToken.None));
 
         // The signed-in user's progress (the query filter keeps other accounts' rows out).

@@ -60,6 +60,18 @@ describe('public roadmap', () => {
     expect(phases[0].tools).toContain('dotnet CLI');
   });
 
+  it('labels phases that can wait until after the first job and computes the total from the topic minutes', async () => {
+    const later: Catalog = { ...catalog, phases: catalog.phases.map(p => p.id === 7 ? { ...p, afterFirstJob: true } : p) };
+    expect(publicPhases(later, tracks).map(p => p.afterFirstJob)).toEqual([false, true, false]);
+    const el = await render({ catalog: () => Promise.resolve(later), tracks: () => Promise.resolve(tracks) });
+    const phases = [...el.querySelectorAll('.pr-phase')];
+    expect(phases[1].querySelector('.badge-later')?.textContent).toContain('After your first job');
+    expect(phases[0].querySelector('.badge-later')).toBeNull();
+    // 30 + 50 + 40 minutes = 2 hours in all, from the minutes rather than the rounded phase hours (1 + 2).
+    expect(el.querySelector('.pr-stats')?.textContent).toContain('~2 hours');
+    expect(el.querySelector('.pr-stats')?.textContent).not.toContain('~3 hours');
+  });
+
   it('falls back to the catalogue order when the roadmaps are unknown', () => {
     expect(publicPhases(catalog, undefined).map(p => p.id)).toEqual([1, 7, 14, 99]);
   });
