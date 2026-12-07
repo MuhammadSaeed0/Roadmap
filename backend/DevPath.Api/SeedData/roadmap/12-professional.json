@@ -373,6 +373,25 @@
       "challengeEn": "Write a blameless post-incident review for one bug you fixed in your projects.",
       "challengeAr": "اكتب مراجعة لاحقة دون لوم لخطأ واحد أصلحته في مشاريعك.",
       "prerequisites": ["pro-debugging", "pro-logging-diagnostics"]
+    },
+    {
+      "slug": "pro-algorithm-interviews",
+      "skill": "Professional", "priority": "Important", "minutes": 60,
+      "titleEn": "Solving algorithm problems in an interview",
+      "titleAr": "حل مسائل الخوارزميات في المقابلة",
+      "summaryEn": "How a coding interview round runs, the handful of patterns behind most questions, how to split your 45 minutes, and how to talk while you solve. Twenty drills in the Practice Lab put it to work.",
+      "summaryAr": "إزاي جولة الكود في المقابلة بتمشي، والكام نمط اللي وراهم معظم الأسئلة، وتقسّم الـ 45 دقيقة إزاي، وتتكلم إزاي وإنت بتحل. وفيه 20 تدريب في مختبر التدريب تطبّق عليهم.",
+      "whyEn": "Many .NET interviews include at least one problem-solving round. Knowing the common patterns and having a routine for thinking out loud turns a stressful round into a conversation you can steer.",
+      "whyAr": "مقابلات .NET كتير فيها جولة واحدة على الأقل لحل المسائل. لما تعرف الأنماط المشهورة ويبقى عندك طريقة ثابتة تفكر بيها بصوت عالي، الجولة بتتحول من ضغط لكلام إنت ماسك دفّته.",
+      "howEn": "Clarify the input and the edge cases, work two examples by hand, state a brute-force answer and its cost, then look for the pattern that removes the repeated work: a hash map, two pointers, a sliding window, a stack, sorting or binary search, or recursion. Code it, then test it out loud.",
+      "howAr": "وضّح المدخلات والحالات الطرفية، وحِل مثالين بإيدك، وقول الحل المباشر وتكلفته، وبعدين دوّر على النمط اللي يشيل الشغل المتكرر: hash map، أو two pointers، أو sliding window، أو stack، أو ترتيب وbinary search، أو recursion. اكتب الكود، وبعدين اختبره بصوت عالي.",
+      "exampleEn": "Asked whether an array has a duplicate, you first say comparing every pair is O(n²), then point out that a HashSet answers \"seen it before?\" in O(1), and finish in one pass.",
+      "exampleAr": "لو اتسألت المصفوفة فيها تكرار ولا لأ، تقول الأول إن مقارنة كل اتنين ببعض O(n²)، وبعدين توضّح إن الـ HashSet بيجاوب «شفته قبل كده؟» في O(1)، وتخلّص في لفة واحدة.",
+      "practiceEn": "Solve the twenty algorithm drills below in order, from the warm-ups to recursion. Run the checks, then read the 60-second spoken answer out loud.",
+      "practiceAr": "حِل العشرين تدريب خوارزميات اللي تحت بالترتيب، من الإحماء لحد الـ recursion. شغّل الفحوصات، وبعدين اقرا الإجابة المنطوقة اللي مدتها 60 ثانية بصوت عالي.",
+      "challengeEn": "Pick three drills you have not opened, set a 45-minute timer for each, and solve them while recording yourself explaining. Listen back and note where you went quiet.",
+      "challengeAr": "اختار 3 تدريبات مفتحتهمش قبل كده، واظبط تايمر 45 دقيقة لكل واحد، وحلّهم وإنت بتسجّل صوتك وإنت بتشرح. اسمع التسجيل وسجّل الأماكن اللي سكتّ فيها.",
+      "prerequisites": ["cs-collections", "pro-breaking-down-features"]
     }
   ]
 }

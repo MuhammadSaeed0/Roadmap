@@ -12,8 +12,9 @@ public class PracticeController(PracticeService practice, TrackContext tracks) :
     [HttpGet]
     public async Task<PracticeOverviewDto> List([FromQuery] ExerciseType? type, [FromQuery] int? topicId,
         [FromQuery] SkillArea? skill, [FromQuery] Difficulty? difficulty, [FromQuery] PracticeStatus? status,
-        [FromQuery] ExerciseRunner? runner, [FromQuery] string? q, CancellationToken ct, [FromQuery] bool all = false) =>
-        await practice.ListAsync(new PracticeFilter(type, topicId, skill, difficulty, status, runner, q), ct, await tracks.TopicIdsAsync(all || topicId != null, ct));
+        [FromQuery] ExerciseRunner? runner, [FromQuery] string? q, CancellationToken ct, [FromQuery] bool all = false,
+        [FromQuery] string? tag = null) =>
+        await practice.ListAsync(new PracticeFilter(type, topicId, skill, difficulty, status, runner, q, tag), ct, await tracks.TopicIdsAsync(all || topicId != null, ct));
 
     [HttpGet("{id:int}")]
     public Task<ExerciseDetailDto> Get(int id, CancellationToken ct) => practice.GetAsync(id, ct);

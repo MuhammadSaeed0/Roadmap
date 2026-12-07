@@ -228,5 +228,20 @@
    "questionEn":"What hidden complexity traps exist in LINQ code?",
    "questionAr":"ما فخاخ التعقيد الخفية الموجودة في كود LINQ؟",
    "answerEn":"Calling list.Contains or FirstOrDefault inside a Where over another list is O(n·m); convert one side to a HashSet or Dictionary (ToLookup, ToDictionary). Enumerating a deferred query multiple times repeats the work; materialize once with ToList. Count() on a non-collection enumerates everything; Any() stops at the first item. OrderBy is O(n log n) each time it runs.",
-   "answerAr":"استدعاء list.Contains أو FirstOrDefault داخل Where على قائمة أخرى يكلف O(n·m)، فحوّل أحد الطرفين إلى HashSet أو Dictionary (ToLookup أو ToDictionary). وتعداد استعلام مؤجل عدة مرات يكرر العمل، فحوّله مرة واحدة عبر ToList. وCount() على ما ليس مجموعة يمر على كل العناصر، بينما Any() يتوقف عند أول عنصر. وOrderBy يكلف O(n log n) في كل مرة يُنفذ."}
+   "answerAr":"استدعاء list.Contains أو FirstOrDefault داخل Where على قائمة أخرى يكلف O(n·m)، فحوّل أحد الطرفين إلى HashSet أو Dictionary (ToLookup أو ToDictionary). وتعداد استعلام مؤجل عدة مرات يكرر العمل، فحوّله مرة واحدة عبر ToList. وCount() على ما ليس مجموعة يمر على كل العناصر، بينما Any() يتوقف عند أول عنصر. وOrderBy يكلف O(n log n) في كل مرة يُنفذ."},
+  {"key":"iq-alg-interview-approach","category":"Algorithms","topic":"pro-algorithm-interviews","difficulty":"Beginner",
+   "questionEn":"Walk me through how you approach a coding problem you have not seen before.",
+   "questionAr":"احكيلي بتتعامل إزاي مع مسألة كود أول مرة تشوفها.",
+   "answerEn":"I restate the problem and ask about the input: empty cases, duplicates, negative values and size limits. I work one or two examples by hand. Then I give a brute-force solution with its cost, look for the repeated work it does, and pick a pattern that removes it, such as a hash map, two pointers or a sliding window. I code while explaining each block, and I finish by tracing an example and the edge cases.",
+   "answerAr":"بعيد صياغة المسألة وأسأل عن المدخلات: الحالات الفاضية، والتكرار، والقيم السالبة، وحدود الحجم. وبحل مثال أو اتنين بإيدي. بعدين أقول حل مباشر بتكلفته، وأدوّر على الشغل اللي بيكرره، وأختار نمط يشيله، زي hash map أو two pointers أو sliding window. وبكتب الكود وأنا بشرح كل جزء، وبخلّص بإني أمشي على مثال وعلى الحالات الطرفية."},
+  {"key":"iq-alg-big-o","category":"Algorithms","topic":"pro-algorithm-interviews","difficulty":"Beginner",
+   "questionEn":"How do you explain the time and space cost of your solution?",
+   "questionAr":"بتشرح تكلفة الحل بتاعك في الوقت والذاكرة إزاي؟",
+   "answerEn":"I count how the work grows with the input. One pass over n items is O(n); a loop inside a loop over the same items is O(n²); halving the range each step is O(log n); sorting is O(n log n). For space I count what I allocate besides the input: a HashSet of n items is O(n), a few variables are O(1), and recursion uses stack space equal to its depth. I say both numbers and the trade-off, for example using O(n) memory to drop from O(n²) to O(n) time.",
+   "answerAr":"بعِد الشغل بيكبر إزاي مع المدخل. لفة واحدة على n عنصر تبقى O(n)، وloop جوه loop على نفس العناصر تبقى O(n²)، والتقسيم لنصين كل خطوة يبقى O(log n)، والترتيب O(n log n). وللذاكرة بعِد اللي بحجزه غير المدخل: HashSet فيه n عنصر يبقى O(n)، وكام متغير يبقوا O(1)، والـ recursion بياخد stack على قد عمقه. وبقول الرقمين والمقايضة، زي إني أستخدم ذاكرة O(n) علشان أنزل من وقت O(n²) لـ O(n)."},
+  {"key":"iq-alg-stuck","category":"Algorithms","topic":"pro-algorithm-interviews","difficulty":"Intermediate",
+   "questionEn":"You are stuck in the middle of a coding round. What do you do?",
+   "questionAr":"اتزنقت في نص جولة الكود. بتعمل إيه؟",
+   "answerEn":"I say out loud where I am stuck and what I have tried, because the interviewer can only help if they know. I go back to a small example and solve it by hand, watching what I do; that often shows the pattern. If time is short, I fall back to the brute-force solution, code it cleanly, state its cost and test it, then describe the improvement I would make next.",
+   "answerAr":"بقول بصوت عالي أنا واقف فين وجرّبت إيه، لأن اللي بيقابلني مش هيقدر يساعد غير لو عارف. وبرجع لمثال صغير وأحله بإيدي وأنا مركّز في اللي بعمله، وده كتير بيوضّح النمط. ولو الوقت قليل، برجع للحل المباشر، وأكتبه نضيف، وأقول تكلفته وأختبره، وبعدين أوصف التحسين اللي هعمله بعد كده."}
 ]

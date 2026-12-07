@@ -186,6 +186,8 @@ export interface ExerciseSummary {
   id: number; key: string; type: ExerciseType; topicId: number; topicTitleEn: string; topicTitleAr: string;
   difficulty: Difficulty; estimatedMinutes: number; titleEn: string; titleAr: string; status: PracticeStatus;
   skill: SkillArea; runner: ExerciseRunner; technologies: SkillArea[]; bestScore: number | null;
+  /** Labels such as 'algorithms' and 'interview-prep'. */
+  tags?: string[];
 }
 export interface PracticeTypeStats { type: ExerciseType; total: number; completed: number; attempted: number; }
 export interface PracticeSkillStats {
@@ -207,6 +209,10 @@ export interface ExerciseDetail {
   acceptanceEn: string[]; acceptanceAr: string[]; bonusEn: string[]; bonusAr: string[];
   savedFiles: WorkspaceFile[] | null; submissions: number; lastScore: number | null; lastSubmittedAt: string | null;
   checkedCriteria: number[]; solutionFiles: WorkspaceFile[] | null;
+  /** Algorithm drills: worked examples (code), and input limits. */
+  examples?: string[]; constraintsEn?: string[]; constraintsAr?: string[];
+  /** Algorithm drills: sent only once the solution is revealed. */
+  complexityEn?: string | null; complexityAr?: string | null; spokenAnswerEn?: string | null; spokenAnswerAr?: string | null;
 }
 
 export interface PlaygroundProjectSummary {

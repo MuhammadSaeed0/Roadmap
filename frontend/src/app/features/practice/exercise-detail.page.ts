@@ -91,6 +91,11 @@ export default class ExerciseDetailPage {
   protected readonly requirements = computed(() => this.pick('requirementsEn', 'requirementsAr'));
   protected readonly acceptance = computed(() => this.pick('acceptanceEn', 'acceptanceAr'));
   protected readonly bonus = computed(() => this.pick('bonusEn', 'bonusAr'));
+  protected readonly constraints = computed(() => {
+    const d = this.data.value();
+    const en = d?.constraintsEn ?? [], ar = d?.constraintsAr ?? [];
+    return this.i18n.lang() === 'ar' && ar.length === en.length ? ar : en;
+  });
 
   protected readonly tried = computed(() => {
     const d = this.data.value();

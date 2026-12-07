@@ -61,7 +61,8 @@ public record LinkCheckResultDto(int Checked, int Verified, int Broken, int Unre
 public record ExerciseSummaryDto(
     int Id, string Key, ExerciseType Type, int TopicId, string TopicTitleEn, string TopicTitleAr,
     Difficulty Difficulty, int EstimatedMinutes, string TitleEn, string TitleAr, PracticeStatus Status,
-    SkillArea Skill, ExerciseRunner Runner, IReadOnlyList<SkillArea> Technologies, int? BestScore);
+    SkillArea Skill, ExerciseRunner Runner, IReadOnlyList<SkillArea> Technologies, int? BestScore,
+    IReadOnlyList<string>? Tags = null);
 
 /// <summary>
 /// Hints and the solution are only included once revealed, so the API — not just the
@@ -79,7 +80,9 @@ public record ExerciseDetailDto(
     IReadOnlyList<string> AcceptanceEn, IReadOnlyList<string> AcceptanceAr,
     IReadOnlyList<string> BonusEn, IReadOnlyList<string> BonusAr,
     IReadOnlyList<WorkspaceFileDto>? SavedFiles, int Submissions, int? LastScore, DateTime? LastSubmittedAt,
-    IReadOnlyList<int> CheckedCriteria, IReadOnlyList<WorkspaceFileDto>? SolutionFiles);
+    IReadOnlyList<int> CheckedCriteria, IReadOnlyList<WorkspaceFileDto>? SolutionFiles,
+    IReadOnlyList<string>? Examples = null, IReadOnlyList<string>? ConstraintsEn = null, IReadOnlyList<string>? ConstraintsAr = null,
+    string? ComplexityEn = null, string? ComplexityAr = null, string? SpokenAnswerEn = null, string? SpokenAnswerAr = null);
 
 public record PracticeOverviewDto(
     IReadOnlyList<ExerciseSummaryDto> Exercises, IReadOnlyList<PracticeTypeStatsDto> Stats,

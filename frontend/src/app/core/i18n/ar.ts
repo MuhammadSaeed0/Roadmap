@@ -599,7 +599,7 @@ export const ar: Translations = {
     disclaimer: 'تعمل تمارين C# وSQL وTypeScript وAngular هنا في متصفحك مباشرة، أما مهام الخادم فتنفّذها في بيئتك.',
     progressTitle: 'تقدّمك حسب التقنية', overall: 'أكملت {done} من {total} · {attempted} قيد العمل',
     skillLine: 'أكملت {done} · بقي {left}', groupLine: 'أكملت {done} من {total}', submissionsTitle: 'محاولاتك', loadSubmission: 'حمّل هذا الكود',
-    loadSubmissionConfirm: 'هل تريد استبدال الكود في المحرر بكود هذه المحاولة؟', search: 'ابحث في التمارين…', allTypes: 'كل الأنواع', allDifficulties: 'كل المستويات', anyStatus: 'أي حالة',
+    loadSubmissionConfirm: 'هل تريد استبدال الكود في المحرر بكود هذه المحاولة؟', search: 'ابحث في التمارين…', allTypes: 'كل الأنواع', allDifficulties: 'كل المستويات', anyStatus: 'أي حالة', allTags: 'كل التصنيفات', tags: { algorithms: 'خوارزميات', 'interview-prep': 'تحضير للمقابلات' }, examples: 'أمثلة', constraints: 'القيود', complexity: 'التعقيد', spokenAnswer: 'إجابة منطوقة في 60 ثانية', spokenAnswerHint: 'اقرأها بصوت عالي مرة، وبعدين اقفلها واشرح نفس الفكرة بكلامك.',
     runnableOnly: 'تعمل في المتصفح', showing: 'يُعرض {n} من {total|تمرين|تمارين|تمرينًا}', bestScore: 'أفضل نتيجة {score}%', technologies: 'التقنيات',
     runner: { Python: 'تشغيل Python', CSharp: 'تشغيل C#', Sql: 'تشغيل SQL', JavaScript: 'تشغيل JS', TypeScript: 'تشغيل TS', Web: 'معاينة مباشرة', Angular: 'معاينة Angular' },
     scenario: 'السيناريو', requirements: 'المتطلبات', acceptance: 'معايير القبول', acceptanceHint: 'علّم كل معيار عندما يحققه حلّك.',
