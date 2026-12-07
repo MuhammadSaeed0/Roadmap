@@ -27,6 +27,8 @@ public partial class TutorialContentTests
         "cs-enums", "cs-file-io", "cs-dates-times", "cs-json",
         // The Phase 10 TDD, WebApplicationFactory and Playwright topics, also written deep.
         "test-tdd", "test-webapplicationfactory", "test-playwright-e2e",
+        // The Professional-phase topic that frames the twenty algorithm drills (2026-12-07).
+        "pro-algorithm-interviews",
     ];
 
     private const int MinArabicWords = 250;

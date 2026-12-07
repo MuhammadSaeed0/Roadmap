@@ -56,6 +56,14 @@
         <h2 class="section-title"><app-icon name="info" /> {{ 'practice.problem' | t }}</h2>
         <p class="prose pre-line">{{ d | loc: 'problem' }}</p>
         @if (d.code && !hasWorkspace()) { <app-code-block [code]="d.code" [language]="d.codeLanguage" /> }
+        @if (d.examples?.length) {
+          <h3 class="sub-title">{{ 'practice.examples' | t }}</h3>
+          <ul class="example-list">@for (x of d.examples; track $index) { <li><code dir="ltr">{{ x }}</code></li> }</ul>
+        }
+        @if (constraints().length) {
+          <h3 class="sub-title">{{ 'practice.constraints' | t }}</h3>
+          <ul class="constraint-list">@for (c of constraints(); track $index) { <li>{{ c }}</li> }</ul>
+        }
         @if (requirements().length) {
           <h3 class="sub-title">{{ 'practice.requirements' | t }}</h3>
           <ol class="requirement-list">@for (r of requirements(); track $index) { <li>{{ r }}</li> }</ol>
@@ -149,9 +157,18 @@
           <div aria-live="polite">
             <p class="prose pre-line">{{ d | loc: 'solution' }}</p>
             @if (d.solutionCode) { <app-code-block [code]="d.solutionCode" [language]="d.codeLanguage" /> }
+            @if (d.complexityEn) {
+              <h3 class="sub-title">{{ 'practice.complexity' | t }}</h3>
+              <p class="prose">{{ d | loc: 'complexity' }}</p>
+            }
             @for (f of d.solutionFiles ?? []; track f.path) {
               <p class="small muted mono">{{ f.path }}</p>
               <app-code-block [code]="f.content" [language]="languageOf(f.path)" />
+            }
+            @if (d.spokenAnswerEn) {
+              <h3 class="sub-title"><app-icon name="message-square" [size]="15" /> {{ 'practice.spokenAnswer' | t }}</h3>
+              <p class="small muted">{{ 'practice.spokenAnswerHint' | t }}</p>
+              <p class="prose spoken-answer">{{ d | loc: 'spokenAnswer' }}</p>
             }
           </div>
         }

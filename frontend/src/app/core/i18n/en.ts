@@ -599,7 +599,7 @@ export const en = {
     disclaimer: 'C#, SQL, TypeScript and Angular exercises run right here in your browser; server-side tasks are built in your own environment.',
     progressTitle: 'Your progress by technology', overall: '{done} of {total} completed · {attempted} in progress',
     skillLine: '{done} completed · {left} left', groupLine: '{done} of {total} completed', submissionsTitle: 'Your submissions', loadSubmission: 'Load this code',
-    loadSubmissionConfirm: 'Replace the code in the editor with this submission?', search: 'Search exercises…', allTypes: 'All types', allDifficulties: 'All levels', anyStatus: 'Any status',
+    loadSubmissionConfirm: 'Replace the code in the editor with this submission?', search: 'Search exercises…', allTypes: 'All types', allDifficulties: 'All levels', anyStatus: 'Any status', allTags: 'All labels', tags: { algorithms: 'Algorithms', 'interview-prep': 'Interview prep' }, examples: 'Examples', constraints: 'Constraints', complexity: 'Complexity', spokenAnswer: '60-second spoken answer', spokenAnswerHint: 'Read it out loud once, then close it and explain the same idea in your own words.',
     runnableOnly: 'Runs in the browser', showing: 'Showing {n} of {total|exercise|exercises}', bestScore: 'Best score {score}%', technologies: 'Technologies',
     runner: { Python: 'Run Python', CSharp: 'Run C#', Sql: 'Run SQL', JavaScript: 'Run JS', TypeScript: 'Run TS', Web: 'Live preview', Angular: 'Angular preview' },
     scenario: 'Scenario', requirements: 'Requirements', acceptance: 'Acceptance criteria', acceptanceHint: 'Tick each one when your solution meets it.',

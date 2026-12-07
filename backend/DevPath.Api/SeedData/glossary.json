@@ -2399,5 +2399,40 @@
     "shortEn": "A compiler step that writes code for you at build time, such as JSON serialization code with no reflection.",
     "shortAr": "خطوة في الكومبايلر بتكتبلك كود وقت الـ build، زي كود تحويل الـ JSON من غير reflection.",
     "topicSlug": "cs-json"
+  },
+  {
+    "term": "brute force",
+    "arabic": "الحل المباشر (Brute force)",
+    "shortEn": "The simplest correct solution, usually trying every option, used as a starting point before optimising.",
+    "shortAr": "أبسط حل صح، وغالبًا بيجرّب كل الاحتمالات، وبتبدأ بيه قبل ما تحسّن.",
+    "topicSlug": "pro-algorithm-interviews"
+  },
+  {
+    "term": "Big O notation",
+    "arabic": "ترميز Big O",
+    "shortEn": "A way to describe how running time or memory grows with the input size, such as O(n) or O(n²).",
+    "shortAr": "طريقة توصف بيها الوقت أو الذاكرة بيكبروا إزاي مع حجم المدخل، زي O(n) أو O(n²).",
+    "topicSlug": "pro-algorithm-interviews"
+  },
+  {
+    "term": "two pointers",
+    "arabic": "المؤشرين (Two pointers)",
+    "shortEn": "A pattern that moves two indexes through an array, often from both ends of sorted data, to avoid nested loops.",
+    "shortAr": "نمط بيحرّك index اتنين على المصفوفة، غالبًا من الطرفين في بيانات مترتبة، علشان تتفادى الـ loops المتداخلة.",
+    "topicSlug": "pro-algorithm-interviews"
+  },
+  {
+    "term": "sliding window",
+    "arabic": "النافذة المتحركة (Sliding window)",
+    "shortEn": "A pattern for contiguous ranges: add the value that enters and remove the one that leaves instead of recomputing.",
+    "shortAr": "نمط للأجزاء المتصلة: بتضيف القيمة اللي داخلة وتشيل اللي خارجة بدل ما تحسب من الأول.",
+    "topicSlug": "pro-algorithm-interviews"
+  },
+  {
+    "term": "backtracking",
+    "arabic": "الرجوع للخلف (Backtracking)",
+    "shortEn": "Recursion that tries a choice, explores it, then undoes it before trying the next choice.",
+    "shortAr": "recursion بيجرّب اختيار، ويكمّل فيه، وبعدين يلغيه قبل ما يجرّب الاختيار اللي بعده.",
+    "topicSlug": "pro-algorithm-interviews"
   }
 ]

@@ -128,7 +128,10 @@ public record ExerciseSeed(
     string? ScenarioEn = null, string? ScenarioAr = null,
     List<string>? RequirementsEn = null, List<string>? RequirementsAr = null,
     List<string>? AcceptanceEn = null, List<string>? AcceptanceAr = null,
-    List<string>? BonusEn = null, List<string>? BonusAr = null);
+    List<string>? BonusEn = null, List<string>? BonusAr = null,
+    List<string>? Examples = null, List<string>? ConstraintsEn = null, List<string>? ConstraintsAr = null,
+    string? ComplexityEn = null, string? ComplexityAr = null, string? SpokenEn = null, string? SpokenAr = null,
+    List<string>? Tags = null);
 
 public record InterviewSeed(
     string Key, InterviewCategory Category, string Topic, Difficulty Difficulty,

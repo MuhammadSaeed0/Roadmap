@@ -175,9 +175,33 @@ public class PracticeExercise
     public string AcceptanceAr { get; set; } = "";
     public string BonusEn { get; set; } = "";
     public string BonusAr { get; set; } = "";
+    /// <summary>Algorithm drills: worked examples, one per line (code, the same in both languages).</summary>
+    public string Examples { get; set; } = "";
+    /// <summary>Algorithm drills: input limits, one per line.</summary>
+    public string ConstraintsEn { get; set; } = "";
+    public string ConstraintsAr { get; set; } = "";
+    /// <summary>Algorithm drills: the time and space cost of the reference solution, sent only once the solution is revealed.</summary>
+    public string ComplexityEn { get; set; } = "";
+    public string ComplexityAr { get; set; } = "";
+    /// <summary>Algorithm drills: a 60-second answer to read out loud, sent only once the solution is revealed.</summary>
+    public string SpokenAnswerEn { get; set; } = "";
+    public string SpokenAnswerAr { get; set; } = "";
+    /// <summary>Labels such as "algorithms" and "interview-prep", comma separated (see ExerciseTags).</summary>
+    public string? Tags { get; set; }
 
     /// <summary>Per-user rows, filtered to the signed-in user (at most one).</summary>
     public List<PracticeProgress> ProgressRows { get; set; } = [];
+}
+
+/// <summary>The labels an exercise can carry; /practice filters on them with ?tag=.</summary>
+public static class ExerciseTags
+{
+    public const string Algorithms = "algorithms";
+    public const string InterviewPrep = "interview-prep";
+    public static readonly IReadOnlySet<string> All = new HashSet<string> { Algorithms, InterviewPrep };
+
+    public static IReadOnlyList<string> Parse(string? csv) =>
+        string.IsNullOrEmpty(csv) ? [] : csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
 
 public class InterviewQuestion

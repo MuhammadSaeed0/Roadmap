@@ -1580,6 +1580,22 @@ namespace DevPath.Api.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("ComplexityAr")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ComplexityEn")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ConstraintsAr")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ConstraintsEn")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Dataset")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
@@ -1591,6 +1607,10 @@ namespace DevPath.Api.Migrations
 
                     b.Property<int>("EstimatedMinutes")
                         .HasColumnType("int");
+
+                    b.Property<string>("Examples")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ExpectedOutcomeAr")
                         .IsRequired()
@@ -1656,7 +1676,18 @@ namespace DevPath.Api.Migrations
                     b.Property<string>("SolutionFiles")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("SpokenAnswerAr")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SpokenAnswerEn")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("StarterFiles")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Tags")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Technologies")

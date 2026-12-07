@@ -18,7 +18,8 @@ namespace DevPath.Api.Services;
 public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache cache)
 {
     private record ExerciseRow(int Id, string Key, ExerciseType Type, int TopicId, string TopicTitleEn, string TopicTitleAr,
-        Difficulty Difficulty, int EstimatedMinutes, string TitleEn, string TitleAr, SkillArea Skill, ExerciseRunner Runner, string? Technologies);
+        Difficulty Difficulty, int EstimatedMinutes, string TitleEn, string TitleAr, SkillArea Skill, ExerciseRunner Runner, string? Technologies,
+        string? Tags);
 
     /// <summary>Share of a level's exercises to complete before the next level becomes "current".</summary>
     private const double LevelUpShare = 0.7;
@@ -33,7 +34,7 @@ public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache c
         var rows = await cache.GetAsync("practice-exercises", db.ShowDrafts, () => db.PracticeExercises.AsNoTracking()
             .OrderBy(e => e.Topic.Phase.Order).ThenBy(e => e.Topic.Order).ThenBy(e => e.Difficulty).ThenBy(e => e.Id)
             .Select(e => new ExerciseRow(e.Id, e.Key, e.Type, e.TopicId, e.Topic.TitleEn, e.Topic.TitleAr,
-                e.Difficulty, e.EstimatedMinutes, e.TitleEn, e.TitleAr, e.Topic.Skill, e.Runner, e.Technologies))
+                e.Difficulty, e.EstimatedMinutes, e.TitleEn, e.TitleAr, e.Topic.Skill, e.Runner, e.Technologies, e.Tags))
             .ToListAsync(CancellationToken.None));
         var progress = await db.PracticeProgress.AsNoTracking()
             .Select(p => new { p.ExerciseId, p.Status, p.BestScore })
@@ -46,7 +47,7 @@ public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache c
                 var p = progress.GetValueOrDefault(e.Id);
                 return new ExerciseSummaryDto(e.Id, e.Key, e.Type, e.TopicId, e.TopicTitleEn, e.TopicTitleAr,
                     e.Difficulty, e.EstimatedMinutes, e.TitleEn, e.TitleAr, p?.Status ?? PracticeStatus.NotStarted, e.Skill, e.Runner,
-                    ParseSkills(e.Technologies), p?.BestScore);
+                    ParseSkills(e.Technologies), p?.BestScore, ExerciseTags.Parse(e.Tags));
             })
             .ToList();
 
@@ -71,6 +72,7 @@ public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache c
             .Where(e => filter.Difficulty == null || e.Difficulty == filter.Difficulty)
             .Where(e => filter.Status == null || e.Status == filter.Status)
             .Where(e => filter.Runner == null || e.Runner == filter.Runner)
+            .Where(e => string.IsNullOrEmpty(filter.Tag) || (e.Tags?.Contains(filter.Tag) ?? false))
             .Where(e => string.IsNullOrEmpty(search) ||
                 e.TitleEn.Contains(search, StringComparison.OrdinalIgnoreCase) || e.TitleAr.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                 e.TopicTitleEn.Contains(search, StringComparison.OrdinalIgnoreCase) || e.TopicTitleAr.Contains(search, StringComparison.OrdinalIgnoreCase))
@@ -300,7 +302,7 @@ public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache c
         return new ExerciseDetailDto(
             new ExerciseSummaryDto(e.Id, e.Key, e.Type, e.TopicId, e.Topic.TitleEn, e.Topic.TitleAr, e.Difficulty,
                 e.EstimatedMinutes, e.TitleEn, e.TitleAr, progress?.Status ?? PracticeStatus.NotStarted,
-                e.Topic.Skill, e.Runner, ParseSkills(e.Technologies), progress?.BestScore),
+                e.Topic.Skill, e.Runner, ParseSkills(e.Technologies), progress?.BestScore, ExerciseTags.Parse(e.Tags)),
             e.ProblemEn, e.ProblemAr, e.Code, e.CodeLanguage, e.ExpectedOutcomeEn, e.ExpectedOutcomeAr,
             hintsEn.Count, hintsEn.Take(revealed).ToList(), hintsAr.Take(revealed).ToList(),
             progress?.UserAnswer, showSolution,
@@ -312,10 +314,14 @@ public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache c
             ProjectService.SplitLines(e.AcceptanceEn), ProjectService.SplitLines(e.AcceptanceAr),
             ProjectService.SplitLines(e.BonusEn), ProjectService.SplitLines(e.BonusAr),
             WorkspaceFiles.Deserialize(progress?.SavedFiles), progress?.Submissions ?? 0, progress?.LastScore, progress?.LastSubmittedAt,
-            criteria, showSolution ? WorkspaceFiles.Deserialize(e.SolutionFiles) : null);
+            criteria, showSolution ? WorkspaceFiles.Deserialize(e.SolutionFiles) : null,
+            ProjectService.SplitLines(e.Examples), ProjectService.SplitLines(e.ConstraintsEn), ProjectService.SplitLines(e.ConstraintsAr),
+            // The cost of the solution and the spoken answer give the approach away, so they follow the solution's gate.
+            showSolution ? e.ComplexityEn : null, showSolution ? e.ComplexityAr : null,
+            showSolution ? e.SpokenAnswerEn : null, showSolution ? e.SpokenAnswerAr : null);
     }
 }
 
 public record PracticeFilter(
     ExerciseType? Type = null, int? TopicId = null, SkillArea? Skill = null, Difficulty? Difficulty = null,
-    PracticeStatus? Status = null, ExerciseRunner? Runner = null, string? Search = null);
+    PracticeStatus? Status = null, ExerciseRunner? Runner = null, string? Search = null, string? Tag = null);

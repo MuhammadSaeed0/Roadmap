@@ -16,7 +16,7 @@ export const TYPE_ICONS: Record<ExerciseType, string> = {
   MiniProject: 'folder', FullStack: 'layers', Challenge: 'flame',
 };
 
-type Filters = { q: string; skill: SkillArea | ''; type: ExerciseType | ''; difficulty: Difficulty | ''; status: PracticeStatus | ''; runnable: boolean };
+type Filters = { q: string; skill: SkillArea | ''; type: ExerciseType | ''; difficulty: Difficulty | ''; status: PracticeStatus | ''; runnable: boolean; tag: string };
 
 import { ProjectPlacesComponent } from '../../shared/project-places.component';
 @Component({
@@ -93,6 +93,13 @@ import { ProjectPlacesComponent } from '../../shared/project-places.component';
           <option value="">{{ 'practice.anyStatus' | t }}</option>
           @for (s of statuses; track s) { <option [value]="s">{{ 'practiceStatus.' + s | t }}</option> }
         </select>
+        @if (tags().length) {
+          <label class="sr-only" for="pr-tag">{{ 'practice.allTags' | t }}</label>
+          <select id="pr-tag" class="input input-sm" [ngModel]="filters().tag" (ngModelChange)="set('tag', $event)">
+            <option value="">{{ 'practice.allTags' | t }}</option>
+            @for (g of tags(); track g) { <option [value]="g">{{ 'practice.tags.' + g | t }}</option> }
+          </select>
+        }
         @if (filtered()) { <button type="button" class="btn btn-ghost btn-sm" (click)="clear()">{{ 'common.clear' | t }}</button> }
       </div>
       <p class="muted small" aria-live="polite">{{ 'practice.showing' | t: { n: visible().length, total: overview.total } }}</p>
@@ -130,6 +137,7 @@ import { ProjectPlacesComponent } from '../../shared/project-places.component';
                       <span class="chip chip-sm chip-ghost"><app-icon name="clock" [size]="12" /> {{ e.estimatedMinutes | duration }}</span>
                       @if (e.runner !== 'None') { <span class="chip chip-sm chip-ghost"><app-icon name="play" [size]="11" /> {{ ('practice.runner.' + e.runner) | t }}</span> }
                       @for (s of e.technologies; track s) { <span class="chip chip-sm chip-ghost">{{ 'skills.' + s | t }}</span> }
+                      @for (g of e.tags ?? []; track g) { <span class="chip chip-sm chip-ghost" [attr.data-tag]="g">{{ 'practice.tags.' + g | t }}</span> }
                       @if (e.bestScore !== null) { <span class="chip chip-sm" [attr.data-practice]="e.bestScore === 100 ? 'Completed' : 'Attempted'">{{ e.bestScore }}%</span> }
                       @else { <span class="chip chip-sm" [attr.data-practice]="e.status">{{ 'practiceStatus.' + e.status | t }}</span> }
                     </div>
@@ -156,7 +164,7 @@ export default class PracticePage {
 
   protected select(tab: 'exercises' | 'challenges'): void {
     void this.router.navigate([], { queryParams: tab === 'challenges' ? { tab } : {}, replaceUrl: true });
-    if (tab === 'exercises') this.filters.set({ q: '', skill: '', type: '', difficulty: '', status: '', runnable: false });
+    if (tab === 'exercises') this.filters.set({ q: '', skill: '', type: '', difficulty: '', status: '', runnable: false, tag: '' });
   }
 
   protected readonly skills = SKILLS;
@@ -173,8 +181,10 @@ export default class PracticePage {
   protected readonly types = computed(() => EXERCISE_TYPES.filter(t => this.data.value()?.stats.some(s => s.type === t)));
   protected readonly filtered = computed(() => {
     const f = this.filters();
-    return !!(f.q || f.skill || f.type || f.difficulty || f.status || f.runnable);
+    return !!(f.q || f.skill || f.type || f.difficulty || f.status || f.runnable || f.tag);
   });
+  /** The labels some exercise carries (algorithm drills: «خوارزميات», interview prep), from the data. */
+  protected readonly tags = computed(() => [...new Set((this.data.value()?.exercises ?? []).flatMap(e => e.tags ?? []))]);
   protected readonly runnableCount = computed(() => (this.data.value()?.exercises ?? []).filter(e => e.runner !== 'None').length);
 
   protected readonly visible = computed(() => {
@@ -186,6 +196,7 @@ export default class PracticePage {
       (!f.difficulty || e.difficulty === f.difficulty) &&
       (!f.status || e.status === f.status) &&
       (!f.runnable || e.runner !== 'None') &&
+      (!f.tag || (e.tags ?? []).includes(f.tag)) &&
       (!q || e.titleEn.toLowerCase().includes(q) || e.titleAr.includes(q) || e.topicTitleEn.toLowerCase().includes(q) || e.topicTitleAr.includes(q)));
   });
 
@@ -212,13 +223,13 @@ export default class PracticePage {
     this.filters.update(f => ({ ...f, [key]: value }));
     const f = this.filters();
     void this.router.navigate([], {
-      queryParams: { q: f.q || null, skill: f.skill || null, type: f.type || null, difficulty: f.difficulty || null, status: f.status || null, run: f.runnable ? 1 : null },
+      queryParams: { q: f.q || null, skill: f.skill || null, type: f.type || null, difficulty: f.difficulty || null, status: f.status || null, run: f.runnable ? 1 : null, tag: f.tag || null },
       replaceUrl: true,
     });
   }
 
   protected clear(): void {
-    this.filters.set({ q: '', skill: '', type: '', difficulty: '', status: '', runnable: false });
+    this.filters.set({ q: '', skill: '', type: '', difficulty: '', status: '', runnable: false, tag: '' });
     void this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }
 
@@ -227,6 +238,7 @@ export default class PracticePage {
     return {
       q: p.get('q') ?? '', skill: (p.get('skill') ?? '') as SkillArea | '', type: (p.get('type') ?? '') as ExerciseType | '',
       difficulty: (p.get('difficulty') ?? '') as Difficulty | '', status: (p.get('status') ?? '') as PracticeStatus | '', runnable: p.get('run') === '1',
+      tag: p.get('tag') ?? '',
     };
   }
 }

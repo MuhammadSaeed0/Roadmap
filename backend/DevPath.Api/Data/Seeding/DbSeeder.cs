@@ -443,6 +443,14 @@ public class DbSeeder(AppDbContext db, ILogger<DbSeeder> logger, IHostEnvironmen
             e.AcceptanceAr = string.Join('\n', s.AcceptanceAr ?? []);
             e.BonusEn = string.Join('\n', s.BonusEn ?? []);
             e.BonusAr = string.Join('\n', s.BonusAr ?? []);
+            e.Examples = string.Join('\n', s.Examples ?? []);
+            e.ConstraintsEn = string.Join('\n', s.ConstraintsEn ?? []);
+            e.ConstraintsAr = string.Join('\n', s.ConstraintsAr ?? []);
+            e.ComplexityEn = s.ComplexityEn ?? "";
+            e.ComplexityAr = s.ComplexityAr ?? "";
+            e.SpokenAnswerEn = s.SpokenEn ?? "";
+            e.SpokenAnswerAr = s.SpokenAr ?? "";
+            e.Tags = s.Tags is { Count: > 0 } ? string.Join(',', s.Tags) : null;
         }
         await db.SaveChangesAsync(ct);
     }
@@ -866,6 +874,9 @@ public class SeedContent
             SameLength(e.RequirementsEn, e.RequirementsAr, "requirements");
             SameLength(e.AcceptanceEn, e.AcceptanceAr, "acceptance criteria");
             SameLength(e.BonusEn, e.BonusAr, "bonus items");
+            SameLength(e.ConstraintsEn, e.ConstraintsAr, "constraints");
+            foreach (var tag in e.Tags ?? [])
+                if (!ExerciseTags.All.Contains(tag)) errors.Add($"Exercise '{e.Key}' has an unknown tag '{tag}': {string.Join(", ", ExerciseTags.All)}");
             if (e.Runner == ExerciseRunner.Sql && !SqlDatasets.Contains(e.Dataset ?? ""))
                 errors.Add($"SQL exercise '{e.Key}' needs a dataset: {string.Join(", ", SqlDatasets)}");
             if (e.Type == ExerciseType.FullStack && (e.Technologies is not { Count: >= 2 } || e.AcceptanceEn is not { Count: > 0 }))

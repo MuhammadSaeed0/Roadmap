@@ -42,7 +42,7 @@ describe('Marketing Studio', () => {
     for (const item of KIT) {
       expect(item.text, item.id).toMatch(/[?&]utm_source=[a-z]+/);
       // No leaderboard (the app has none), no stale counts, no invented praise.
-      expect(item.text, item.id).not.toMatch(/leaderboard|لوحة ترتيب|\b1(7[148]|82)\b|testimonial/i);
+      expect(item.text, item.id).not.toMatch(/leaderboard|لوحة ترتيب|\b1(7[148]|8[25])\b|testimonial/i);
       if (item.lang === 'ar') expect(item.text.replace(/‎\.NET|ASP\.NET/g, ''), item.id).not.toContain('.NET');
     }
   });
@@ -87,7 +87,7 @@ describe('Marketing Studio', () => {
   it('keeps the post honest: the real link, both languages, and the numbers the app has', () => {
     for (const post of [POST_AR, POST_EN]) {
       expect(post).toContain(APP_URL);
-      for (const fact of ['15', '185', '250', '100', '66']) expect(post, fact).toContain(fact);
+      for (const fact of ['15', '186', '250', '100', '66']) expect(post, fact).toContain(fact);
     }
     expect(/[؀-ۿ]/.test(POST_AR)).toBe(true);
     // Arabic lines carry a left-to-right mark next to .NET and C# so Facebook keeps them readable.
