@@ -13,8 +13,12 @@ import { SiteStatsService } from '../../core/site-stats.service';
 export interface PublicPhase {
   id: number; slug: string; position: number; titleEn: string; titleAr: string;
   topics: { id: number; titleEn: string; titleAr: string }[];
-  /** Rounded up from the topics' estimated minutes; 0 for a phase without timed topics (the projects phase). */
+  /** Rounded from the topics' estimated minutes; 0 for a phase without timed topics (the projects phase). */
   hours: number;
+  /** The sum of the topics' estimated minutes: the page total is computed from these, not from the rounded hours. */
+  minutes: number;
+  /** Can wait until after the first job (labelled «بعد أول شغل»). */
+  afterFirstJob: boolean;
   tools: readonly string[];
 }
 
@@ -31,6 +35,8 @@ export function publicPhases(catalog: Catalog, tracks: Tracks | undefined): Publ
       id: p.id, slug: p.slug, position: i + 1, titleEn: p.titleEn, titleAr: p.titleAr,
       topics: p.topics.map(t => ({ id: t.id, titleEn: t.titleEn, titleAr: t.titleAr })),
       hours: minutes > 0 ? Math.max(1, Math.round(minutes / 60)) : 0,
+      minutes,
+      afterFirstJob: p.afterFirstJob === true,
       tools: PHASE_TOOLS[p.slug] ?? [],
     };
   });
@@ -60,7 +66,7 @@ export default class PublicRoadmapPage {
     return catalog && !this.tracks.loading() ? publicPhases(catalog, this.tracks.value()) : [];
   });
   protected readonly topicCount = computed(() => this.phases().reduce((sum, p) => sum + p.topics.length, 0));
-  protected readonly totalHours = computed(() => this.phases().reduce((sum, p) => sum + p.hours, 0));
+  protected readonly totalHours = computed(() => Math.round(this.phases().reduce((sum, p) => sum + p.minutes, 0) / 60));
 
   /** The phase a link points at (#phase-<id>, e.g. from the Pre-Roadmap page): opened and scrolled into view. */
   protected readonly linked = signal(Number(location.hash.replace('#phase-', '')) || 0);

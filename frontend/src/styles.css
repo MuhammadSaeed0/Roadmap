@@ -359,6 +359,8 @@ html[lang='ar'] .eyebrow { text-transform: none; letter-spacing: 0; font-size: 0
   background: var(--surface-2); color: var(--muted); white-space: nowrap;
 }
 .badge-accent { background: var(--accent); color: var(--on-accent); }
+/* "After your first job": a phase a learner can leave for later (still open, only labelled). */
+.badge-later { background: var(--info-soft); color: var(--info); }
 /* "Reviewed project": another learner finished a code review of it (project cards, career portfolio table). */
 .reviewed-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--success-soft); color: var(--success); white-space: nowrap; }
 .badge[data-status='Completed'], .badge[data-status='completed'] { background: var(--success-soft); color: var(--success); }
@@ -498,9 +500,10 @@ html[lang='ar'] .eyebrow { text-transform: none; letter-spacing: 0; font-size: 0
 .phase.current .phase-num { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .phase.done .phase-num { background: var(--success-soft); color: var(--success); border-color: transparent; }
 .phase-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.phase-eyebrow { display: flex; gap: 8px; align-items: center; font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.phase-eyebrow { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 0.75rem; color: var(--muted); font-weight: 600; }
 .phase-title { font-size: 1.05rem; font-weight: 650; }
 .phase-desc { font-size: 0.86rem; color: var(--muted); }
+.phase-later { font-size: 0.8rem; color: var(--info); }
 .phase-stats { display: flex; flex-direction: column; gap: 4px; align-items: stretch; text-align: end; }
 .phase-pct { font-weight: 600; font-size: 1.1rem; }
 .chev { color: var(--muted); transition: transform 0.2s; }

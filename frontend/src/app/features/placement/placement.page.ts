@@ -9,7 +9,7 @@ import { isolateLatin } from '../../shared/bidi';
 import { IconComponent } from '../../shared/icon.component';
 import { ErrorStateComponent, PageHeaderComponent, ProgressBarComponent, SkeletonComponent } from '../../shared/ui.components';
 
-/** The phases the check covers (phases 1 to 8 of the roadmap). */
+/** The phases the check covers (phases 1 to 10 of the roadmap). */
 export const PLACEMENT_PHASES = 8;
 
 type Step = 'intro' | 'questions' | 'result' | 'done';

@@ -1,4 +1,4 @@
-<app-page-header [title]="'roadmap.title' | t" [subtitle]="tracks.active() ? (tracks.active() | loc: 'summary') : ('roadmap.subtitle' | t)">
+<app-page-header [title]="'roadmap.title' | t" [subtitle]="tracks.active() ? (tracks.active() | loc: 'summary') : ('roadmap.subtitle' | t: { n: data.value()?.phases?.length ?? 0 })">
   <div class="row-gap" data-tour="roadmap-header">
     <div class="segmented" role="group" [attr.aria-label]="'roadmap.viewLabel' | t">
       <button type="button" [class.active]="view() === 'phases'" [attr.aria-pressed]="view() === 'phases'" (click)="setView('phases')">
@@ -58,6 +58,9 @@
             <span class="phase-eyebrow">
               {{ 'roadmap.phase' | t: { n: phase.position || phase.order } }}
               @if (current) { <span class="badge badge-accent">{{ 'roadmap.current' | t }}</span> }
+              @if (phase.afterFirstJob) {
+                <span class="badge badge-later" [title]="'roadmap.afterFirstJobHint' | t"><app-icon name="briefcase" [size]="12" /> {{ 'roadmap.afterFirstJob' | t }}</span>
+              }
               @if (phase.sharedWith?.length) {
                 <span class="badge" [title]="'tracks.sharedHint' | t"><app-icon name="link" [size]="12" /> {{ 'tracks.sharedPhase' | t }}</span>
               }
@@ -67,6 +70,7 @@
             </span>
             <span class="phase-title">{{ phase | loc: 'title' }}</span>
             <span class="phase-desc">{{ phase | loc: 'description' }}</span>
+            @if (phase.afterFirstJob) { <span class="phase-later muted small">{{ 'roadmap.afterFirstJobHint' | t }}</span> }
           </span>
           <span class="phase-stats">
             @if (phase.topicCount > 0) {

@@ -35,6 +35,9 @@
                 } @else if (phase.topics.length === 0) {
                   <span>{{ 'publicRoadmap.projectsOnly' | t }}</span>
                 }
+                @if (phase.afterFirstJob) {
+                  <span class="badge badge-later" [title]="'roadmap.afterFirstJobHint' | t">{{ 'roadmap.afterFirstJob' | t }}</span>
+                }
               </span>
             </span>
             <app-icon name="chevron-down" [size]="18" class="chev" />

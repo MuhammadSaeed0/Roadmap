@@ -15,7 +15,7 @@
   <label class="sr-only" for="lib-phase">{{ 'library.allPhases' | t }}</label>
   <select id="lib-phase" class="input" [value]="filters().phaseId" (change)="set('phaseId', $any($event.target).value)">
     <option value="">{{ 'library.allPhases' | t }}</option>
-    @for (p of phases.value() ?? []; track p.id) { <option [value]="'' + p.id" [selected]="filters().phaseId === '' + p.id">{{ p.order }}. {{ p | loc: 'title' }}</option> }
+    @for (p of phases.value() ?? []; track p.id) { <option [value]="'' + p.id" [selected]="filters().phaseId === '' + p.id">{{ p.order }}. {{ p | loc: 'title' }}@if (p.afterFirstJob) { · {{ 'roadmap.afterFirstJob' | t }} }</option> }
   </select>
   <label class="sr-only" for="lib-status">{{ 'library.allStatuses' | t }}</label>
   <select id="lib-status" class="input" [value]="filters().status" (change)="set('status', $any($event.target).value)">

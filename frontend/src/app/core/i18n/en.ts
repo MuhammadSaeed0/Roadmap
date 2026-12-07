@@ -252,7 +252,7 @@ export const en = {
     title: 'Placement check',
     offerTitle: 'Already know some of this?',
     offer: 'Already know some of this? Take a 10-minute check',
-    offerBody: 'Answer 16 short questions on the first 8 phases. Then you choose which phases to mark as already known.',
+    offerBody: 'Answer 20 short questions on the first 10 phases. Then you choose which phases to mark as already known.',
     offerStart: 'Take the check',
     intro: 'Two questions from each of the first {phases|phase|phases}, one at a time. It takes about 10 minutes.',
     introSafe: 'Nothing changes on your roadmap until you tick the phases to mark and confirm.',
@@ -365,7 +365,8 @@ export const en = {
   },
   roadmap: {
     views: { phases: 'Phases', list: 'List' }, viewLabel: 'View',
-    title: 'My Roadmap', subtitle: '14 phases from your first C# program to full-stack projects, one step at a time.',
+    title: 'My Roadmap', subtitle: '{n|phase|phases} from your first C# program to full-stack projects, one step at a time.',
+    afterFirstJob: 'After your first job', afterFirstJobHint: 'You can go to the projects and the job hunt without this phase, and come back to it once you are working.',
     current: 'Current phase', topicsDone: '{done} of {total|topic|topics}', remaining: '{n} min left', projectsUnlocked: 'Main projects you can start after this phase.', libraryIntro: 'Library projects to practise this phase:', getCertificate: 'Get your certificate', phaseDone: 'Phase complete', projectsIntro: 'Apply what you learned in four projects.', projectCount: '{n|project|projects}', allProjects: 'Open the main projects page',
     expandAll: 'Expand all', collapseAll: 'Collapse all', locked: 'Prerequisites not finished',
     phase: 'Phase {n}',
