@@ -1,6 +1,6 @@
 {
   "slug": "aspnet-core",
-  "order": 4,
+  "order": 6,
   "titleEn": "ASP.NET Core Web API",
   "titleAr": "ASP.NET Core Web API",
   "descriptionEn": "Build REST APIs: routing, dependency injection, configuration, validation, error handling, security and query features.",

@@ -1,0 +1,48 @@
+{
+  "slug": "testing-basics",
+  "order": 5,
+  "titleEn": "Testing the basics",
+  "titleAr": "أساسيات الاختبار",
+  "descriptionEn": "Your first tests, early: unit tests in C# with xUnit and tests for business logic, so every phase after this one is built with tests.",
+  "descriptionAr": "أول اختبارات تكتبها، وبدري: اختبار الوحدة في C# بـ xUnit واختبار منطق البيزنس، عشان كل مرحلة بعد كده تبنيها ومعاها اختبارات.",
+  "topics": [
+    {
+      "slug": "test-unit-csharp",
+      "skill": "Testing", "priority": "Core", "minutes": 45,
+      "titleEn": "Unit testing C# with xUnit",
+      "titleAr": "اختبار الوحدة في C# باستخدام xUnit",
+      "summaryEn": "A unit test calls one piece of code with known input and asserts the output. xUnit uses [Fact] for single tests and [Theory] with [InlineData] for data-driven tests.",
+      "summaryAr": "اختبار الوحدة يستدعي جزءًا واحدًا من الكود بمدخلات معروفة ويتحقق من المخرجات، ويستخدم xUnit السمة [Fact] للاختبارات المفردة و[Theory] مع [InlineData] للاختبارات المعتمدة على البيانات.",
+      "whyEn": "Tests let you change code with confidence and are expected in professional teams and pull requests.",
+      "whyAr": "تتيح لك الاختبارات تغيير الكود بثقة، وهي متوقعة في الفرق المحترفة وطلبات الدمج.",
+      "howEn": "Follow Arrange–Act–Assert. Name tests by behaviour (CalculateTotal_AppliesTax). Run them with 'dotnet test'.",
+      "howAr": "اتبع نمط Arrange–Act–Assert، وسمِّ الاختبارات حسب السلوك (CalculateTotal_AppliesTax)، وشغّلها بالأمر dotnet test.",
+      "exampleEn": "DevPath.Api.Tests includes unit tests for the recommendation engine and weighted progress calculation.",
+      "exampleAr": "يتضمن DevPath.Api.Tests اختبارات وحدة لمحرك التوصيات وحساب التقدم الموزون.",
+      "practiceEn": "Write five tests for a CalculateTotal method, including edge cases (empty list, zero quantity).",
+      "practiceAr": "اكتب خمسة اختبارات لدالة CalculateTotal، بما في ذلك الحالات الحدية (قائمة فارغة، وكمية صفر).",
+      "challengeEn": "Run DevPath's backend tests and add one new test for ReviewRules.IntervalDays.",
+      "challengeAr": "شغّل اختبارات الخلفية في DevPath وأضف اختبارًا جديدًا لـ ReviewRules.IntervalDays.",
+      "prerequisites": ["cs-methods", "oop-classes-objects"]
+    },
+    {
+      "slug": "test-business-logic",
+      "skill": "Testing", "priority": "Core", "minutes": 40,
+      "titleEn": "Testing business logic",
+      "titleAr": "اختبار منطق العمل",
+      "summaryEn": "Focus tests on rules that can cost money or data: totals, discounts, stock, status transitions and permissions.",
+      "summaryAr": "ركّز الاختبارات على القواعد التي قد تكلف مالًا أو بيانات: الإجماليات والخصومات والمخزون وانتقالات الحالة والصلاحيات.",
+      "whyEn": "A bug in an order total is far more expensive than a misaligned button. Pure business logic is also the easiest code to test.",
+      "whyAr": "خطأ في إجمالي الطلب أغلى بكثير من زر غير محاذٍ، ومنطق العمل الصافي هو أيضًا أسهل كود يمكن اختباره.",
+      "howEn": "Keep rules in plain classes or static methods without database access, inject the clock (TimeProvider), and test boundaries (0, 1, max, just over max).",
+      "howAr": "أبقِ القواعد في أصناف عادية أو دوال static دون وصول إلى قاعدة البيانات، واحقن الساعة (TimeProvider)، واختبر الحدود (0 و1 والحد الأقصى وما يتجاوزه بقليل).",
+      "exampleEn": "Testing that an order in 'Shipped' cannot move back to 'Draft', for every forbidden transition.",
+      "exampleAr": "اختبار أن الطلب في حالة Shipped لا يمكن أن يعود إلى Draft، لكل انتقال ممنوع.",
+      "practiceEn": "Write [Theory] tests for all allowed and forbidden order status transitions.",
+      "practiceAr": "اكتب اختبارات [Theory] لكل انتقالات حالة الطلب المسموحة والممنوعة.",
+      "challengeEn": "Use FakeTimeProvider to test a rule that depends on the current date (e.g. order cancellation within 24h).",
+      "challengeAr": "استخدم FakeTimeProvider لاختبار قاعدة تعتمد على التاريخ الحالي (مثل إلغاء الطلب خلال 24 ساعة).",
+      "prerequisites": ["test-unit-csharp", "cs-pattern-matching"]
+    }
+  ]
+}

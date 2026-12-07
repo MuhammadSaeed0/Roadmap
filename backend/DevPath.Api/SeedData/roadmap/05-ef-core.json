@@ -1,6 +1,6 @@
 {
   "slug": "ef-core",
-  "order": 5,
+  "order": 7,
   "titleEn": "Databases, SQL and Entity Framework Core",
   "titleAr": "قواعد البيانات وSQL وEntity Framework Core",
   "descriptionEn": "Start from zero with databases and SQL: tables, queries, keys and joins. Then map C# classes to SQL Server tables with EF Core, query with LINQ, manage the schema with migrations and keep queries fast.",

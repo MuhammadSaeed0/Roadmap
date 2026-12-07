@@ -1,6 +1,6 @@
 {
   "slug": "git-github",
-  "order": 11,
+  "order": 2,
   "titleEn": "Git and GitHub",
   "titleAr": "Git وGitHub",
   "descriptionEn": "Version control as teams use it: branches, merges, conflicts, pull requests and a portfolio that makes a good first impression.",

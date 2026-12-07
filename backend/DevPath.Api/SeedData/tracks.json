@@ -12,8 +12,8 @@
     "outcomeAr": "تبني تطبيق ويب كاملًا وتختبره وتنشره، وتتقدّم لوظائف .NET للمبتدئين.",
     "technologies": ["C#", "ASP.NET Core", "EF Core", "SQL Server", "TypeScript", "Angular"],
     "phases": [
-      "csharp-fundamentals", "object-oriented-programming", "modern-csharp", "aspnet-core", "ef-core",
-      "sql-server-for-dotnet", "typescript", "angular", "full-stack-integration", "testing", "git-github",
+      "csharp-fundamentals", "git-github", "object-oriented-programming", "modern-csharp", "testing-basics",
+      "aspnet-core", "ef-core", "sql-server-for-dotnet", "typescript", "angular", "full-stack-integration", "testing",
       "professional-skills", "cloud-devops", "full-stack-projects"
     ]
   },

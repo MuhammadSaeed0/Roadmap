@@ -1,6 +1,6 @@
 {
   "slug": "full-stack-integration",
-  "order": 9,
+  "order": 11,
   "titleEn": "Angular + ASP.NET Core Integration",
   "titleAr": "دمج Angular مع ASP.NET Core",
   "descriptionEn": "Connect the frontend to the real API: contracts, CORS, CRUD flows, validation, errors, paging and concurrent updates.",
