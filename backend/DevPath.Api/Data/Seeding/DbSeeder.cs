@@ -128,6 +128,7 @@ public class DbSeeder(AppDbContext db, ILogger<DbSeeder> logger, IHostEnvironmen
             p.TitleAr = s.TitleAr;
             p.DescriptionEn = s.DescriptionEn;
             p.DescriptionAr = s.DescriptionAr;
+            p.AfterFirstJob = s.AfterFirstJob;
         }
         await db.SaveChangesAsync(ct);
         return existing;

@@ -23,6 +23,11 @@ public class Phase
     /// exercises and questions) are hidden from everyone but administrators by AppDbContext's query filters.
     /// </summary>
     public bool IsDraft { get; set; }
+    /// <summary>
+    /// From the seed: a phase that can wait until after the first job ("after your first job"). It stays fully
+    /// reachable; only labelled, so a learner knows they can go to the projects and the job hunt without it.
+    /// </summary>
+    public bool AfterFirstJob { get; set; }
 
     public List<Topic> Topics { get; set; } = [];
 }

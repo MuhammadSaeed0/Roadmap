@@ -1388,6 +1388,9 @@ namespace DevPath.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AfterFirstJob")
+                        .HasColumnType("bit");
+
                     b.Property<string>("DescriptionAr")
                         .IsRequired()
                         .HasMaxLength(1000)

@@ -9,7 +9,7 @@ namespace DevPath.Api.Data.Seeding;
 
 public record PhaseSeed(
     string Slug, int Order, string TitleEn, string TitleAr,
-    string DescriptionEn, string DescriptionAr, List<TopicSeed> Topics);
+    string DescriptionEn, string DescriptionAr, List<TopicSeed> Topics, bool AfterFirstJob = false);
 
 /// <summary>A roadmap (tracks.json): its phases in order, by slug. Unpublished roadmaps are drafts, seen by admins only.</summary>
 public record TrackSeed(

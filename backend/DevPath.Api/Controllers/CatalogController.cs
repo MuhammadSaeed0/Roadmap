@@ -7,7 +7,7 @@ namespace DevPath.Api.Controllers;
 
 /// <summary>The roadmap's names and ids (phases, topics, built-in paths), without anyone's progress.</summary>
 public record CatalogDto(IReadOnlyList<CatalogPhaseDto> Phases, IReadOnlyList<CatalogPathDto> Paths);
-public record CatalogPhaseDto(int Id, string Slug, int Order, string TitleEn, string TitleAr, IReadOnlyList<CatalogTopicDto> Topics);
+public record CatalogPhaseDto(int Id, string Slug, int Order, string TitleEn, string TitleAr, IReadOnlyList<CatalogTopicDto> Topics, bool AfterFirstJob = false);
 /// <summary>EstimatedMinutes lets the public roadmap page show each phase's hours.</summary>
 public record CatalogTopicDto(int Id, string Slug, string TitleEn, string TitleAr, int EstimatedMinutes);
 public record CatalogPathDto(int Id, string Slug, string NameEn, string NameAr);
@@ -28,11 +28,11 @@ public class CatalogController(AppDbContext db) : ControllerBase
                 .Select(t => new { t.PhaseId, Topic = new CatalogTopicDto(t.Id, t.Slug, t.TitleEn, t.TitleAr, t.EstimatedMinutes) }).ToListAsync(ct))
             .ToLookup(t => t.PhaseId, t => t.Topic);
         var phases = await db.Phases.AsNoTracking().OrderBy(p => p.Order)
-            .Select(p => new { p.Id, p.Slug, p.Order, p.TitleEn, p.TitleAr }).ToListAsync(ct);
+            .Select(p => new { p.Id, p.Slug, p.Order, p.TitleEn, p.TitleAr, p.AfterFirstJob }).ToListAsync(ct);
         var paths = await db.LearningPaths.AsNoTracking().Where(p => p.IsBuiltIn).OrderBy(p => p.Id)
             .Select(p => new CatalogPathDto(p.Id, p.Slug, p.NameEn, p.NameAr)).ToListAsync(ct);
         return new CatalogDto(
-            phases.Select(p => new CatalogPhaseDto(p.Id, p.Slug, p.Order, p.TitleEn, p.TitleAr, topics[p.Id].ToList())).ToList(),
+            phases.Select(p => new CatalogPhaseDto(p.Id, p.Slug, p.Order, p.TitleEn, p.TitleAr, topics[p.Id].ToList(), p.AfterFirstJob)).ToList(),
             paths);
     }
 }

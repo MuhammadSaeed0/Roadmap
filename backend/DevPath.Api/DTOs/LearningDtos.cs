@@ -27,7 +27,7 @@ public record PhaseDto(
     int Id, string Slug, int Order, string TitleEn, string TitleAr, string DescriptionEn, string DescriptionAr,
     int TopicCount, int DoneCount, double Percent, int RemainingMinutes,
     IReadOnlyList<TopicSummaryDto> Topics, IReadOnlyList<ProjectBriefDto> Projects, IReadOnlyList<GuidedProjectRefDto> GuidedProjects,
-    int Position, IReadOnlyList<string> SharedWith);
+    int Position, IReadOnlyList<string> SharedWith, bool AfterFirstJob = false);
 
 /// <summary>The learner's roadmap. Phase.Position is its number here; SharedWith names other roadmaps that hold it.</summary>
 public record RoadmapDto(IReadOnlyList<PhaseDto> Phases, int? CurrentPhaseId, string? TrackSlug);
