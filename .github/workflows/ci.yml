@@ -24,6 +24,8 @@ jobs:
         run: dotnet test backend/DevPath.Api.Tests --nologo --blame-hang-timeout 5m --blame-hang-dump-type none
       - name: Test the Minimal APIs and Swagger sample used by the Phase 4 lessons
         run: dotnet test samples/minimal-api/MinimalApiSample.slnx --nologo
+      - name: Test the uploads, background jobs, caching and email sample used by the Phase 4 lessons
+        run: dotnet test samples/real-app-features/RealAppFeatures.slnx --nologo
 
   frontend:
     runs-on: ubuntu-latest

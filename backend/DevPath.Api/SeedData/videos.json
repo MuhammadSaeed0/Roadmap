@@ -2113,6 +2113,122 @@
       "duration": "5:49"
     }
   ],
+  "api-file-uploads": [
+    {
+      "videoId": "h0JaK7q8A8c",
+      "title": "How do you upload files in an ASP.NET Core Web API?",
+      "channel": "Round The Code",
+      "language": "en"
+    },
+    {
+      "videoId": "LLMg0ij7SiI",
+      "title": "How File Upload & Download Works in ASP.NET Core (.NET 10 Web API Tutorial)",
+      "channel": "Code In Minutes",
+      "language": "en"
+    },
+    {
+      "videoId": "d7Kad8Uadeg",
+      "title": "how to file upload and downlaod in .net core 8 web api",
+      "channel": "Real World Devs",
+      "language": "en"
+    },
+    {
+      "videoId": "tRiGxMeRiYA",
+      "title": "16 التعامل و رفع الملفات و الصور Using IFormFile to upload images",
+      "channel": "ahmed mohamady",
+      "language": "ar"
+    }
+  ],
+  "api-background-jobs": [
+    {
+      "videoId": "elwx4Yhgs4Y",
+      "title": ".NET Background Services: Everything You Need To Know",
+      "channel": "Mohamad Dbouk",
+      "language": "en"
+    },
+    {
+      "videoId": "ebUc-FyE0-o",
+      "title": "What is the difference between BackgroundService and HostedService?",
+      "channel": "Saeed Esmaeelinejad",
+      "language": "en"
+    },
+    {
+      "videoId": "PMwpl5Dwi6g",
+      "title": "How to inject services in .NET Hosted Service (BackgroundService)",
+      "channel": "Authorised Territory",
+      "language": "en"
+    },
+    {
+      "videoId": "fxUwfAKyzRI",
+      "title": "شرح Hangfire: Background Jobs في .NET ببساطة",
+      "channel": "Ahmed Sayed",
+      "language": "ar"
+    }
+  ],
+  "api-caching": [
+    {
+      "videoId": "Tt5zIKVMMbs",
+      "title": "Distributed Caching In ASP.NET Core With Redis | Introduction",
+      "channel": "Milan Jovanović",
+      "language": "en"
+    },
+    {
+      "videoId": "p9W_od3Nezg",
+      "title": "Faster .NET apps with Redis Output Caching - It's simple now!",
+      "channel": "The Code Wolf",
+      "language": "en"
+    },
+    {
+      "videoId": "UrQWii_kfIE",
+      "title": "Intro to Redis in C# - Caching Made Easy",
+      "channel": "IAmTimCorey",
+      "language": "en"
+    },
+    {
+      "videoId": "AIBOcH_dAX8",
+      "title": "شرح الكاشنج + In-Memory vs Redis | Caching in ASP.NET Core",
+      "channel": "Amr Mohamed",
+      "language": "ar"
+    },
+    {
+      "videoId": "IjGbxl-ubLs",
+      "title": "ايه هو الكاشينج ؟ Redis Cache",
+      "channel": "Yehia Tech يحيى تك",
+      "language": "ar"
+    }
+  ],
+  "api-email-sending": [
+    {
+      "videoId": "JAZIQUubYSM",
+      "title": "Send Emails in ASP.NET Core Web Applications using SMTP and MailKit (.NET 9)",
+      "channel": "BoostMyTool",
+      "language": "en"
+    },
+    {
+      "videoId": "RjO2AH8JmV8",
+      "title": "Implementing the Transactional Outbox Pattern from Scratch",
+      "channel": "Milan Jovanović",
+      "language": "en"
+    },
+    {
+      "videoId": "rZvfBvImSxo",
+      "title": "Send email in .NET Clean architecture using Mailkit & SMTP - Part 12",
+      "channel": "CodeWithHanif",
+      "language": "en"
+    },
+    {
+      "videoId": "q6uXIJHxxeY",
+      "title": "53.Send Email In Web API Using Mailkit & SMTP In Clean Architecture شرح بالعربي",
+      "channel": "Coding-Future",
+      "language": "ar"
+    },
+    {
+      "videoId": "mtz2BgtkqJ0",
+      "title": "Microservices Architecture - Outbox Pattern | ميكروسيرفيس بالعربي",
+      "channel": "Software ArchTalks",
+      "language": "ar"
+    }
+  ],
   "db-relational-basics": [
     {
       "videoId": "RBXZrPVjPyo",

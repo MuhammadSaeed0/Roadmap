@@ -34,16 +34,16 @@ public class MinimalApiContentTests(ApiFactory factory) : IClassFixture<ApiFacto
         var slugs = topics.Select(t => t.Slug).ToList();
 
         Assert.Equal(["api-startup", "api-http-rest", "api-controllers-routing", .. NewTopics, "api-dependency-injection"], slugs.Take(6));
-        Assert.Equal(20, slugs.Count);
-        Assert.Equal(NewTopics, topics.Where(t => t.RequiresQuizPass).Select(t => t.Slug));
-        Assert.Equal(675 + 50 + 45, topics.Sum(t => t.EstimatedMinutes)); // the phase's hours come from this sum
+        Assert.Equal(24, slugs.Count); // 20, plus the four real-app topics at the end of the phase
+        Assert.Equal(NewTopics, topics.Where(t => t.RequiresQuizPass).Select(t => t.Slug).Take(2));
+        Assert.Equal(675 + 50 + 45 + 190, topics.Sum(t => t.EstimatedMinutes)); // the phase's hours come from this sum
 
         // The public roadmap shows them in the same place, with the recalculated minutes.
         var catalog = await Json(await factory.CreateClient().GetAsync("/api/catalog"));
         var phase = catalog["phases"]!.AsArray().Single(p => p!["slug"]!.GetValue<string>() == "aspnet-core")!;
         var shown = phase["topics"]!.AsArray().Select(t => t!["slug"]!.GetValue<string>()).ToList();
         Assert.Equal(slugs, shown);
-        Assert.Equal(770, phase["topics"]!.AsArray().Sum(t => t!["estimatedMinutes"]!.GetValue<int>()));
+        Assert.Equal(960, phase["topics"]!.AsArray().Sum(t => t!["estimatedMinutes"]!.GetValue<int>()));
     }
 
     [Theory]

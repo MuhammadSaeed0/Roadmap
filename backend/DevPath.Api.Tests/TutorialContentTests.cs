@@ -22,6 +22,7 @@ public partial class TutorialContentTests
         // Minimal APIs and OpenAPI/Swagger (2026-12-07), also written deep.
         "api-minimal-apis", "api-openapi-swagger",
         "ng-rtl-layout", "ng-transloco-i18n", "ng-arabic-typography-numbers",
+        "api-file-uploads", "api-background-jobs", "api-caching", "api-email-sending",
     ];
 
     private const int MinArabicWords = 250;

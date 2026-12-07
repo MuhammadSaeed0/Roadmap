@@ -417,6 +417,146 @@
       "challengeEn": "Show how two products with the same price can jump between pages without a tie-breaker, and fix it.",
       "challengeAr": "وضّح كيف يمكن لمنتجين بنفس السعر أن ينتقلا بين الصفحات بدون عامل ترتيب ثانوي، ثم أصلح ذلك.",
       "prerequisites": ["api-filtering"]
+    },
+    {
+      "slug": "api-file-uploads",
+      "skill": "AspNetCore", "priority": "Important", "minutes": 50, "difficulty": "Intermediate", "requiresQuizPass": true,
+      "titleEn": "File uploads",
+      "titleAr": "رفع الملفات (File uploads)",
+      "summaryEn": "Accept files safely with IFormFile: cap the size per endpoint and for the whole server, check the real type from the first bytes instead of trusting the name or Content-Type, save under a new random name outside wwwroot, serve the file only through an endpoint that checks who is asking (or a short-lived signed URL), and clean up files that no row points to.",
+      "summaryAr": "استقبل الملفات بأمان بـ IFormFile: حط حد للحجم على كل endpoint وعلى السيرفر كله، واعرف النوع الحقيقي من أول bytes في الملف بدل ما تصدّق الاسم أو الـ Content-Type، واحفظ الملف باسم عشوائي جديد برا wwwroot، واعرضه بس من endpoint بيتأكد مين اللي بيطلب (أو لينك موقّع بيخلص بسرعة)، ونضّف الملفات اللي مفيش صف في الداتابيز بيشاور عليها.",
+      "whyEn": "Almost every product takes files: profile photos, product images, invoices, CVs. The production mistake this topic prevents is the unbounded upload: an endpoint with no size limit that lets one request fill the disk or memory, and a file saved under the user's own name in wwwroot, where anyone can download it or overwrite another file.",
+      "whyAr": "تقريبًا كل منتج بيستقبل ملفات: صور البروفايل، وصور المنتجات، والفواتير، والـ CVs. والغلطة اللي الموضوع ده بيمنعها في الـ production هي الرفع من غير حدود: endpoint ملوش حد للحجم، فطلب واحد يقدر يملا الهارد أو الميموري، وملف بيتحفظ بالاسم اللي المستخدم بعته جوه wwwroot، فأي حد يقدر ينزّله أو يكتب فوق ملف تاني.",
+      "howEn": "Take the file as IFormFile in a [FromForm] request and put [RequestSizeLimit] on the endpoint, plus FormOptions.MultipartBodyLengthLimit and Kestrel's MaxRequestBodySize for the whole server. Reject empty files, read the first bytes and compare them with the signatures you allow (PNG, JPEG, PDF), and make sure the extension matches. Generate the stored name with Guid.NewGuid(), write it to a folder from configuration that is not under wwwroot, and save only that name in the database. Serve it from GET /api/files/{id} with [Authorize] and a check that the user may see it, or from blob storage with a SAS link that expires in minutes. A nightly job deletes files that no row references.",
+      "howAr": "خد الملف كـ IFormFile في طلب [FromForm]، وحط [RequestSizeLimit] على الـ endpoint، ومعاه FormOptions.MultipartBodyLengthLimit والـ MaxRequestBodySize بتاع Kestrel للسيرفر كله. ارفض الملف الفاضي، واقرا أول bytes وقارنها بالـ signatures اللي مسموح بيها (PNG وJPEG وPDF)، واتأكد إن الامتداد ماشي مع النوع. اعمل اسم التخزين بـ Guid.NewGuid()، واكتبه في فولدر جاي من الإعدادات ومش تحت wwwroot، واحفظ الاسم ده بس في الداتابيز. واعرضه من GET /api/files/{id} عليه [Authorize] وتشيك إن المستخدم مسموح له يشوفه، أو من blob storage بلينك SAS بيخلص بعد دقايق. وفيه job بالليل بيمسح الملفات اللي مفيش صف بيشاور عليها.",
+      "exampleEn": "POST /api/products/7/image with a 300 KB PNG returns 201 and stores uploads/3f9c...e1.png; the same request with a 12 MB file returns 413, and a .png that is really an .exe returns 400 with \"unsupported file type\".",
+      "exampleAr": "الطلب POST /api/products/7/image بصورة PNG حجمها 300 KB بيرجّع 201 وبيحفظ uploads/3f9c...e1.png، ونفس الطلب بملف 12 MB بيرجّع 413، وملف اسمه .png وهو في الحقيقة .exe بيرجّع 400 ومعاه «unsupported file type».",
+      "practiceEn": "Add an image endpoint to your inventory API: 2 MB limit, PNG or JPEG only by signature, a GUID name in a folder outside wwwroot, and an authorized GET that streams it back.",
+      "practiceAr": "ضيف endpoint للصور في الـ inventory API بتاعك: حد 2 MB، وPNG أو JPEG بس حسب الـ signature، واسم GUID في فولدر برا wwwroot، وGET عليه authorization بيرجّع الصورة stream.",
+      "challengeEn": "Write an integration test that uploads a renamed text file, a file one byte over the limit and a valid image, and asserts 400, 413 and 201, then proves the stored name contains nothing from the original name.",
+      "challengeAr": "اكتب integration test بيرفع ملف text متغيّر اسمه، وملف أكبر من الحد بـ byte واحد، وصورة سليمة، ويتأكد إن الردود 400 و413 و201، وبعدين يثبت إن اسم التخزين مفيهوش أي حاجة من الاسم الأصلي.",
+      "objectivesEn": [
+        "Receive files with IFormFile and [FromForm]",
+        "Limit upload size per endpoint and for the whole server",
+        "Detect the real file type from its first bytes and match the extension",
+        "Store files under a random name outside wwwroot",
+        "Serve files through an authorized endpoint or a short-lived signed URL",
+        "Delete orphan files that no database row references"
+      ],
+      "objectivesAr": [
+        "تستقبل الملفات بـ IFormFile و[FromForm]",
+        "تحط حد لحجم الرفع على كل endpoint وعلى السيرفر كله",
+        "تعرف نوع الملف الحقيقي من أول bytes وتطابقه مع الامتداد",
+        "تحفظ الملفات باسم عشوائي برا wwwroot",
+        "تعرض الملفات من endpoint عليه authorization أو لينك موقّع بيخلص بسرعة",
+        "تمسح الملفات اليتيمة اللي مفيش صف في الداتابيز بيشاور عليها"
+      ],
+      "prerequisites": ["api-authorization", "api-validation"]
+    },
+    {
+      "slug": "api-background-jobs",
+      "skill": "AspNetCore", "priority": "Important", "minutes": 50, "difficulty": "Intermediate", "requiresQuizPass": true,
+      "titleEn": "Background jobs",
+      "titleAr": "الشغل في الخلفية (Background jobs)",
+      "summaryEn": "Move slow work out of the request: a BackgroundService (an IHostedService) runs for the life of the app, reads work from a Channel queue, creates a scope for scoped services such as the DbContext, stops cleanly when the host shuts down, and processes each job idempotently so a retry never does it twice. Learn when the built-in pieces are enough and when Hangfire or Quartz.NET pays off.",
+      "summaryAr": "طلّع الشغل البطيء برا الطلب: الـ BackgroundService (وهي IHostedService) بتشتغل طول عمر التطبيق، وبتقرا الشغل من طابور Channel، وبتعمل scope للخدمات الـ scoped زي الـ DbContext، وبتقف بهدوء لما السيرفر يقفل، وبتنفّذ كل job بطريقة idempotent عشان إعادة المحاولة متعملهاش مرتين. وهتعرف إمتى الحاجات الجاهزة كفاية وإمتى Hangfire أو Quartz.NET يستاهلوا.",
+      "whyEn": "Reports, emails, image resizing and nightly cleanups must not keep a user waiting or die with the request. The production mistake this topic prevents is sync-over-async: calling .Result or .Wait() on async work inside a request or a hosted service, which blocks thread-pool threads until the whole API stops answering under load.",
+      "whyAr": "التقارير والإيميلات وتصغير الصور والتنضيف اللي بالليل مينفعش تخلّي المستخدم مستني، ولا تموت مع الطلب. والغلطة اللي الموضوع ده بيمنعها في الـ production هي الـ sync-over-async: إنك تنادي .Result أو .Wait() على شغل async جوه طلب أو hosted service، وده بيحجز threads من الـ thread pool لحد ما الـ API كله يبطّل يرد وقت الزحمة.",
+      "howEn": "Register a class that derives from BackgroundService with AddHostedService and write the loop in ExecuteAsync, passing stoppingToken to every await. For work the API produces, register a bounded Channel<T> as a singleton: the endpoint writes to it and returns 202, the service reads with ReadAllAsync. The service is a singleton, so inject IServiceScopeFactory and create a scope per job for the DbContext. Give every job an id and record processed ids so a retry is skipped, retry failures with growing delays, and move a job that keeps failing to a dead-letter table. Use PeriodicTimer for simple schedules; choose Hangfire or Quartz when jobs must survive a restart, run on several servers or need a dashboard.",
+      "howAr": "سجّل class بيورث من BackgroundService بـ AddHostedService، واكتب الـ loop في ExecuteAsync، ومرّر stoppingToken لكل await. وللشغل اللي الـ API بيطلّعه، سجّل Channel<T> ليه حد أقصى كـ singleton: الـ endpoint بيكتب فيه ويرجّع 202، والخدمة بتقرا منه بـ ReadAllAsync. والخدمة singleton، فاعمل inject لـ IServiceScopeFactory واعمل scope لكل job عشان الـ DbContext. وادّي كل job رقم، وسجّل الأرقام اللي خلصت عشان إعادة المحاولة تتخطاها، وأعد المحاولة مع وقت انتظار بيكبر، وانقل الـ job اللي فضل يفشل لجدول dead-letter. واستخدم PeriodicTimer للجداول البسيطة، واختار Hangfire أو Quartz لما الشغل لازم يعيش بعد الـ restart، أو يشتغل على أكتر من سيرفر، أو محتاج dashboard.",
+      "exampleEn": "POST /api/reports/stock returns 202 with a job id in 20 ms; a BackgroundService picks the job from a Channel, builds the report in its own scope, and GET /api/reports/stock/{jobId} shows \"done\" a few seconds later.",
+      "exampleAr": "الطلب POST /api/reports/stock بيرجّع 202 ومعاه رقم الـ job في 20 مللي ثانية، والـ BackgroundService بتاخد الـ job من الـ Channel وبتعمل التقرير في scope لوحده، والطلب GET /api/reports/stock/{jobId} بيوري «done» بعدها بكام ثانية.",
+      "practiceEn": "Add a low-stock check to your inventory API: the stock endpoint writes a message to a Channel, and a BackgroundService reads it in a scope and records an alert once per product per day.",
+      "practiceAr": "ضيف تشيك للمخزون القليل في الـ inventory API بتاعك: endpoint المخزون بيكتب رسالة في Channel، والـ BackgroundService بتقراها في scope وبتسجّل تنبيه مرة واحدة لكل منتج في اليوم.",
+      "challengeEn": "Stop the app while ten jobs are queued and prove with a test that the service finishes or returns the current job, honors the shutdown token and never processes a job twice after a restart.",
+      "challengeAr": "اقفل التطبيق وفيه عشر jobs في الطابور، وأثبت بـ test إن الخدمة بتكمّل الـ job الحالية أو بترجّعها، وبتحترم الـ shutdown token، ومش بتنفّذ أي job مرتين بعد الـ restart.",
+      "objectivesEn": [
+        "Write a BackgroundService and register it with AddHostedService",
+        "Queue work from an endpoint with a bounded Channel and return 202",
+        "Use scoped services from a singleton through IServiceScopeFactory",
+        "Stop cleanly with the stopping token and graceful shutdown",
+        "Make jobs idempotent and retry with backoff and a dead-letter list",
+        "Decide between BackgroundService, Hangfire and Quartz.NET"
+      ],
+      "objectivesAr": [
+        "تكتب BackgroundService وتسجّلها بـ AddHostedService",
+        "تحط شغل في طابور من endpoint بـ Channel ليه حد وترجّع 202",
+        "تستخدم خدمات scoped من singleton عن طريق IServiceScopeFactory",
+        "توقف بهدوء بالـ stopping token والـ graceful shutdown",
+        "تخلّي الـ jobs idempotent وتعيد المحاولة بـ backoff وقايمة dead-letter",
+        "تختار بين BackgroundService وHangfire وQuartz.NET"
+      ],
+      "prerequisites": ["api-dependency-injection", "cs-cancellation-tokens"]
+    },
+    {
+      "slug": "api-caching",
+      "skill": "AspNetCore", "priority": "Important", "minutes": 45, "difficulty": "Intermediate", "requiresQuizPass": true,
+      "titleEn": "Caching",
+      "titleAr": "الكاش (Caching)",
+      "summaryEn": "Serve repeated reads without repeating the work: IMemoryCache for one server, IDistributedCache with Redis when several servers share the data, HybridCache for both with stampede protection, and output caching for whole responses. You will design keys, set a size limit and expirations, invalidate on writes, and stop a stampede when a hot key expires.",
+      "summaryAr": "رجّع القرايات المتكررة من غير ما تعيد الشغل: IMemoryCache لسيرفر واحد، وIDistributedCache مع Redis لما أكتر من سيرفر بيشاركوا نفس البيانات، وHybridCache للاتنين ومعاه حماية من الـ stampede، والـ output caching للرد كله. هتتعلم تصمم الـ keys، وتحط حد للحجم ومدة انتهاء، وتمسح الكاش لما البيانات تتغير، وتمنع الـ stampede لما key عليه ضغط يخلص.",
+      "whyEn": "A dashboard that runs the same heavy query for every visitor is slow and expensive. The production mistake this topic prevents is the unbounded cache: entries with no size limit and no expiration that grow until the process runs out of memory, or keys that include user input so every request adds a new entry.",
+      "whyAr": "الـ dashboard اللي بيشغّل نفس الـ query التقيلة لكل زائر بطيء وغالي. والغلطة اللي الموضوع ده بيمنعها في الـ production هي الكاش من غير حدود: entries ملهاش حد للحجم ولا مدة انتهاء، فبتكبر لحد ما البروسيس يخلص الميموري، أو keys فيها input من المستخدم فكل طلب بيضيف entry جديدة.",
+      "howEn": "Measure first and cache only reads that are slow and repeated. With AddMemoryCache set SizeLimit, give each entry a Size and an absolute expiration, and use GetOrCreateAsync. For several servers add AddStackExchangeRedisCache and store serialized DTOs, or use HybridCache, which keeps a local copy, writes to Redis and lets only one caller run the factory for a key. Build keys from a fixed prefix and validated values (report:low-stock:v1:threshold=10), remove or version them in the same place that writes the data, and add a little random jitter to expirations. For public GET endpoints, AddOutputCache with tags and EvictByTagAsync after a write.",
+      "howAr": "قيس الأول، واعمل كاش بس للقرايات البطيئة والمتكررة. مع AddMemoryCache حط SizeLimit، وادّي كل entry قيمة Size ومدة انتهاء ثابتة، واستخدم GetOrCreateAsync. ولأكتر من سيرفر ضيف AddStackExchangeRedisCache واحفظ DTOs متحوّلة لـ JSON، أو استخدم HybridCache اللي بيحتفظ بنسخة محلية وبيكتب في Redis وبيخلّي نداء واحد بس هو اللي يشغّل الـ factory للـ key. وابني الـ keys من prefix ثابت وقيم اتعمل لها validation (report:low-stock:v1:threshold=10)، وامسحها أو غيّر نسختها في نفس المكان اللي بيكتب البيانات، وزوّد شوية عشوائية على مدة الانتهاء. وللـ GET endpoints العامة استخدم AddOutputCache مع tags، وEvictByTagAsync بعد أي كتابة.",
+      "exampleEn": "GET /api/reports/low-stock takes 900 ms the first time and 3 ms after that; updating a product's stock removes report:low-stock:v1 so the next call is fresh, and the cache never holds more than 1,000 entries.",
+      "exampleAr": "الطلب GET /api/reports/low-stock بياخد 900 مللي ثانية أول مرة و3 مللي ثانية بعد كده، وتعديل مخزون منتج بيمسح report:low-stock:v1 فالنداء اللي بعده بيجيب بيانات جديدة، والكاش عمره ما بيشيل أكتر من 1,000 entry.",
+      "practiceEn": "Cache your low-stock report with a size-limited IMemoryCache or HybridCache for five minutes, remove the key whenever stock changes, and log hits and misses.",
+      "practiceAr": "اعمل كاش لتقرير المخزون القليل بـ IMemoryCache ليه حد للحجم أو بـ HybridCache لمدة خمس دقايق، وامسح الـ key كل ما المخزون يتغير، وسجّل الـ hits والـ misses.",
+      "challengeEn": "Fire 100 parallel requests at the report right after its key expires and show with a counter that the database query runs once, then explain what would happen with a plain GetOrCreate.",
+      "challengeAr": "ابعت 100 طلب في نفس الوقت على التقرير بعد ما الـ key بتاعه يخلص على طول، ووضّح بعدّاد إن الـ query على الداتابيز اشتغلت مرة واحدة، وبعدين اشرح كان هيحصل إيه مع GetOrCreate عادي.",
+      "objectivesEn": [
+        "Decide what to cache by measuring slow, repeated reads",
+        "Use IMemoryCache with a size limit and expirations",
+        "Share a cache between servers with IDistributedCache and Redis or HybridCache",
+        "Cache whole responses with output caching and tags",
+        "Design keys and invalidate them when data changes",
+        "Prevent a cache stampede when a hot key expires"
+      ],
+      "objectivesAr": [
+        "تقرر تعمل كاش لإيه بقياس القرايات البطيئة والمتكررة",
+        "تستخدم IMemoryCache بحد للحجم ومدة انتهاء",
+        "تشارك الكاش بين السيرفرات بـ IDistributedCache مع Redis أو بـ HybridCache",
+        "تعمل كاش للرد كله بالـ output caching والـ tags",
+        "تصمم الـ keys وتمسحها لما البيانات تتغير",
+        "تمنع الـ cache stampede لما key عليه ضغط يخلص"
+      ],
+      "prerequisites": ["api-dependency-injection", "api-configuration"]
+    },
+    {
+      "slug": "api-email-sending",
+      "skill": "AspNetCore", "priority": "Important", "minutes": 45, "difficulty": "Intermediate", "requiresQuizPass": true,
+      "titleEn": "Sending email",
+      "titleAr": "إرسال الإيميلات",
+      "summaryEn": "Send email the way production apps do: an IEmailSender interface over SMTP (MailKit) or an API provider such as Brevo or SendGrid, HTML templates with every value encoded, credentials from configuration and secrets, an outbox table written in the same transaction as the data, and a background sender that retries with backoff so the request never waits for the mail server.",
+      "summaryAr": "ابعت الإيميلات بالطريقة اللي التطبيقات الحقيقية بتعملها: interface اسمها IEmailSender فوق SMTP (بـ MailKit) أو API provider زي Brevo أو SendGrid، وtemplates بـ HTML وكل قيمة فيها متعمل لها encoding، والـ credentials جاية من الإعدادات والـ secrets، وجدول outbox بيتكتب في نفس الـ transaction مع البيانات، وخدمة في الخلفية بتبعت وبتعيد المحاولة بـ backoff، عشان الطلب عمره ما يستنى سيرفر الإيميل.",
+      "whyEn": "Sign-up confirmations, password resets and stock alerts are email. The production mistake this topic prevents is secrets in code: an SMTP password or API key written in a C# file or committed in appsettings.json, where everyone with the repository, and every attacker who gets it, can send mail as your company.",
+      "whyAr": "تأكيد التسجيل، وتغيير الباسورد، وتنبيهات المخزون، كلها إيميلات. والغلطة اللي الموضوع ده بيمنعها في الـ production هي الأسرار جوه الكود: باسورد SMTP أو API key مكتوب في ملف C# أو متعمله commit في appsettings.json، فكل واحد معاه الـ repository، وكل مهاجم يوصله، يقدر يبعت إيميلات باسم شركتك.",
+      "howEn": "Define IEmailSender with one SendAsync(EmailMessage) method and bind an EmailOptions class (Host, Port, From, ApiKey) with the options pattern. Keep the key in user-secrets locally and in an environment variable or a vault in production, and fail at startup if it is missing. Render HTML templates with values encoded (Razor does it for you; with string templates call WebUtility.HtmlEncode). Do not send inside the request: insert an OutboxMessage row in the same SaveChanges as the order or stock change, and let a BackgroundService send pending rows, mark them sent, retry with growing delays and stop after a few attempts. Use a provider's API when you need delivery tracking and a good sender reputation.",
+      "howAr": "عرّف IEmailSender فيها method واحدة SendAsync(EmailMessage)، واربط class اسمها EmailOptions (فيها Host وPort وFrom وApiKey) بالـ options pattern. خلّي الـ key في الـ user-secrets على جهازك، وفي environment variable أو vault في الـ production، وخلّي التطبيق يفشل وهو بيقوم لو الـ key مش موجود. اعمل render للـ HTML templates والقيم متعمل لها encoding (الـ Razor بيعمله لوحده، ومع الـ string templates نادي WebUtility.HtmlEncode). وما تبعتش جوه الطلب: ضيف صف OutboxMessage في نفس الـ SaveChanges مع الأوردر أو تغيير المخزون، وسيب BackgroundService تبعت الصفوف اللي مستنية، وتعلّم عليها إنها اتبعتت، وتعيد المحاولة بوقت انتظار بيكبر، وتبطّل بعد كام محاولة. واستخدم API بتاع provider لما تحتاج تتابع وصول الإيميل وسمعة كويسة للمرسل.",
+      "exampleEn": "Setting a product's stock to 3 saves the change and an outbox row in one transaction and returns 200 in 25 ms; ten seconds later the sender delivers \"Low stock: Keyboard (3 left)\", and if the provider is down it retries at 1, 2 and 4 minutes.",
+      "exampleAr": "لما تخلّي مخزون منتج 3، التغيير وصف الـ outbox بيتحفظوا في transaction واحدة والرد بيرجع 200 في 25 مللي ثانية، وبعدها بعشر ثواني الخدمة بتبعت «Low stock: Keyboard (3 left)»، ولو الـ provider واقع بتعيد المحاولة بعد دقيقة و2 و4.",
+      "practiceEn": "Add a low-stock email to your inventory API: an IEmailSender over SMTP or a provider API, options bound from configuration with the key in user-secrets, an outbox row saved with the stock change, and a background sender with retries.",
+      "practiceAr": "ضيف إيميل للمخزون القليل في الـ inventory API بتاعك: IEmailSender فوق SMTP أو API بتاع provider، وoptions مربوطة بالإعدادات والـ key في الـ user-secrets، وصف outbox بيتحفظ مع تغيير المخزون، وخدمة في الخلفية بتبعت وبتعيد المحاولة.",
+      "challengeEn": "Write tests with a fake IEmailSender that fails twice: the message is sent on the third attempt, a product name containing <script> arrives encoded, and the app refuses to start when the API key is missing.",
+      "challengeAr": "اكتب tests بـ IEmailSender وهمي بيفشل مرتين: الرسالة بتتبعت في المحاولة التالتة، واسم منتج فيه <script> بيوصل متعمله encoding، والتطبيق بيرفض يقوم لو الـ API key مش موجود.",
+      "objectivesEn": [
+        "Hide SMTP or a provider API behind an IEmailSender interface",
+        "Bind email settings with the options pattern and keep the key out of the code",
+        "Render HTML templates with every value encoded",
+        "Write an outbox row in the same transaction as the data change",
+        "Send from the background with retries and backoff",
+        "Choose between SMTP and an email provider's API"
+      ],
+      "objectivesAr": [
+        "تخبّي SMTP أو API الـ provider ورا interface اسمها IEmailSender",
+        "تربط إعدادات الإيميل بالـ options pattern وتطلّع الـ key برا الكود",
+        "تعمل render للـ HTML templates وكل قيمة متعمل لها encoding",
+        "تكتب صف outbox في نفس الـ transaction مع تغيير البيانات",
+        "تبعت من الخلفية مع إعادة المحاولة والـ backoff",
+        "تختار بين SMTP وAPI بتاع email provider"
+      ],
+      "prerequisites": ["api-background-jobs", "api-configuration"]
     }
   ]
 }
