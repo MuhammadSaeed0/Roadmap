@@ -84,7 +84,7 @@ public class LoginFlowContentTests(ApiFactory factory) : IClassFixture<ApiFactor
         var project = await Json(await client.GetAsync($"/api/projects/{projectId}"));
 
         var milestones = project["milestones"]!.AsArray();
-        Assert.Equal(6, milestones.Count); // stage 6 (Arabic UI) came after this one
+        Assert.Equal(7, milestones.Count); // stages 6 (Arabic UI) and 7 (automated tests) came after this one
         var stage = milestones[4]!;
         Assert.Equal("المرحلة 5 — تسجيل الدخول والصلاحيات", stage["titleAr"]!.GetValue<string>());
         var tasks = stage["tasks"]!.AsArray();
@@ -96,7 +96,7 @@ public class LoginFlowContentTests(ApiFactory factory) : IClassFixture<ApiFactor
             Assert.NotEmpty(t["topics"]!.AsArray());
         });
         Assert.Equal(0, stage["completedTasks"]!.GetValue<int>());
-        Assert.Equal(22, project["summary"]!["totalTasks"]!.GetValue<int>());
+        Assert.Equal(24, project["summary"]!["totalTasks"]!.GetValue<int>());
     }
 
     [Fact]
@@ -110,15 +110,15 @@ public class LoginFlowContentTests(ApiFactory factory) : IClassFixture<ApiFactor
         static JsonNode Cr(JsonNode project, string key) =>
             project["changeRequests"]!.AsArray().Single(t => t!["key"]!.GetValue<string>() == key)!;
 
-        // 9 of 22 core tasks: 40.9%, so the 40% change request opens and the learner starts it.
+        // 10 of 24 core tasks: 41.7%, so the 40% change request opens and the learner starts it.
         var core = (await Project())["milestones"]!.AsArray().SelectMany(m => m!["tasks"]!.AsArray()).Select(t => t!).ToList();
-        foreach (var task in core.Take(9)) Assert.Equal(HttpStatusCode.OK, (await Set(task, "Completed")).StatusCode);
+        foreach (var task in core.Take(10)) Assert.Equal(HttpStatusCode.OK, (await Set(task, "Completed")).StatusCode);
         var project = await Project();
         Assert.False(Cr(project, "p3-cr1")["isLocked"]!.GetValue<bool>());
         Assert.Equal(HttpStatusCode.OK, (await Set(Cr(project, "p3-cr1"), "InProgress")).StatusCode);
 
-        // Back to 8 of 22 (36.4%): the started request stays open and can be finished; the 60% one is still locked.
-        Assert.Equal(HttpStatusCode.OK, (await Set(core[8], "NotStarted")).StatusCode);
+        // Back to 9 of 24 (37.5%): the started request stays open and can be finished; the 60% one is still locked.
+        Assert.Equal(HttpStatusCode.OK, (await Set(core[9], "NotStarted")).StatusCode);
         project = await Project();
         Assert.True(project["summary"]!["percent"]!.GetValue<double>() < 40);
         Assert.False(Cr(project, "p3-cr1")["isLocked"]!.GetValue<bool>());

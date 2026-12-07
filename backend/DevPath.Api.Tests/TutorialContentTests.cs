@@ -25,6 +25,8 @@ public partial class TutorialContentTests
         "api-file-uploads", "api-background-jobs", "api-caching", "api-email-sending",
         // The four C# gaps (enums, files, dates, JSON) were written deep from the start.
         "cs-enums", "cs-file-io", "cs-dates-times", "cs-json",
+        // The Phase 10 TDD, WebApplicationFactory and Playwright topics, also written deep.
+        "test-tdd", "test-webapplicationfactory", "test-playwright-e2e",
     ];
 
     private const int MinArabicWords = 250;

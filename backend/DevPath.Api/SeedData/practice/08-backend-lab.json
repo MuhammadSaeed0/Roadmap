@@ -948,5 +948,31 @@
       "تغيير الرابط في الخدمة يُفشل اختبارًا.",
       "يثبت اختبار الخطأ أن الرسالة الودية تُنتَج."
     ]
+  },
+  {
+    "key": "test-lab-tdd-shipping",
+    "type": "Challenge",
+    "topic": "test-tdd",
+    "difficulty": "Intermediate",
+    "minutes": 35,
+    "titleEn": "Shipping fees, test first",
+    "titleAr": "مصاريف الشحن بالـ test الأول",
+    "problemEn": "Build ShippingCalculator.Fee(orderTotal, express) one TDD cycle at a time, in this order. Cycle 1: an order below 500 pays 30. Cycle 2: from exactly 500 standard shipping is free. Cycle 3: express adds 50 on top, even when standard shipping is free. Cycle 4: a negative total throws ArgumentOutOfRangeException. Cycle 5: a total of 0 (an empty cart) throws ArgumentException, because there is nothing to ship. The checks follow the same list, so run them after each cycle and watch one more turn green.",
+    "problemAr": "ابني ShippingCalculator.Fee(orderTotal, express) لفّة TDD ورا التانية، بالترتيب ده. اللفّة 1: الأوردر الأقل من 500 بيدفع 30. اللفّة 2: من 500 بالظبط الشحن العادي مجاني. اللفّة 3: الشحن السريع بيزوّد 50، حتى لو الشحن العادي مجاني. اللفّة 4: الإجمالي السالب بيرمي ArgumentOutOfRangeException. اللفّة 5: الإجمالي 0 (سلة فاضية) بيرمي ArgumentException، لأن مفيش حاجة تتشحن. والفحوص ماشية على نفس القايمة، فشغّلها بعد كل لفّة وشوف واحد زيادة بيبقى أخضر.",
+    "expectedEn": "Fee(499.99m, false) is 30, Fee(500m, false) is 0, Fee(500m, true) is 50, Fee(100m, true) is 80. Fee(-1m, false) throws ArgumentOutOfRangeException and Fee(0m, false) throws ArgumentException.",
+    "expectedAr": "الـ Fee(499.99m, false) بترجّع 30، والـ Fee(500m, false) بترجّع 0، والـ Fee(500m, true) بترجّع 50، والـ Fee(100m, true) بترجّع 80. والـ Fee(-1m, false) بترمي ArgumentOutOfRangeException، والـ Fee(0m, false) بترمي ArgumentException.",
+    "hintsEn": [
+      "Start with the simplest code for cycle 1: return 30. Let the next check force the threshold.",
+      "Name the numbers once: FreeFrom = 500, StandardFee = 30, ExpressFee = 50. The edge is >= 500, not > 500.",
+      "Check the input first: ArgumentOutOfRangeException.ThrowIfNegative(orderTotal), then throw ArgumentException for 0. ArgumentOutOfRangeException is also an ArgumentException, so test the negative case before zero."
+    ],
+    "hintsAr": [
+      "ابدأ بأبسط كود للّفّة 1: رجّع 30. وسيب الفحص اللي بعده هو اللي يجبرك على الحد.",
+      "سمّي الأرقام مرة واحدة: FreeFrom = 500 وStandardFee = 30 وExpressFee = 50. والحد هو >= 500، مش > 500.",
+      "اتأكد من المدخلات الأول: ArgumentOutOfRangeException.ThrowIfNegative(orderTotal)، وبعدين ارمي ArgumentException للصفر. والـ ArgumentOutOfRangeException هو كمان ArgumentException، فاتأكد من السالب قبل الصفر."
+    ],
+    "solutionEn": "Validate first, then compute the standard fee from the threshold and add the express fee. Each cycle added one rule and one passing check; the constants came from the refactor step after cycle 3, while everything was green.",
+    "solutionAr": "اتأكد من المدخلات الأول، وبعدين احسب الشحن العادي من الحد وزوّد عليه الشحن السريع. وكل لفّة ضافت قاعدة واحدة وفحص واحد ناجح، والثوابت جت من خطوة الـ refactor بعد اللفّة 3، والـ tests كلها خضرا.",
+    "runner": "CSharp"
   }
 ]

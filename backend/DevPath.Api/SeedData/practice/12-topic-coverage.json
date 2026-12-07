@@ -1557,6 +1557,96 @@
   ]
  },
  {
+  "key": "test-lab-webapplicationfactory",
+  "type": "Practical",
+  "topic": "test-webapplicationfactory",
+  "difficulty": "Intermediate",
+  "minutes": 50,
+  "titleEn": "API tests with WebApplicationFactory and a real database",
+  "titleAr": "اختبار الـ API بـ WebApplicationFactory وداتابيز حقيقية",
+  "problemEn": "A products API passes its unit tests, but in production a duplicate SKU returns 500 and a product saved with a price of 0 slips through. Add an integration test project with a WebApplicationFactory<Program> that gives every test class its own SQLite database file and a fixed TimeProvider. Cover: POST returns 201 with a Location header and the row is in the database; invalid input returns 400 with an error per field; a duplicate SKU returns 409; an unknown id returns 404.",
+  "problemAr": "API منتجات بيعدّي الـ unit tests بتاعته، بس في الـ production الـ SKU المكرر بيرجّع 500، والمنتج اللي سعره 0 بيعدّي. ضيف مشروع integration tests فيه WebApplicationFactory<Program> بيدّي كل class اختبار ملف داتابيز SQLite خاص بيه وTimeProvider ثابت. وغطّي: الـ POST بيرجّع 201 ومعاه Location header والصف موجود في الداتابيز، والمدخلات الغلط بترجّع 400 ومعاها error لكل حقل، والـ SKU المكرر بيرجّع 409، والـ id اللي مش موجود بيرجّع 404.",
+  "expectedEn": "Four or more tests that run the real API in memory against a real database, check the rows with a fresh DbContext, and pass in any order.",
+  "expectedAr": "أربع tests أو أكتر بتشغّل الـ API الحقيقي في الميموري على داتابيز حقيقية، وبتتأكد من الصفوف بـ DbContext جديد، وبتنجح بأي ترتيب.",
+  "hintsEn": [
+   "Add public partial class Program; at the end of Program.cs, and read the connection string from configuration when the DbContext is created so UseSetting can change it.",
+   "Put the database file in Path.GetTempPath() with a GUID in its name, and call SqliteConnection.ClearAllPools() before deleting it in Dispose.",
+   "Catch DbUpdateException in the endpoint and return 409; the test proves the unique index is really there."
+  ],
+  "hintsAr": [
+   "ضيف public partial class Program; في آخر Program.cs، واقرا الـ connection string من الإعدادات وقت ما الـ DbContext بيتعمل، عشان UseSetting تقدر تغيّره.",
+   "حط ملف الداتابيز في Path.GetTempPath() واسمه فيه GUID، ونادي SqliteConnection.ClearAllPools() قبل ما تمسحه في Dispose.",
+   "امسك DbUpdateException في الـ endpoint ورجّع 409، والـ test بيثبت إن الـ unique index موجود فعلًا."
+  ],
+  "solutionEn": "public sealed class ProductsApiFactory : WebApplicationFactory<Program> { readonly string _db = Path.Combine(Path.GetTempPath(), $\"products-{Guid.NewGuid():N}.db\"); protected override void ConfigureWebHost(IWebHostBuilder b) { b.UseSetting(\"ConnectionStrings:Products\", $\"Data Source={_db}\"); b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(new FixedClock(Now))); } }. Each test class creates the factory, calls CreateClient(), sends requests and reads the rows through a new scope. samples/testing-track/Orders.Api.Tests is a complete example.",
+  "solutionAr": "اكتب public sealed class ProductsApiFactory : WebApplicationFactory<Program>، وفيه readonly string _db = Path.Combine(Path.GetTempPath(), $\"products-{Guid.NewGuid():N}.db\");، وفي ConfigureWebHost نادي b.UseSetting(\"ConnectionStrings:Products\", $\"Data Source={_db}\"); وb.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(new FixedClock(Now)));. وكل class اختبار بيعمل الـ factory، وينادي CreateClient()، ويبعت requests، ويقرا الصفوف من scope جديد. والمشروع samples/testing-track/Orders.Api.Tests مثال كامل.",
+  "requirementsEn": [
+   "WebApplicationFactory<Program> with a real database per test class",
+   "Only the clock is replaced; endpoints, validation and EF Core are real",
+   "Writes are checked with a fresh DbContext"
+  ],
+  "requirementsAr": [
+   "الـ WebApplicationFactory<Program> بداتابيز حقيقية لكل class اختبار",
+   "الساعة بس هي اللي بتتغير، والـ endpoints والـ validation والـ EF Core حقيقيين",
+   "الكتابة بيتأكد منها بـ DbContext جديد"
+  ],
+  "acceptanceEn": [
+   "The duplicate SKU test returns 409, and fails if the unique index is removed",
+   "Tests pass when run in parallel and in any order",
+   "No test database file is left in the temp folder"
+  ],
+  "acceptanceAr": [
+   "test الـ SKU المكرر بيرجّع 409، وبيفشل لو الـ unique index اتشال",
+   "الـ tests بتنجح وهي شغالة مع بعض وبأي ترتيب",
+   "مفيش ملف داتابيز اختبار فاضل في فولدر الـ temp"
+  ]
+ },
+ {
+  "key": "test-lab-playwright-e2e",
+  "type": "Practical",
+  "topic": "test-playwright-e2e",
+  "difficulty": "Intermediate",
+  "minutes": 50,
+  "titleEn": "Playwright E2E tests that fail clearly in CI",
+  "titleAr": "E2E tests بـ Playwright بتفشل بوضوح في الـ CI",
+  "problemEn": "Your notes page works on your machine, but last week a renamed field broke saving and nobody noticed for two days. Add Playwright: webServer starts the app with its own database, and three tests cover adding a note, a validation error shown with role=alert, and deleting a note. Run them headless in a separate CI job. Then rename one label on purpose and check that the job fails within seconds, names the missing element and uploads a trace.",
+  "problemAr": "صفحة الملاحظات بتاعتك شغالة على جهازك، بس الأسبوع اللي فات حقل اتغير اسمه بوّظ الحفظ ومحدش خد باله يومين. ضيف Playwright: الـ webServer بيشغّل التطبيق بداتابيز خاصة بيه، وتلات tests بيغطوا إضافة ملاحظة، وerror الـ validation اللي بيظهر بـ role=alert، ومسح ملاحظة. وشغّلهم headless في CI job منفصل. وبعدين غيّر اسم label بالقصد، واتأكد إن الـ job بيفشل في ثواني، وبيقول اسم العنصر الناقص، وبيرفع trace.",
+  "expectedEn": "Three green tests locally and in CI, and a deliberately broken label that fails with a TimeoutError naming getByLabel('...') and a trace artifact.",
+  "expectedAr": "تلات tests خضرا على الجهاز وفي الـ CI، وlabel متبوّظ بالقصد بيفشل بـ TimeoutError فيه اسم getByLabel('...') ومعاه trace artifact.",
+  "hintsEn": [
+   "Set use.actionTimeout to 5_000 and trace to 'retain-on-failure'; set forbidOnly and one retry only when process.env.CI is set.",
+   "Find elements with getByLabel, getByRole and getByTestId. Check results with await expect(...), never waitForTimeout.",
+   "In CI run npm ci, npx playwright install --with-deps chromium and npx playwright test, and upload test-results with if: failure()."
+  ],
+  "hintsAr": [
+   "خلي use.actionTimeout بـ 5_000 والـ trace بـ 'retain-on-failure'، وفعّل forbidOnly ومحاولة إعادة واحدة بس لما process.env.CI يكون موجود.",
+   "دوّر على العناصر بـ getByLabel وgetByRole وgetByTestId. واتأكد من النتايج بـ await expect(...)، وعمرك ما تستخدم waitForTimeout.",
+   "في الـ CI شغّل npm ci، وnpx playwright install --with-deps chromium، وnpx playwright test، وارفع test-results بـ if: failure()."
+  ],
+  "solutionEn": "playwright.config.ts: headless: true, actionTimeout: 5_000, trace: 'retain-on-failure', retries: ci ? 1 : 0, forbidOnly: ci, and webServer: { command: 'dotnet run --project ../Notes.Api --urls http://127.0.0.1:5199', url: 'http://127.0.0.1:5199/api/notes', reuseExistingServer: !ci, env: { ConnectionStrings__Notes: 'Data Source=e2e.db' } }. Each test creates a note with a unique title. samples/testing-track/e2e is a complete example.",
+  "solutionAr": "في playwright.config.ts خلي headless: true، وactionTimeout: 5_000، وtrace: 'retain-on-failure'، وretries: ci ? 1 : 0، وforbidOnly: ci، والـ webServer: { command: 'dotnet run --project ../Notes.Api --urls http://127.0.0.1:5199', url: 'http://127.0.0.1:5199/api/notes', reuseExistingServer: !ci, env: { ConnectionStrings__Notes: 'Data Source=e2e.db' } }. وكل test بيعمل ملاحظة بعنوان فريد. والفولدر samples/testing-track/e2e مثال كامل.",
+  "requirementsEn": [
+   "The app is started by webServer with its own database",
+   "Locators by label, role or test id only; no fixed sleeps",
+   "A separate CI job runs the tests headless"
+  ],
+  "requirementsAr": [
+   "التطبيق بيقوم من الـ webServer بداتابيز خاصة بيه",
+   "الـ locators بالـ label أو الـ role أو الـ test id بس، ومفيش انتظار ثابت",
+   "CI job منفصل بيشغّل الـ tests بشكل headless"
+  ],
+  "acceptanceEn": [
+   "The three tests pass twice in a row with no data left from the first run",
+   "A renamed label fails within 5 seconds and the message names the locator",
+   "The failed CI run has a downloadable trace"
+  ],
+  "acceptanceAr": [
+   "التلات tests بينجحوا مرتين ورا بعض من غير بيانات فاضلة من أول تشغيل",
+   "الـ label اللي اتغير اسمه بيفشل في خلال 5 ثواني والرسالة فيها اسم الـ locator",
+   "التشغيل الفاشل في الـ CI فيه trace ينفع يتنزّل"
+  ]
+ },
+ {
   "key": "test-lab-component-spec",
   "type": "Practical",
   "topic": "test-angular-components",
