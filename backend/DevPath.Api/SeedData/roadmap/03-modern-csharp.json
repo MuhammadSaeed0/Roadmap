@@ -178,6 +178,25 @@
       "prerequisites": ["oop-classes-objects"]
     },
     {
+      "slug": "cs-dates-times",
+      "skill": "CSharp", "priority": "Core", "minutes": 45, "requiresQuizPass": true,
+      "titleEn": "Dates, times and time zones",
+      "titleAr": "التواريخ والأوقات والمناطق الزمنية",
+      "summaryEn": "DateTime, DateTimeOffset, DateOnly, TimeOnly and TimeZoneInfo describe moments, calendar days and wall-clock times. Store moments in UTC, convert to the user's zone only to show them, and respect daylight saving time.",
+      "summaryAr": "الـ DateTime والـ DateTimeOffset والـ DateOnly والـ TimeOnly والـ TimeZoneInfo بيوصفوا لحظات وأيام وساعات الحيطة. خزّن اللحظات بالـ UTC، وحوّل لمنطقة المستخدم وقت العرض بس، وخلي بالك من التوقيت الصيفي.",
+      "whyEn": "Date bugs hide for months: an order placed at 1:30 am Cairo time lands on the wrong day in a report, a reminder fires an hour late after the clocks change, a server in another country shows a different \"today\". Using DateTime.Now on a server and assuming a fixed offset for Egypt are the two usual causes.",
+      "whyAr": "مشاكل التواريخ بتستخبى بالشهور: أوردر اتعمل الساعة 1:30 بالليل بتوقيت القاهرة بيتحسب في يوم غلط في التقرير، وتذكير بيشتغل متأخر ساعة بعد تغيير الساعة، وسيرفر في بلد تاني بيشوف «النهارده» مختلف. واستخدام DateTime.Now على السيرفر وافتراض fixed offset لمصر هما السببين المعتادين.",
+      "howEn": "Use DateTimeOffset (or DateTime with Kind = Utc) for moments and store them in UTC. Convert with TimeZoneInfo using IANA ids such as Africa/Cairo. Check IsInvalidTime and IsAmbiguousTime around clock changes. Use DateOnly for birthdays and due dates, send dates as ISO 8601, and inject TimeProvider so tests control the clock.",
+      "howAr": "استخدم DateTimeOffset (أو DateTime بـ Kind = Utc) للحظات وخزّنها بالـ UTC. حوّل بـ TimeZoneInfo بأسامي IANA زي Africa/Cairo. افحص IsInvalidTime وIsAmbiguousTime حوالين تغيير الساعة. استخدم DateOnly لأعياد الميلاد ومواعيد الاستحقاق، وابعت التواريخ بصيغة ISO 8601، واحقن TimeProvider عشان الـ tests تتحكم في الساعة.",
+      "exampleEn": "An order saved as 2026-07-31T22:30:00Z belongs to August 1 in Cairo (01:30 +03:00 in summer). The daily sales report converts every order to Africa/Cairo before grouping by day.",
+      "exampleAr": "أوردر متخزن 2026-07-31T22:30:00Z بيتبع يوم 1 أغسطس في القاهرة (01:30 +03:00 في الصيف). وتقرير المبيعات اليومي بيحوّل كل أوردر لـ Africa/Cairo قبل ما يجمّع باليوم.",
+      "practiceEn": "Solve the Practice Lab exercise \"Scheduling across a time zone\": turn a local time into the right moment, reject a time that never happens, and find the local day of an order.",
+      "practiceAr": "حل تمرين معمل التدريب «مواعيد في منطقة زمنية»: حوّل وقت محلي للحظة الصح، وارفض وقت عمره ما بيحصل، واعرف اليوم المحلي للأوردر.",
+      "challengeEn": "Write a daily reminder that always fires at 9:00 Cairo time, including on the days the clocks change, and prove it with tests that use a fake TimeProvider.",
+      "challengeAr": "اكتب تذكير يومي بيشتغل دايمًا الساعة 9:00 بتوقيت القاهرة، حتى في أيام تغيير الساعة، واثبت ده بـ tests بتستخدم TimeProvider وهمي.",
+      "prerequisites": ["cs-value-reference-types"]
+    },
+    {
       "slug": "cs-modern-features",
       "skill": "CSharp", "priority": "Optional", "minutes": 30,
       "titleEn": "Useful modern C# features",
@@ -195,6 +214,25 @@
       "challengeEn": "Use a raw string literal to embed a multi-line SQL query with quotes, and explain how indentation is handled.",
       "challengeAr": "استخدم Raw string literal لتضمين استعلام SQL متعدد الأسطر يحتوي على علامات اقتباس، واشرح كيف تُعالَج المسافات البادئة.",
       "prerequisites": ["cs-records"]
+    },
+    {
+      "slug": "cs-json",
+      "skill": "CSharp", "priority": "Core", "minutes": 45, "requiresQuizPass": true,
+      "titleEn": "JSON with System.Text.Json",
+      "titleAr": "الـ JSON بـ System.Text.Json",
+      "summaryEn": "System.Text.Json turns objects into JSON and back. Options control names, enums and nulls; JsonDocument and JsonNode read JSON you don't have a class for; converters handle custom formats.",
+      "summaryAr": "الـ System.Text.Json بيحوّل الـ objects لـ JSON وبالعكس. الـ options بتتحكم في الأسامي والـ enums والـ nulls، والـ JsonDocument والـ JsonNode بيقروا JSON ملوش class، والـ converters بتتعامل مع الصيغ الخاصة.",
+      "whyEn": "Every API, webhook and config file is JSON. The common bugs are quiet: a case mismatch leaves properties null without an error, enums travel as numbers that break when reordered, and creating new JsonSerializerOptions on every call wastes time on each request.",
+      "whyAr": "كل API وwebhook وملف إعدادات هو JSON. والمشاكل المعتادة ساكتة: case mismatch بيسيب properties بـ null من غير أي error، والـ enums بتتبعت أرقام بتبوظ لو الترتيب اتغيّر، وعمل JsonSerializerOptions جديدة في كل نداء بيضيّع وقت في كل طلب.",
+      "howEn": "Create one JsonSerializerOptions with JsonSerializerDefaults.Web and reuse it. Add JsonStringEnumConverter, ignore nulls when writing, and use attributes for names that don't match. Read unknown payloads with JsonDocument or JsonNode, write a JsonConverter<T> for special formats, and use source generation where startup time matters.",
+      "howAr": "اعمل JsonSerializerOptions واحدة بـ JsonSerializerDefaults.Web واستخدمها تاني وتالت. ضيف JsonStringEnumConverter، وتجاهل الـ nulls وقت الكتابة، واستخدم attributes للأسامي اللي مش متطابقة. اقرا الـ payloads المش معروفة بـ JsonDocument أو JsonNode، واكتب JsonConverter<T> للصيغ الخاصة، واستخدم الـ source generation لما وقت بداية البرنامج يفرق.",
+      "exampleEn": "A payment webhook arrives as {\"event\":\"order.paid\",\"data\":{...}}: JsonDocument reads the event name first, then the data part is deserialized into an OrderPaid record with the shared web options.",
+      "exampleAr": "webhook دفع بيوصل كده {\"event\":\"order.paid\",\"data\":{...}}: الـ JsonDocument بيقرا اسم الحدث الأول، وبعدين جزء data بيتحوّل لـ record اسمه OrderPaid بنفس الـ web options المشتركة.",
+      "practiceEn": "Solve the Practice Lab exercise \"An order DTO that round-trips\": camelCase, enums as text, no nulls, and money written as \"12.50 EGP\".",
+      "practiceAr": "حل تمرين معمل التدريب «DTO أوردر بيرجع زي ما هو»: camelCase، والـ enums كنص، ومن غير nulls، والفلوس مكتوبة كده \"12.50 EGP\".",
+      "challengeEn": "Version a JSON contract: add a field to a webhook payload so old clients keep working, and write tests that read both the old and the new shape.",
+      "challengeAr": "اعمل versioning لعقد JSON: ضيف field لـ payload الـ webhook من غير ما الـ clients القديمة تبوظ، واكتب tests بتقرا الشكل القديم والجديد.",
+      "prerequisites": ["cs-records", "cs-enums"]
     }
   ]
 }

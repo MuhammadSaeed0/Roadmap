@@ -23,10 +23,11 @@ public class CertificateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         return (phase["id"]!.GetValue<int>(), phase["topics"]!.AsArray().Select(t => t!["id"]!.GetValue<int>()).ToList());
     }
 
-    private static async Task FinishAsync(HttpClient client, IEnumerable<int> topics, string status = "Completed")
+    // Topics gated by their quiz get the quiz passed first, as a learner would.
+    private async Task FinishAsync(HttpClient client, IEnumerable<int> topics, string status = "Completed")
     {
         foreach (var id in topics)
-            (await client.PutAsJsonAsync($"/api/topics/{id}/progress", new { status, knowledge = "AlreadyKnow", confidence = 4 })).EnsureSuccessStatusCode();
+            await factory.SetTopicProgressAsync(client, id, status);
     }
 
     private static Task<HttpResponseMessage> Issue(HttpClient client, int phaseId) =>

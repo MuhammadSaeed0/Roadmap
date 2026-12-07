@@ -135,7 +135,7 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyncLif
         var phases = catalog["phases"]!.AsArray();
         // Every published roadmap: .NET (15 phases, 178 topics). The Android roadmap is a draft for the main administrator.
         Assert.Equal(15, phases.Count);
-        Assert.Equal(178, phases.Sum(p => p!["topics"]!.AsArray().Count));
+        Assert.Equal(182, phases.Sum(p => p!["topics"]!.AsArray().Count));
         Assert.NotEmpty(catalog["paths"]!.AsArray());
         var body = catalog.ToJsonString();
         foreach (var personal in new[] { "status", "percent", "knowledge", "confidence" })

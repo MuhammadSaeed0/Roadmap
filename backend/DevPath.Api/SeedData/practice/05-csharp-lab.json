@@ -532,5 +532,109 @@
     "solutionEn": "Refill lazily: compute elapsed time since the last refill on each call, add tokens, cap at capacity, then take one if ≥ 1. Injecting IClock follows the dependency inversion principle and makes the behaviour deterministic in tests. RateLimiter keeps a Dictionary<string, TokenBucket> created on first use.",
     "solutionAr": "جدّد الرموز عند الحاجة فقط: احسب الوقت المنقضي منذ آخر تجديد في كل استدعاء، وأضف الرموز بحد أقصى السعة، ثم استهلك رمزًا إن كان العدد ≥ 1. حقن IClock يطبّق مبدأ Dependency inversion ويجعل السلوك محددًا في الاختبارات. ويحتفظ RateLimiter بـ Dictionary<string, TokenBucket> يُنشأ فيه الـ Bucket عند أول استخدام.",
     "runner": "CSharp"
+  },
+  {
+    "key": "cs-lab-enum-parsing",
+    "type": "Challenge",
+    "topic": "cs-enums",
+    "difficulty": "Intermediate",
+    "minutes": 30,
+    "titleEn": "Safe enum parsing and permission flags",
+    "titleAr": "تحويل آمن للـ enum وصلاحيات بالـ flags",
+    "problemEn": "Order statuses arrive as text from a form, and user permissions are stored as one [Flags] value. In EnumTools: TryParseStatus(text, out status) accepts only a real member name, in any letter case and with spaces around it, and rejects numbers, unknown names, empty text, null and combinations such as \"Paid, Shipped\". Grant adds permissions, Revoke removes them (even ones the user doesn't have), HasAll checks that every required permission is present, and Describe returns \"none\" or the lower-case names of the single permissions in declared order, joined with +.",
+    "problemAr": "حالات الأوردر بتيجي كنص من فورم، وصلاحيات المستخدم متخزنة كقيمة [Flags] واحدة. في EnumTools: الـ TryParseStatus(text, out status) بيقبل اسم عضو حقيقي بس، بأي حالة حروف ومعاه مسافات حواليه، وبيرفض الأرقام والأسامي المش معروفة والنص الفاضي والـ null والتجميعات زي \"Paid, Shipped\". والـ Grant بيضيف صلاحيات، والـ Revoke بيشيلها (حتى اللي المستخدم معندوش)، والـ HasAll بيتأكد إن كل صلاحية مطلوبة موجودة، والـ Describe بيرجّع \"none\" أو أسامي الصلاحيات الفردية بحروف صغيرة بترتيب تعريفها ومفصولة بـ +.",
+    "expectedEn": "\" shipped \" gives Shipped; \"2\", \"42\", \"Lost\" and \"Paid, Shipped\" are rejected. Revoke(Read | Write, Delete) is still Read | Write. HasAll(Read | Write, Read | Delete) is false. Describe(Read | Delete) is \"read+delete\".",
+    "expectedAr": "الـ \" shipped \" بيدّي Shipped، و\"2\" و\"42\" و\"Lost\" و\"Paid, Shipped\" بيترفضوا. والـ Revoke(Read | Write, Delete) بيفضل Read | Write. والـ HasAll(Read | Write, Read | Delete) قيمته false. والـ Describe(Read | Delete) بيرجّع \"read+delete\".",
+    "hintsEn": [
+      "Enum.TryParse accepts numbers and comma-separated names. Compare the trimmed text with each name from Enum.GetValues<OrderStatus>() instead.",
+      "Remove a flag with current & ~remove. ^ would add it when it was missing.",
+      "HasAll is (current & required) == required. Describe can loop over Enum.GetValues<Permission>(), skip None, and keep the members HasFlag finds."
+    ],
+    "hintsAr": [
+      "الـ Enum.TryParse بيقبل الأرقام والأسامي المفصولة بفاصلة. قارن النص بعد الـ Trim بكل اسم من Enum.GetValues<OrderStatus>() بدل كده.",
+      "شيل الـ flag بـ current & ~remove. الـ ^ هتضيفه لو مكانش موجود.",
+      "الـ HasAll هي (current & required) == required. والـ Describe ممكن يلف على Enum.GetValues<Permission>() ويعدّي None ويحتفظ بالأعضاء اللي HasFlag بيلاقيها."
+    ],
+    "solutionEn": "Parse by matching names, not with Enum.TryParse, so numbers and combinations can never slip through. Flags use bit operations: | to grant, & ~ to revoke, and a mask comparison to require several bits at once.",
+    "solutionAr": "حوّل بمطابقة الأسامي، مش بـ Enum.TryParse، عشان الأرقام والتجميعات عمرها ما تعدّي. والـ flags بتستخدم عمليات الـ bits: | للإضافة، و& ~ للشيل، ومقارنة بالـ mask عشان تطلب كذا bit مرة واحدة.",
+    "runner": "CSharp"
+  },
+  {
+    "key": "cs-lab-safe-file-writer",
+    "type": "Challenge",
+    "topic": "cs-file-io",
+    "difficulty": "Intermediate",
+    "minutes": 35,
+    "titleEn": "A safe file writer",
+    "titleAr": "كاتب ملفات آمن",
+    "problemEn": "Settings and exports must survive a crash in the middle of a write. In SafeFile: WriteAtomic(path, content, beforeMove) writes the full content to path + \".tmp\", calls beforeMove with the temp path (tests use it to simulate a crash), then moves the temp file over path. If anything fails before the move, the original file must be unchanged. CountNonEmptyLines(path) counts lines that are not blank, reading one line at a time. Retry(action, attempts) runs action, retries only on IOException up to attempts calls in total, and rethrows the last error; other exceptions are not retried, and attempts below 1 throw ArgumentOutOfRangeException.",
+    "problemAr": "الإعدادات وملفات التصدير لازم تستحمل إن البرنامج يقع في نص الكتابة. في SafeFile: الـ WriteAtomic(path, content, beforeMove) بيكتب المحتوى كله في path + \".tmp\"، وينادي beforeMove بمسار الملف المؤقت (الـ tests بتستخدمه عشان تعمل محاكاة للـ crash)، وبعدين ينقل الملف المؤقت مكان path. ولو أي حاجة فشلت قبل النقل، الملف الأصلي لازم يفضل زي ما هو. والـ CountNonEmptyLines(path) بيعد السطور اللي مش فاضية، وهو بيقرا سطر واحد كل مرة. والـ Retry(action, attempts) بينادي action، ويعيد المحاولة مع IOException بس لحد attempts مرة في المجموع، ويرمي آخر error. والـ exceptions التانية مش بتتعاد، ولو attempts أقل من 1 بيرمي ArgumentOutOfRangeException.",
+    "expectedEn": "After a successful write the file has the new content and no .tmp file is left. If beforeMove throws, the file still has the old content. A file with \"a\\n\\n  \\nb\\n\" has 2 non-empty lines. An action that fails twice with IOException succeeds on the third call; an InvalidOperationException is thrown after one call.",
+    "expectedAr": "بعد الكتابة الناجحة الملف فيه المحتوى الجديد ومفيش ملف .tmp فاضل. ولو beforeMove رمى exception، الملف بيفضل فيه المحتوى القديم. والملف اللي فيه \"a\\n\\n  \\nb\\n\" فيه سطرين مش فاضيين. والـ action اللي بيفشل مرتين بـ IOException بينجح في النداء التالت، والـ InvalidOperationException بيترمي بعد نداء واحد.",
+    "hintsEn": [
+      "Write to the temp file with File.WriteAllText, call beforeMove?.Invoke(temp), then File.Move(temp, path, overwrite: true).",
+      "File.ReadLines(path).Count(line => !string.IsNullOrWhiteSpace(line)) reads lazily.",
+      "Use catch (IOException) when (attempt < attempts) inside a loop, so the last failure is rethrown unchanged. In real code wait a little between tries."
+    ],
+    "hintsAr": [
+      "اكتب في الملف المؤقت بـ File.WriteAllText، ونادي beforeMove?.Invoke(temp)، وبعدين File.Move(temp, path, overwrite: true).",
+      "الـ File.ReadLines(path).Count(line => !string.IsNullOrWhiteSpace(line)) بيقرا واحدة واحدة.",
+      "استخدم catch (IOException) when (attempt < attempts) جوه loop، عشان آخر فشل يترمي زي ما هو. وفي الكود الحقيقي استنى شوية بين المحاولات."
+    ],
+    "solutionEn": "Never write the real file in place: a temp file plus a move is atomic on the same disk. Stream lines instead of loading the file. Retry only the transient error type, a bounded number of times, and let everything else fail fast.",
+    "solutionAr": "متكتبش في الملف الحقيقي نفسه أبدًا: ملف مؤقت ومعاه نقل ده atomic على نفس الديسك. اقرا السطور بالـ stream بدل ما تحمّل الملف. وأعد المحاولة مع نوع الخطأ المؤقت بس، وبعدد محدود، وسيب أي حاجة تانية تفشل على طول.",
+    "runner": "CSharp"
+  },
+  {
+    "key": "cs-lab-cairo-schedule",
+    "type": "Challenge",
+    "topic": "cs-dates-times",
+    "difficulty": "Intermediate",
+    "minutes": 40,
+    "titleEn": "Scheduling across a time zone",
+    "titleAr": "مواعيد في منطقة زمنية",
+    "problemEn": "A clinic books appointments in local time and stores them as moments. In Schedule: AtLocal(local, zone) returns the DateTimeOffset of that wall-clock time in zone, with the zone's offset on that date. A local time that never happens (the clocks jump forward) throws ArgumentException. A local time that happens twice (the clocks go back) uses its first occurrence, the larger offset. LocalDay(moment, zone) returns the calendar day the moment falls on in zone. The checks use a Cairo-like zone, UTC+2 with summer time at +3, so the result doesn't depend on the computer's own time zone data.",
+    "problemAr": "عيادة بتحجز المواعيد بالوقت المحلي وبتخزّنها كلحظات. في Schedule: الـ AtLocal(local, zone) بيرجّع DateTimeOffset لساعة الحيطة دي في zone، بالفرق بتاع المنطقة في التاريخ ده. والوقت المحلي اللي عمره ما بيحصل (الساعة بتتنط لقدّام) بيرمي ArgumentException. والوقت المحلي اللي بيحصل مرتين (الساعة بترجع) بياخد أول مرة، يعني الفرق الأكبر. والـ LocalDay(moment, zone) بيرجّع اليوم اللي اللحظة دي بتقع فيه في zone. والفحوص بتستخدم منطقة شبه القاهرة، UTC+2 وفي الصيف +3، عشان النتيجة متعتمدش على بيانات المناطق الزمنية في الجهاز.",
+    "expectedEn": "10:00 on 15 January is +02:00 (08:00 UTC) and 10:00 on 15 July is +03:00. 00:30 on 24 April 2026 throws ArgumentException. 22:30 on 29 October 2026 is +03:00 and 23:30 is +02:00. A moment at 22:30 UTC on 31 July is on 1 August locally.",
+    "expectedAr": "الساعة 10:00 يوم 15 يناير بتبقى +02:00 (08:00 UTC)، و10:00 يوم 15 يوليو بتبقى +03:00. والساعة 00:30 يوم 24 أبريل 2026 بترمي ArgumentException. والساعة 22:30 يوم 29 أكتوبر 2026 بتبقى +03:00 و23:30 بتبقى +02:00. واللحظة 22:30 UTC يوم 31 يوليو بتقع محليًا يوم 1 أغسطس.",
+    "hintsEn": [
+      "zone.IsInvalidTime(local) finds the skipped hour; throw before building the result.",
+      "For an ambiguous time zone.GetAmbiguousTimeOffsets(local) returns both offsets; take the larger one. Otherwise use zone.GetUtcOffset(local).",
+      "new DateTimeOffset(local, offset) needs local.Kind to be Unspecified, so call DateTime.SpecifyKind first. For LocalDay convert with TimeZoneInfo.ConvertTime, then DateOnly.FromDateTime."
+    ],
+    "hintsAr": [
+      "الـ zone.IsInvalidTime(local) بيلاقي الساعة اللي بتتنط، فارمي الـ exception قبل ما تبني النتيجة.",
+      "للوقت الـ ambiguous، الـ zone.GetAmbiguousTimeOffsets(local) بيرجّع الفرقين، فخد الأكبر. وغير كده استخدم zone.GetUtcOffset(local).",
+      "الـ new DateTimeOffset(local, offset) محتاج local.Kind يبقى Unspecified، فنادي DateTime.SpecifyKind الأول. وفي LocalDay حوّل بـ TimeZoneInfo.ConvertTime وبعدين DateOnly.FromDateTime."
+    ],
+    "solutionEn": "Let the time zone rules decide the offset for each date instead of a fixed number. Handle the two clock-change cases on purpose: reject the time that doesn't exist, and pick one occurrence of the time that happens twice. Convert a moment to the zone before taking its date.",
+    "solutionAr": "سيب قواعد المنطقة الزمنية هي اللي تحدد الفرق لكل تاريخ بدل رقم ثابت. واتعامل مع حالتين تغيير الساعة بقرار واضح: ارفض الوقت اللي مش موجود، واختار مرة واحدة من الوقت اللي بيحصل مرتين. وحوّل اللحظة للمنطقة قبل ما تاخد تاريخها.",
+    "runner": "CSharp"
+  },
+  {
+    "key": "cs-lab-json-dto",
+    "type": "Challenge",
+    "topic": "cs-json",
+    "difficulty": "Intermediate",
+    "minutes": 35,
+    "titleEn": "An order DTO that round-trips",
+    "titleAr": "DTO أوردر بيرجع زي ما هو",
+    "problemEn": "A mobile app and a partner both read your order JSON. In OrderJson: Options is one shared JsonSerializerOptions instance that writes camelCase names, reads names in any letter case, writes enums as camelCase text, leaves out null properties, and uses MoneyConverter. MoneyConverter writes Money as \"12.50 EGP\" (two decimals, a point as the separator) and reads it back; text in any other shape throws JsonException. Write serializes an OrderDto, and Read deserializes one.",
+    "problemAr": "تطبيق موبايل وشريك الاتنين بيقروا JSON الأوردر بتاعك. في OrderJson: الـ Options هي instance واحدة مشتركة من JsonSerializerOptions بتكتب أسامي camelCase، وبتقرا الأسامي بأي حالة حروف، وبتكتب الـ enums كنص camelCase، وبتشيل الـ properties اللي قيمتها null، وبتستخدم MoneyConverter. والـ MoneyConverter بيكتب Money كده \"12.50 EGP\" (رقمين عشريين، وعلامة عشرية نقطة) وبيقراها تاني، وأي نص بشكل تاني بيرمي JsonException. والـ Write بيعمل serialize لـ OrderDto، والـ Read بيعمل deserialize لواحد.",
+    "expectedEn": "Write(new OrderDto(7, \"Sara\", null, OrderStatus.Paid, new Money(12.5m, \"EGP\"))) is {\"id\":7,\"customer\":\"Sara\",\"status\":\"paid\",\"total\":\"12.50 EGP\"}. Read accepts \"ID\" and \"CUSTOMER\". \"total\":\"abc\" throws JsonException. OrderJson.Options returns the same instance every time.",
+    "expectedAr": "الـ Write(new OrderDto(7, \"Sara\", null, OrderStatus.Paid, new Money(12.5m, \"EGP\"))) بيرجّع {\"id\":7,\"customer\":\"Sara\",\"status\":\"paid\",\"total\":\"12.50 EGP\"}. والـ Read بيقبل \"ID\" و\"CUSTOMER\". و\"total\":\"abc\" بيرمي JsonException. والـ OrderJson.Options بترجّع نفس الـ instance كل مرة.",
+    "hintsEn": [
+      "Start from new JsonSerializerOptions(JsonSerializerDefaults.Web) and store it in a static property with an initializer, not an expression body that builds a new one.",
+      "Add DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull and Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase), new MoneyConverter() }.",
+      "In the converter use value.Amount.ToString(\"F2\", CultureInfo.InvariantCulture). When reading, split on the space and use decimal.TryParse with NumberStyles.Number and the invariant culture; throw JsonException when it fails."
+    ],
+    "hintsAr": [
+      "ابدأ من new JsonSerializerOptions(JsonSerializerDefaults.Web) وخزّنها في static property ليها initializer، مش expression body بيبني واحدة جديدة.",
+      "ضيف DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull وConverters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase), new MoneyConverter() }.",
+      "في الـ converter استخدم value.Amount.ToString(\"F2\", CultureInfo.InvariantCulture). ووقت القراية قسّم على المسافة واستخدم decimal.TryParse مع NumberStyles.Number والـ invariant culture، وارمي JsonException لو فشل."
+    ],
+    "solutionEn": "One options instance carries every rule of the contract and is cached after first use. A converter owns the text format of one type and reports bad input as JsonException, which ASP.NET Core turns into a 400 response.",
+    "solutionAr": "instance واحدة من الـ options شايلة كل قواعد العقد، وبتتعمل لها cache بعد أول استخدام. والـ converter مسؤول عن صيغة النص لنوع واحد، وبيبلّغ عن الإدخال الغلط بـ JsonException، والـ ASP.NET Core بيحوّله لرد 400.",
+    "runner": "CSharp"
   }
 ]
