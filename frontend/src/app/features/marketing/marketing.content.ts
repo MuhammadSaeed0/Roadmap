@@ -2,8 +2,8 @@
  * Marketing kit for the site owner: the Facebook post and the real screenshots it uses. Everything here ships with the
  * app (the images live in public/marketing), so the kit is the same on every device and survives restarts.
  *
- * Every claim matches the app as of 2026-12-07 (Arabic UI track): 15 phases and 174 topics with lessons, 800+ Arabic and English videos,
- * 261 exercises (every topic has at least one), phase certificates, 124 auto-checked challenges, 66 Project library projects, 4 main projects, 1,073 interview questions, the CV builder
+ * Every claim matches the app as of 2026-12-07 (real app features): 15 phases and 178 topics with lessons, 800+ Arabic and English videos,
+ * 265 exercises (every topic has at least one), phase certificates, 128 auto-checked challenges, 66 Project library projects, 4 main projects, 1,081 interview questions, the CV builder
  * (PDF or Word), the in-browser code runner and the Developer Level page. Update the numbers if the content changes.
  *
  * Arabic lines put U+200E (left-to-right mark) next to ".NET" and "C#" so Facebook does not flip the dot or the "#".
@@ -39,7 +39,7 @@ export const POST_AR = `مش عارف تبدأ برمجة منين؟ ولا تا
 اللي هتلاقيه جوه 👇
 
 🧭 صفحة "قبل خارطة الطريق": لو لسه جديد خالص، تفهم البرمجة يعني إيه، وإيه مجالاتها، والأساسيات اللي تتعلمها قبل ما تختار طريقك.
-🗺️ خارطة طريق مترتبة: 15 مرحلة و174 موضوعًا، وكل موضوع ليه شرح مكتوب بالعربي وأمثلة واختبار قصير.
+🗺️ خارطة طريق مترتبة: 15 مرحلة و178 موضوعًا، وكل موضوع ليه شرح مكتوب بالعربي وأمثلة واختبار قصير.
 🎥 أكتر من 800 فيديو عربي وإنجليزي متقسمين على المواضيع، وتختار اللغة اللي تريحك.
 💻 محرر كود جوه الموقع: تكتب ${CS} و SQL وتشغّله في المتصفح من غير ما تنزّل أي برنامج.
 🧩 أكتر من 250 تمرينًا (لكل موضوع تمرين على الأقل) وأكتر من 100 تحدٍّ بيتصححوا لوحدهم.
@@ -68,7 +68,7 @@ I built DevPath: a free site, in English and Arabic, that takes you step by step
 What's inside 👇
 
 🧭 Pre-Roadmap: brand new? Learn what programming is, the main career fields, and the fundamentals to learn before you pick a path.
-🗺️ A clear roadmap: 15 phases and 174 topics, each with a written lesson, examples and a short quiz.
+🗺️ A clear roadmap: 15 phases and 178 topics, each with a written lesson, examples and a short quiz.
 🎥 800+ Arabic and English videos, sorted by topic, with a language filter.
 💻 A code editor in the browser: write C# and SQL and run it, nothing to install.
 🧩 250+ exercises (at least one per topic) and 100+ challenges that check themselves.
@@ -152,7 +152,7 @@ export const KIT: readonly KitItem[] = [
 تقدر تقراها من غير ما تعمل حساب 👇
 ${APP_URL}/pre-roadmap?utm_source=facebook
 
-ولو قررت تكمل في ${NET} و Angular، فيه خارطة طريق كاملة من 174 موضوعًا مستنياك.`,
+ولو قررت تكمل في ${NET} و Angular، فيه خارطة طريق كاملة من 178 موضوعًا مستنياك.`,
   },
   {
     id: 'fb-certificate', kind: 'facebook', lang: 'ar', en: 'Facebook 2: phase certificates on LinkedIn', ar: 'فيسبوك 2: شهادات المراحل على LinkedIn',
@@ -174,7 +174,7 @@ ${trackedUrl('facebook')}`,
 
 جوه "مسار المبرمج" فيه محرر كود بيشغّل ${CS} و SQL و TypeScript في المتصفح نفسه، حتى من الموبايل.
 
-وكل موضوع من الـ 174 ليه تمرين على الأقل، وفيه تمارين كتير بتتصحح لوحدها وتقولك غلطت فين.
+وكل موضوع من الـ 178 ليه تمرين على الأقل، وفيه تمارين كتير بتتصحح لوحدها وتقولك غلطت فين.
 
 جرّب 👇
 ${trackedUrl('facebook')}`,
@@ -212,7 +212,7 @@ ${trackedUrl('facebook')}`,
     id: 'reddit-csharp', kind: 'reddit', lang: 'en', en: 'Reddit: r/csharp (feedback post)', ar: 'ريديت: طلب رأي في r/csharp',
     text: `Title: I built a free C#/.NET + Angular roadmap where every topic has a lesson and an exercise. Feedback wanted
 
-I'm a .NET developer from Egypt. Juniors around me kept asking "what do I learn, and in what order?", so I built DevPath: 15 phases, 174 topics, from variables to ASP.NET Core, EF Core, SQL and Angular.
+I'm a .NET developer from Egypt. Juniors around me kept asking "what do I learn, and in what order?", so I built DevPath: 15 phases, 178 topics, from variables to ASP.NET Core, EF Core, SQL and Angular.
 
 What might be useful to this sub:
 - Each topic has a written lesson, a short quiz and at least one exercise. Many C# exercises run against real checks in the browser.
@@ -312,7 +312,7 @@ Disclosure: I made a free roadmap that follows this order, with a lesson and an 
     text: `Juniors keep asking me the same question: "What should I learn to get my first .NET job, and in what order?"
 
 So I built DevPath, a free roadmap in English and Arabic for becoming a full-stack .NET and Angular developer:
-• 15 phases and 174 topics, each with a written lesson, a quiz and at least one exercise
+• 15 phases and 178 topics, each with a written lesson, a quiz and at least one exercise
 • A code runner in the browser for C#, SQL and TypeScript
 • 66 guided projects and 1000+ interview questions
 • Phase certificates with a verification link you can add to LinkedIn
@@ -329,7 +329,7 @@ ${trackedUrl('linkedin')}
 
 بنيت "مسار المبرمج": خارطة طريق مجانية بالعربي والإنجليزي من أول سطر كود لحد تطبيق ويب كامل بـ ${NET} و Angular.
 
-• 174 موضوعًا، لكل موضوع درس مكتوب واختبار وتمرين.
+• 178 موضوعًا، لكل موضوع درس مكتوب واختبار وتمرين.
 • مشاريع بخطوات، وبنك فيه أكتر من 1000 سؤال مقابلات.
 • شهادة لكل مرحلة برابط تحقق.
 
@@ -399,7 +399,7 @@ export const LEARNER_POST_AR = `لو بتدوّر على مكان تذاكر ف�
 
 موقع مجاني بالعربي والإنجليزي بيمشّيك من أول سطر كود لحد تطبيق ويب كامل بـ ${NET} و Angular:
 
-🗺️ خارطة طريق من 15 مرحلة و174 موضوعًا، لكل موضوع درس مكتوب بالعربي واختبار قصير.
+🗺️ خارطة طريق من 15 مرحلة و178 موضوعًا، لكل موضوع درس مكتوب بالعربي واختبار قصير.
 💻 محرر بيشغّل ${CS} و SQL في المتصفح، من غير ما تنزّل أي برنامج.
 🧩 أكتر من 250 تمرينًا، و66 مشروعًا بخطوات.
 🎯 أكتر من 1000 سؤال مقابلات بإجاباتها.
@@ -412,7 +412,7 @@ export const LEARNER_POST_EN = `Looking for a clear, step-by-step way to learn p
 
 A free site, in English and Arabic, that takes you from your first line of code to a complete web app with .NET and Angular:
 
-🗺️ A roadmap of 15 phases and 174 topics, each with a written lesson and a short quiz.
+🗺️ A roadmap of 15 phases and 178 topics, each with a written lesson and a short quiz.
 💻 A code editor that runs C# and SQL in the browser, nothing to install.
 🧩 250+ exercises and 66 step-by-step projects.
 🎯 1000+ interview questions with answers.

@@ -689,6 +689,74 @@
       "channel": "Amichai Mantinband"
     }
   ],
+  "p2-t18": [
+    {
+      "videoId": "h0JaK7q8A8c",
+      "title": "How do you upload files in an ASP.NET Core Web API?",
+      "channel": "Round The Code"
+    },
+    {
+      "videoId": "LLMg0ij7SiI",
+      "title": "How File Upload & Download Works in ASP.NET Core (.NET 10 Web API Tutorial)",
+      "channel": "Code In Minutes"
+    },
+    {
+      "videoId": "tRiGxMeRiYA",
+      "title": "16 التعامل و رفع الملفات و الصور Using IFormFile to upload images",
+      "channel": "ahmed mohamady"
+    }
+  ],
+  "p2-t19": [
+    {
+      "videoId": "JAZIQUubYSM",
+      "title": "Send Emails in ASP.NET Core Web Applications using SMTP and MailKit (.NET 9)",
+      "channel": "BoostMyTool"
+    },
+    {
+      "videoId": "RjO2AH8JmV8",
+      "title": "Implementing the Transactional Outbox Pattern from Scratch",
+      "channel": "Milan Jovanović"
+    },
+    {
+      "videoId": "q6uXIJHxxeY",
+      "title": "53.Send Email In Web API Using Mailkit & SMTP In Clean Architecture شرح بالعربي",
+      "channel": "Coding-Future"
+    }
+  ],
+  "p2-t20": [
+    {
+      "videoId": "Tt5zIKVMMbs",
+      "title": "Distributed Caching In ASP.NET Core With Redis | Introduction",
+      "channel": "Milan Jovanović"
+    },
+    {
+      "videoId": "p9W_od3Nezg",
+      "title": "Faster .NET apps with Redis Output Caching - It's simple now!",
+      "channel": "The Code Wolf"
+    },
+    {
+      "videoId": "AIBOcH_dAX8",
+      "title": "شرح الكاشنج + In-Memory vs Redis | Caching in ASP.NET Core",
+      "channel": "Amr Mohamed"
+    }
+  ],
+  "p2-t21": [
+    {
+      "videoId": "elwx4Yhgs4Y",
+      "title": ".NET Background Services: Everything You Need To Know",
+      "channel": "Mohamad Dbouk"
+    },
+    {
+      "videoId": "PMwpl5Dwi6g",
+      "title": "How to inject services in .NET Hosted Service (BackgroundService)",
+      "channel": "Authorised Territory"
+    },
+    {
+      "videoId": "fxUwfAKyzRI",
+      "title": "شرح Hangfire: Background Jobs في .NET ببساطة",
+      "channel": "Ahmed Sayed"
+    }
+  ],
   "p3-t1": [
     {
       "videoId": "5DKMS_VnMC4",

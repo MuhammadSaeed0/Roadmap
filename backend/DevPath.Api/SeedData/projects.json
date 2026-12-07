@@ -446,6 +446,51 @@
             "criteriaAr": ["يُنفَّذ التجميع في SQL", "التحقق من الحد (1–1000)"]
           }
         ]
+      },
+      {
+        "key": "p2-m5",
+        "titleEn": "Milestone 5 — Real app features",
+        "titleAr": "المرحلة 5 — ميزات التطبيق الحقيقية",
+        "descriptionEn": "Add what every production API needs: product images, a low-stock email that never blocks a request, a cached report, and a nightly cleanup job.",
+        "descriptionAr": "ضيف الحاجات اللي أي API في الـ production محتاجها: صور المنتجات، وإيميل للمخزون القليل عمره ما يوقّف الطلب، وتقرير عليه كاش، وjob تنضيف بالليل.",
+        "tasks": [
+          {
+            "key": "p2-t18", "minutes": 50, "priority": "High", "topics": ["api-file-uploads"],
+            "titleEn": "Product image upload",
+            "titleAr": "رفع صورة المنتج",
+            "descriptionEn": "Add POST /api/products/{id}/image: a 2 MB limit, PNG or JPEG only by file signature, a GUID name in a storage folder outside wwwroot, and an authorized GET that streams the image back.",
+            "descriptionAr": "ضيف POST /api/products/{id}/image: حد 2 MB، وPNG أو JPEG بس حسب الـ signature، واسم GUID في فولدر تخزين برا wwwroot، وGET عليه authorization بيرجّع الصورة stream.",
+            "criteriaEn": ["A 3 MB file returns 413 and a renamed .exe returns 400", "Nothing from the client's file name reaches the disk", "The image is not reachable without logging in", "The product row stores only the new file name"],
+            "criteriaAr": ["ملف 3 MB بيرجّع 413 وملف .exe متغيّر اسمه بيرجّع 400", "مفيش أي حاجة من اسم ملف العميل بتوصل للهارد", "الصورة مش بتفتح من غير login", "صف المنتج بيحفظ اسم الملف الجديد بس"]
+          },
+          {
+            "key": "p2-t19", "minutes": 45, "priority": "High", "topics": ["api-email-sending", "api-background-jobs"],
+            "titleEn": "Low-stock email",
+            "titleAr": "إيميل المخزون القليل",
+            "descriptionEn": "When a stock change drops a product below its reorder level, save an outbox row in the same SaveChanges, and let a BackgroundService send it through an IEmailSender with the API key from configuration, retrying with backoff.",
+            "descriptionAr": "لما تغيير المخزون ينزّل منتج تحت حد إعادة الطلب، احفظ صف outbox في نفس الـ SaveChanges، وسيب BackgroundService تبعته عن طريق IEmailSender والـ API key جاي من الإعدادات، وتعيد المحاولة بـ backoff.",
+            "criteriaEn": ["The stock request returns without waiting for the email", "No key or password appears in any committed file", "A provider that fails twice still delivers the email", "Product names are HTML-encoded in the email"],
+            "criteriaAr": ["طلب المخزون بيرجع من غير ما يستنى الإيميل", "مفيش key ولا باسورد في أي ملف متعمله commit", "الـ provider اللي بيفشل مرتين الإيميل بيوصل برضه", "أسامي المنتجات متعمل لها HTML encoding في الإيميل"]
+          },
+          {
+            "key": "p2-t20", "minutes": 40, "priority": "Medium", "topics": ["api-caching"],
+            "titleEn": "Cached report endpoint",
+            "titleAr": "endpoint لتقرير عليه كاش",
+            "descriptionEn": "Cache GET /api/reports/low-stock?threshold=10 for five minutes with a size-limited IMemoryCache or HybridCache, under a versioned key built from the validated threshold, and remove it whenever stock changes.",
+            "descriptionAr": "اعمل كاش لـ GET /api/reports/low-stock?threshold=10 لمدة خمس دقايق بـ IMemoryCache ليه حد للحجم أو بـ HybridCache، تحت key فيه رقم نسخة ومعمول من الـ threshold بعد الـ validation، وامسحه كل ما المخزون يتغير.",
+            "criteriaEn": ["The second call does not query the database", "A stock change makes the next call fresh", "The cache has a size limit and an absolute expiration", "Hits and misses are logged"],
+            "criteriaAr": ["النداء التاني مش بيعمل query على الداتابيز", "تغيير المخزون بيخلّي النداء اللي بعده يجيب بيانات جديدة", "الكاش ليه حد للحجم ومدة انتهاء ثابتة", "الـ hits والـ misses بيتسجّلوا"]
+          },
+          {
+            "key": "p2-t21", "minutes": 40, "priority": "Medium", "topics": ["api-background-jobs", "api-file-uploads"],
+            "titleEn": "Nightly cleanup job",
+            "titleAr": "job التنضيف بالليل",
+            "descriptionEn": "Add a BackgroundService with a PeriodicTimer that, once a night, deletes stored images older than a day that no product references, using a scope per run and the stopping token everywhere.",
+            "descriptionAr": "ضيف BackgroundService فيها PeriodicTimer، مرة كل ليلة بتمسح الصور المتخزنة اللي عدّى عليها يوم ومفيش منتج بيشاور عليها، وبتعمل scope لكل تشغيلة وبتمرّر الـ stopping token في كل حتة.",
+            "criteriaEn": ["Running it twice deletes nothing the second time", "A failure is logged and the next run still happens", "Stopping the app ends the job within the shutdown timeout", "No .Result or .Wait() anywhere in the job"],
+            "criteriaAr": ["تشغيلها مرتين مش بيمسح حاجة في المرة التانية", "الفشل بيتسجّل والتشغيلة اللي بعدها بتحصل برضه", "قفل التطبيق بينهي الـ job جوه وقت الـ shutdown", "مفيش .Result ولا .Wait() في أي حتة في الـ job"]
+          }
+        ]
       }
     ]
   },

@@ -317,6 +317,110 @@
     ]
   },
   {
+    "key": "api-lab-upload-validator",
+    "type": "Challenge",
+    "topic": "api-file-uploads",
+    "difficulty": "Intermediate",
+    "minutes": 30,
+    "titleEn": "Validate an upload by its real type",
+    "titleAr": "اعمل validation للملف المرفوع بنوعه الحقيقي",
+    "problemEn": "In UploadValidator.cs, write Check(fileName, content, maxBytes) that decides whether an uploaded file may be stored. Return \"empty\" for no bytes and \"too_large\" above maxBytes. Detect the type from the first bytes only: PNG (89 50 4E 47 0D 0A 1A 0A), JPEG (FF D8 FF) or PDF (25 50 44 46 2D), otherwise \"unsupported_type\". Return \"extension_mismatch\" when the file name's extension does not fit the detected type (.png; .jpg or .jpeg; .pdf, in any case). An accepted file gets StoredName = a new GUID in \"N\" format plus .png, .jpg or .pdf, and its ContentType.",
+    "problemAr": "في UploadValidator.cs اكتب Check(fileName, content, maxBytes) اللي بتقرر الملف المرفوع ينفع يتحفظ ولا لأ. رجّع \"empty\" لو مفيش bytes، و\"too_large\" لو أكبر من maxBytes. واعرف النوع من أول bytes بس: PNG (89 50 4E 47 0D 0A 1A 0A) أو JPEG (FF D8 FF) أو PDF (25 50 44 46 2D)، وإلا رجّع \"unsupported_type\". ورجّع \"extension_mismatch\" لو امتداد اسم الملف مش ماشي مع النوع اللي طلع (.png، أو .jpg أو .jpeg، أو .pdf، بأي حالة حروف). والملف اللي بيتقبل بياخد StoredName عبارة عن GUID جديد بشكل \"N\" وبعده .png أو .jpg أو .pdf، ومعاه الـ ContentType بتاعه.",
+    "expectedEn": "Check(\"photo.png\", pngBytes) is Ok with image/png and a name like 3f9c...e1.png; an .exe renamed to virus.png is unsupported_type; a PNG named report.pdf is extension_mismatch; ../../appsettings.png is stored under a GUID name.",
+    "expectedAr": "Check(\"photo.png\", pngBytes) بترجّع Ok ومعاها image/png واسم زي 3f9c...e1.png، وملف .exe اتغيّر اسمه لـ virus.png بيرجّع unsupported_type، وPNG اسمه report.pdf بيرجّع extension_mismatch، و../../appsettings.png بيتحفظ باسم GUID.",
+    "hintsEn": [
+      "Keep a small table of (signature bytes, allowed extensions, stored extension, content type) and loop over it.",
+      "content.AsSpan(0, magic.Length).SequenceEqual(magic) compares the first bytes; check the length first.",
+      "Path.GetExtension(fileName).ToLowerInvariant() gives \".jpeg\" for \"a.JPEG\"; $\"{Guid.NewGuid():N}.png\" gives the stored name."
+    ],
+    "hintsAr": [
+      "اعمل جدول صغير فيه (bytes الـ signature، والامتدادات المسموحة، وامتداد التخزين، والـ content type) ولف عليه.",
+      "الـ content.AsSpan(0, magic.Length).SequenceEqual(magic) بتقارن أول bytes، واتأكد من الطول الأول.",
+      "الـ Path.GetExtension(fileName).ToLowerInvariant() بتدّيك \".jpeg\" لـ \"a.JPEG\"، و$\"{Guid.NewGuid():N}.png\" بتدّيك اسم التخزين."
+    ],
+    "solutionEn": "Size checks come first because they are cheap. The type is decided only by the signature table, so neither the name nor a client header can make an executable look like an image. The extension is then checked against the detected type, and the stored name is built from a new GUID plus the extension that belongs to the detected type, so the client's name, including any ../ path, never reaches the disk. In ASP.NET Core the same function reads the first bytes from IFormFile.OpenReadStream(); see samples/real-app-features.",
+    "solutionAr": "تشيكات الحجم بتيجي الأول لأنها رخيصة. والنوع بيتحدد من جدول الـ signatures بس، فلا الاسم ولا header جاي من العميل يقدر يخلّي ملف تنفيذي يبان كصورة. وبعدين الامتداد بيتقارن بالنوع اللي طلع، واسم التخزين بيتعمل من GUID جديد والامتداد اللي تبع النوع اللي طلع، فاسم العميل، ومعاه أي مسار زي ../، عمره ما يوصل للهارد. وفي ASP.NET Core نفس الدالة بتقرا أول bytes من IFormFile.OpenReadStream()، وتلاقيها في samples/real-app-features.",
+    "runner": "CSharp"
+  },
+  {
+    "key": "api-lab-idempotent-jobs",
+    "type": "Challenge",
+    "topic": "api-background-jobs",
+    "difficulty": "Intermediate",
+    "minutes": 30,
+    "titleEn": "An idempotent job processor with retries",
+    "titleAr": "معالج jobs بيبقى idempotent ومعاه إعادة محاولة",
+    "problemEn": "In JobProcessor.cs, make Run(jobs) safe for background work. A job whose Id already finished is \"skipped\" and the handler is not called. The handler fails when it returns false or throws; try up to maxAttempts times and record a delay before each retry: 1s, 2s, 4s and so on (record it in Delays, do not sleep). A job that succeeds is \"done\"; one that fails every attempt is \"dead\", goes to DeadLetters and is not marked finished. Add \"id:outcome\" to Outcomes for every job, and never let one job's exception stop the loop.",
+    "problemAr": "في JobProcessor.cs خلّي Run(jobs) آمنة للشغل اللي في الخلفية. الـ job اللي الـ Id بتاعها خلص قبل كده بتبقى \"skipped\" والـ handler مبيتناداش. والـ handler بيفشل لما يرجّع false أو يعمل throw، فجرّب لحد maxAttempts مرة، وسجّل وقت انتظار قبل كل إعادة محاولة: 1s و2s و4s وهكذا (سجّله في Delays ومتعملش sleep). والـ job اللي بتنجح بتبقى \"done\"، واللي بتفشل في كل المحاولات بتبقى \"dead\" وبتروح DeadLetters ومبتتعلمش إنها خلصت. وضيف \"id:outcome\" في Outcomes لكل job، وعمرك ما تخلّي exception في job توقّف الـ loop.",
+    "expectedEn": "Running a, a, b gives a:done, a:skipped, b:done with two handler calls; a handler that fails once gives done with Delays [1s]; one that always fails with maxAttempts 4 gives dead with Delays [1s, 2s, 4s].",
+    "expectedAr": "تشغيل a وa وb بيدّي a:done وa:skipped وb:done ومعاهم نداءين للـ handler، والـ handler اللي بيفشل مرة بيدّي done ومعاه Delays [1s]، واللي بيفشل على طول مع maxAttempts 4 بيدّي dead ومعاه Delays [1s, 2s, 4s].",
+    "hintsEn": [
+      "A HashSet<string> of finished ids makes the skip check one line.",
+      "Wrap the handler call in try/catch and treat an exception like false.",
+      "TimeSpan.FromSeconds(Math.Pow(2, attempt - 1)) gives 1, 2, 4; add it only when another attempt follows."
+    ],
+    "hintsAr": [
+      "HashSet<string> فيه الأرقام اللي خلصت بيخلّي تشيك الـ skip سطر واحد.",
+      "حط نداء الـ handler جوه try/catch، واعتبر الـ exception زي false.",
+      "الـ TimeSpan.FromSeconds(Math.Pow(2, attempt - 1)) بتدّي 1 و2 و4، وضيفها بس لو فيه محاولة بعدها."
+    ],
+    "solutionEn": "The set of finished ids is what makes the processor idempotent: a duplicate delivery or a retry after a crash finds the id and changes nothing. Each attempt runs inside try/catch so one failing job cannot stop the others, the delay doubles between attempts to give a failing dependency time to recover, and a job that never succeeds goes to a dead-letter list instead of being retried forever. A dead job is not added to the finished set, so a person can run it again after fixing the cause. In ASP.NET Core this loop lives in a BackgroundService and the finished ids in a table with a unique index.",
+    "solutionAr": "مجموعة الأرقام اللي خلصت هي اللي بتخلّي المعالج idempotent: الـ job المكررة أو إعادة المحاولة بعد crash بتلاقي الرقم ومبتغيّرش حاجة. وكل محاولة بتشتغل جوه try/catch فـ job فاشلة متقدرش توقّف الباقيين، ووقت الانتظار بيتضاعف بين المحاولات عشان الحاجة اللي واقعة تاخد وقت ترجع، والـ job اللي عمرها ما بتنجح بتروح لقايمة dead-letter بدل ما تتعاد على طول. والـ job الميتة مبتتضافش للمجموعة، فحد يقدر يشغّلها تاني بعد ما يصلّح السبب. وفي ASP.NET Core الـ loop ده بيبقى جوه BackgroundService، والأرقام اللي خلصت في جدول عليه unique index.",
+    "runner": "CSharp"
+  },
+  {
+    "key": "api-lab-bounded-cache",
+    "type": "Challenge",
+    "topic": "api-caching",
+    "difficulty": "Intermediate",
+    "minutes": 30,
+    "titleEn": "A bounded cache with expiry and LRU eviction",
+    "titleAr": "كاش ليه حد ومدة انتهاء وبيشيل الأقدم استخدامًا",
+    "problemEn": "In BoundedCache.cs, turn the unbounded dictionary into a safe cache. GetOrCreate(key, factory) returns the cached value while it is fresh (clock() is before the time it was stored plus ttl) and counts a hit; otherwise it calls the factory, stores the value and counts a miss. When a new key would go beyond capacity, remove the least recently used entry (a read counts as a use). Remove(key) invalidates one entry. Use the clock you are given, never DateTime.Now, so the tests can move time.",
+    "problemAr": "في BoundedCache.cs حوّل الـ dictionary اللي ملوش حد لكاش آمن. الـ GetOrCreate(key, factory) بترجّع القيمة اللي في الكاش طول ما هي جديدة (يعني clock() قبل وقت تخزينها زائد ttl) وبتحسب hit، وإلا بتنادي الـ factory وتخزّن القيمة وتحسب miss. ولما key جديد هيعدّي الـ capacity، شيل الـ entry اللي اتستخدمت من أطول وقت (والقراية بتتحسب استخدام). والـ Remove(key) بتمسح entry واحدة. واستخدم الـ clock اللي جالك، وعمرك ما تستخدم DateTime.Now، عشان الـ tests تقدر تحرّك الوقت.",
+    "expectedEn": "With capacity 2: read a, read b, read a again, add c, and b is the one evicted; with ttl 5 minutes a read at 4:59 is a hit and at 5:00 the factory runs again; 100 different keys leave Count at the capacity.",
+    "expectedAr": "مع capacity 2: اقرا a، واقرا b، واقرا a تاني، وضيف c، فـ b هي اللي بتتشال. ومع ttl خمس دقايق القراية عند 4:59 بتبقى hit وعند 5:00 الـ factory بتشتغل تاني. و100 key مختلف بيسيبوا Count قد الـ capacity.",
+    "hintsEn": [
+      "Store each value with the time it expires: clock() + ttl.",
+      "A LinkedList with the most recently used item first, plus a Dictionary from key to its node, gives O(1) touch and eviction.",
+      "On a hit, move the node to the front; on a full cache, remove the last node and its key."
+    ],
+    "hintsAr": [
+      "خزّن كل قيمة ومعاها الوقت اللي هتخلص فيه: clock() + ttl.",
+      "LinkedList فيها الأحدث استخدامًا الأول، ومعاها Dictionary من الـ key للـ node بتاعه، بيدّوك نقل وشيل في O(1).",
+      "في الـ hit انقل الـ node للأول، ولما الكاش يتملي شيل آخر node والـ key بتاعه."
+    ],
+    "solutionEn": "Each entry carries its own expiry time, computed from the injected clock, so expiry is exact and testable. The linked list keeps entries in order of use: a hit moves its node to the front, and when the cache is full the node at the end, the least recently used, is removed together with its dictionary key, so Count can never pass the capacity whatever keys callers send. Remove is the invalidation hook a write calls. IMemoryCache gives the same guarantees with SizeLimit, Size on each entry and an absolute expiration.",
+    "solutionAr": "كل entry شايلة وقت انتهائها، ومحسوب من الـ clock اللي اتعمله inject، فالانتهاء بيبقى مظبوط وينفع يتعمله test. والـ linked list بتحافظ على الـ entries بترتيب الاستخدام: الـ hit بينقل الـ node بتاعه للأول، ولما الكاش يتملي الـ node اللي في الآخر، اللي اتستخدم من أطول وقت، بيتشال ومعاه الـ key بتاعه من الـ dictionary، فالـ Count عمره ما يعدّي الـ capacity مهما كانت الـ keys اللي بتتبعت. والـ Remove هي اللي الكتابة بتناديها عشان تمسح. والـ IMemoryCache بيدّي نفس الضمانات بـ SizeLimit وSize على كل entry ومدة انتهاء ثابتة.",
+    "runner": "CSharp"
+  },
+  {
+    "key": "api-lab-email-outbox",
+    "type": "Challenge",
+    "topic": "api-email-sending",
+    "difficulty": "Intermediate",
+    "minutes": 35,
+    "titleEn": "An email outbox with retries and no secrets in code",
+    "titleAr": "outbox للإيميلات بإعادة محاولة ومن غير أسرار في الكود",
+    "problemEn": "EmailOutbox.cs sends during the request, puts values into HTML as they are, and keeps the API key in a constant. Fix it: the constructor reads \"Email:ApiKey\" from config and throws InvalidOperationException when it is missing or blank. Enqueue only records a \"pending\" OutboxEntry, with every {{name}} in the template replaced by the HTML-encoded value. Dispatch tries each pending entry once with the configured key, increases Attempts, marks it \"sent\" on success or \"failed\" after maxAttempts failures, and returns how many were sent.",
+    "problemAr": "الملف EmailOutbox.cs بيبعت جوه الطلب، وبيحط القيم في الـ HTML زي ما هي، وشايل الـ API key في constant. صلّحه: الـ constructor يقرا \"Email:ApiKey\" من الـ config ويعمل throw لـ InvalidOperationException لو مش موجود أو فاضي. والـ Enqueue يسجّل OutboxEntry حالتها \"pending\" وبس، وكل {{name}} في الـ template يتبدّل بالقيمة بعد ما يتعمل لها HTML encoding. والـ Dispatch يجرّب كل entry مستنية مرة واحدة بالـ key اللي في الإعدادات، ويزوّد Attempts، ويعلّم عليها \"sent\" لو نجحت أو \"failed\" بعد maxAttempts مرة فشل، ويرجّع عدد اللي اتبعتوا.",
+    "expectedEn": "No key: InvalidOperationException. After Enqueue the provider has 0 calls and the entry is pending. \"<script>\" arrives as \"&lt;script&gt;\". A provider that fails twice: Dispatch returns 0, 0, then 1 and the entry is sent with 3 attempts.",
+    "expectedAr": "من غير key: InvalidOperationException. وبعد الـ Enqueue الـ provider عنده 0 نداءات والـ entry مستنية. و\"<script>\" بتوصل \"&lt;script&gt;\". والـ provider اللي بيفشل مرتين: الـ Dispatch بترجّع 0 و0 وبعدين 1، والـ entry بتبقى sent بعد 3 محاولات.",
+    "hintsEn": [
+      "config.TryGetValue(\"Email:ApiKey\", out var key) && !string.IsNullOrWhiteSpace(key), otherwise throw.",
+      "Regex.Replace(template, @\"\\{\\{(\\w+)\\}\\}\", m => WebUtility.HtmlEncode(values[m.Groups[1].Value])) renders the template.",
+      "In Dispatch, loop over entries whose Status is \"pending\" and wrap the send in try/catch."
+    ],
+    "hintsAr": [
+      "config.TryGetValue(\"Email:ApiKey\", out var key) && !string.IsNullOrWhiteSpace(key)، وإلا اعمل throw.",
+      "الـ Regex.Replace(template, @\"\\{\\{(\\w+)\\}\\}\", m => WebUtility.HtmlEncode(values[m.Groups[1].Value])) بتعمل render للـ template.",
+      "في الـ Dispatch لف على الـ entries اللي الـ Status بتاعها \"pending\"، وحط الإرسال جوه try/catch."
+    ],
+    "solutionEn": "The key now comes only from configuration, and a missing key stops the outbox at construction time, which in an app means at startup. Enqueue renders the template with every value encoded and records a pending entry, so the request returns without talking to the provider. Dispatch is what the background sender calls: it tries each pending entry once, so a provider outage only delays mail, and an entry that keeps failing stops at maxAttempts instead of being retried forever. In ASP.NET Core the entries are rows saved in the same SaveChanges as the data change; see samples/real-app-features.",
+    "solutionAr": "الـ key دلوقتي جاي من الإعدادات بس، والـ key الناقص بيوقّف الـ outbox وهو بيتعمل، وده في التطبيق معناه وهو بيقوم. والـ Enqueue بيعمل render للـ template وكل قيمة متعمل لها encoding وبيسجّل entry مستنية، فالطلب بيرجع من غير ما يكلّم الـ provider. والـ Dispatch هي اللي خدمة الإرسال في الخلفية بتناديها: بتجرّب كل entry مستنية مرة واحدة، فوقوع الـ provider بيأخّر الإيميل بس، والـ entry اللي بتفضل تفشل بتقف عند maxAttempts بدل ما تتعاد على طول. وفي ASP.NET Core الـ entries بتبقى صفوف بتتحفظ في نفس الـ SaveChanges مع تغيير البيانات، وتلاقيها في samples/real-app-features.",
+    "runner": "CSharp"
+  },
+  {
     "key": "ef-lab-relationships",
     "type": "Practical",
     "topic": "ef-relationships",
