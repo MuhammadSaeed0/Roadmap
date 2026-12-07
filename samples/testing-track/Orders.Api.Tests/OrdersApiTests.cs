@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Orders.Api.Tests;
@@ -45,9 +46,9 @@ public sealed class OrdersApiTests : IDisposable
         var response = await _client.PostAsJsonAsync("/api/orders", new { reference = "", customer = "", total = 0 });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<JsonObject>();
-        var errors = problem!["errors"]!.AsObject();
-        Assert.Equal(["customer", "reference", "total"], errors.Select(e => e.Key).Order());
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equal(["customer", "reference", "total"], problem!.Errors.Keys.Order());
         Assert.Equal(0, await _app.InDatabase(db => db.Orders.CountAsync()));
     }
 
