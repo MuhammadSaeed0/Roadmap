@@ -13,7 +13,13 @@ import { IconComponent } from '../../shared/icon.component';
 import { FoldBodyDirective, FoldHeadComponent, LessonSections } from './lesson-sections';
 
 interface Span { text: string; code: boolean; }
-interface Block { kind: 'p' | 'ul'; lines: Span[][]; }
+/** A paragraph, a list, or a table (head = column labels, rows = cells; lines is empty for a table). */
+interface Block { kind: 'p' | 'ul' | 'table'; lines: Span[][]; head?: string[]; rows?: Span[][][]; }
+
+/** "| a | `b` |" → ["a", "`b`"]. */
+function tableCells(line: string): string[] {
+  return line.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+}
 
 /** Splits "text with `code`" into plain and code spans, so the template needs no innerHTML. */
 export function inlineSpans(text: string): Span[] {
@@ -22,11 +28,18 @@ export function inlineSpans(text: string): Span[] {
 
 /**
  * A lesson body: paragraphs separated by a blank line; consecutive lines starting with "- " form a list,
- * also when they follow a paragraph line directly ("Decide:\n- one\n- two").
+ * also when they follow a paragraph line directly ("Decide:\n- one\n- two"). A chunk whose lines all start with "|"
+ * is a table: the first row is the header, and a "|---|---|" row under it is skipped.
  */
 export function lessonBlocks(body: string): Block[] {
   const blocks: Block[] = [];
   for (const chunk of body.split(/\n\s*\n/).map(c => c.trim()).filter(Boolean)) {
+    const rows = chunk.split('\n').map(l => l.trim());
+    if (rows.length > 1 && rows.every(l => l.startsWith('|'))) {
+      const [head, ...cells] = rows.filter(l => !/^\|[\s:|-]+$/.test(l)).map(tableCells);
+      blocks.push({ kind: 'table', lines: [], head: head.map(c => c.replaceAll('`', '')), rows: cells.map(r => r.map(inlineSpans)) });
+      continue;
+    }
     let text: string[] = [];
     let items: string[] = [];
     const flushText = () => { if (text.length) blocks.push({ kind: 'p', lines: [inlineSpans(text.join(' '))] }); text = []; };
@@ -62,6 +75,8 @@ export function lessonBlocks(body: string): Block[] {
     .lesson h3 { font-size: 1.2rem; margin-bottom: 12px; }
     .lesson p, .lesson li { line-height: 1.7; }
     .lesson ul { margin: 0 0 12px; padding-inline-start: 20px; }
+    .lesson-table { margin: 0 0 14px; font-size: 0.9rem; }
+    .lesson-table th, .lesson-table td { vertical-align: top; }
     .lesson code.inline { padding: 1px 6px; border-radius: 6px; background: var(--surface-2); font-size: 0.88em; direction: ltr; unicode-bidi: isolate; }
     .lesson-label { margin: 16px 0 6px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
     .lesson-output { margin: 0; padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2);
@@ -118,6 +133,15 @@ export function lessonBlocks(body: string): Block[] {
                 @let bi = $index;
                 @if (b.kind === 'p') {
                   <p>@for (s of b.lines[0]; track $index) {<ng-container *ngTemplateOutlet="span; context: { $implicit: s, block: bi }" />}</p>
+                } @else if (b.kind === 'table') {
+                  <table class="table table-stack lesson-table">
+                    <thead><tr>@for (h of b.head ?? []; track $index) {<th scope="col">{{ h }}</th>}</tr></thead>
+                    <tbody>
+                      @for (row of b.rows ?? []; track $index) {
+                        <tr>@for (cell of row; track $index) {<td [attr.data-label]="(b.head ?? [])[$index]">@for (s of cell; track $index) {<ng-container *ngTemplateOutlet="span; context: { $implicit: s, block: bi }" />}</td>}</tr>
+                      }
+                    </tbody>
+                  </table>
                 } @else {
                   <ul>
                     @for (line of b.lines; track $index) {
