@@ -3,9 +3,10 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { API_BASE_URL } from '../../core/api.service';
-import { TranslatePipe } from '../../core/i18n/pipes';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { IconComponent } from '../../shared/icon.component';
 import { DEMO_HOME, DEMO_LOGIN, DemoAuthService, DemoTrace, safeDemoReturnUrl } from './demo-auth';
+import { DemoLocale } from './demo-i18n';
 
 interface DemoProject { id: number; name: string; openTasks: number; }
 
@@ -16,41 +17,62 @@ interface DemoProject { id: number; name: string; openTasks: number; }
 @Component({
   selector: 'app-demo-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, IconComponent, TranslatePipe],
+  imports: [RouterLink, RouterLinkActive, IconComponent, TranslocoDirective],
   template: `
-    <div class="demo-page stack">
+    <div class="demo-page stack" *transloco="let t; currentLang as shown">
       <header class="card demo-intro stack-sm">
-        <p class="demo-eyebrow muted small"><app-icon name="lock" [size]="14" /> {{ 'demoLogin.eyebrow' | t }}</p>
-        <h1 class="demo-title">{{ 'demoLogin.title' | t }}</h1>
-        <p class="muted">{{ 'demoLogin.intro' | t }}</p>
+        <p class="demo-eyebrow muted small"><app-icon name="lock" [size]="14" /> {{ t('eyebrow') }}</p>
+        <h1 class="demo-title">{{ t('title') }}</h1>
+        <p class="muted">{{ t('intro') }}</p>
         <p class="demo-account small">
-          {{ 'demoLogin.account' | t }} <code dir="ltr">demo&#64;devpath.dev</code> · <code dir="ltr">Demo1234</code>
+          {{ t('account') }} <code dir="ltr">demo&#64;devpath.dev</code> · <code dir="ltr">Demo1234</code>
         </p>
       </header>
 
-      <nav class="demo-nav" [attr.aria-label]="'demoLogin.title' | t">
-        <a [routerLink]="home + '/projects'" routerLinkActive="active">{{ 'demoLogin.navProjects' | t }}</a>
-        <a [routerLink]="home + '/reports'" routerLinkActive="active">{{ 'demoLogin.navReports' | t }}</a>
+      <nav class="demo-nav" [attr.aria-label]="t('title')">
+        <a [routerLink]="home + '/projects'" routerLinkActive="active">{{ t('navProjects') }}</a>
+        <a [routerLink]="home + '/reports'" routerLinkActive="active">{{ t('navReports') }}</a>
         @if (auth.user(); as user) {
-          <span class="demo-who small muted">{{ 'demoLogin.signedInAs' | t: { name: user.name } }}</span>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="logout()"><app-icon name="log-out" [size]="14" /> {{ 'demoLogin.logout' | t }}</button>
+          <span class="demo-who small muted">{{ t('signedInAs', { name: user.name }) }}</span>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="logout()"><app-icon name="log-out" [size]="14" /> {{ t('logout') }}</button>
         } @else {
-          <a [routerLink]="login" routerLinkActive="active">{{ 'demoLogin.navLogin' | t }}</a>
+          <a [routerLink]="login" routerLinkActive="active">{{ t('navLogin') }}</a>
         }
       </nav>
+
+      <section class="demo-settings" [attr.aria-label]="t('settings')">
+        <div class="demo-setting">
+          <span id="demo-lang-label" class="small muted">{{ t('language') }}</span>
+          <div class="segmented" role="group" aria-labelledby="demo-lang-label">
+            <button type="button" lang="en" dir="ltr" [class.active]="loc.lang() === 'en'" [attr.aria-pressed]="loc.lang() === 'en'" (click)="loc.setLang('en')">English</button>
+            <button type="button" lang="ar" dir="rtl" [class.active]="loc.lang() === 'ar'" [attr.aria-pressed]="loc.lang() === 'ar'" (click)="loc.setLang('ar')">العربية</button>
+          </div>
+        </div>
+        @if (loc.lang() === 'ar') {
+          <div class="demo-setting">
+            <span id="demo-digits-label" class="small muted">{{ t('digits') }}</span>
+            <div class="segmented" role="group" aria-labelledby="demo-digits-label">
+              <button type="button" dir="ltr" [class.active]="loc.digits() === 'latn'" [attr.aria-pressed]="loc.digits() === 'latn'" (click)="loc.setDigits('latn')">123</button>
+              <button type="button" dir="ltr" [class.active]="loc.digits() === 'arab'" [attr.aria-pressed]="loc.digits() === 'arab'" (click)="loc.setDigits('arab')">١٢٣</button>
+            </div>
+          </div>
+        } @else {
+          <p class="small muted demo-setting-hint">{{ t('digitsHint') }}</p>
+        }
+      </section>
 
       <ng-content />
 
       <section class="card demo-trace stack-sm" aria-live="polite">
         <div class="row-between">
-          <h2 class="demo-trace-title">{{ 'demoLogin.traceTitle' | t }}</h2>
+          <h2 class="demo-trace-title">{{ t('traceTitle') }}</h2>
           @if (secondsLeft() !== null) {
-            <span class="badge" dir="auto">{{ 'demoLogin.expiresIn' | t: { n: secondsLeft() } }}</span>
+            <span class="badge" dir="auto">{{ t(loc.plural('expiresIn', secondsLeft()!, shown), { n: loc.number(secondsLeft()!) }) }}</span>
           }
         </div>
-        <p class="muted small">{{ 'demoLogin.traceHint' | t }}</p>
+        <p class="muted small">{{ t('traceHint') }}</p>
         @if (trace.entries().length === 0) {
-          <p class="muted small">{{ 'demoLogin.traceEmpty' | t }}</p>
+          <p class="muted small">{{ t('traceEmpty') }}</p>
         } @else {
           <ol class="demo-trace-list" dir="ltr">
             @for (e of trace.entries(); track e.id) {
@@ -63,13 +85,14 @@ interface DemoProject { id: number; name: string; openTasks: number; }
         }
       </section>
 
-      <p class="small muted">{{ 'demoLogin.lessonsHint' | t }}</p>
+      <p class="small muted">{{ t('lessonsHint') }}</p>
     </div>
   `,
 })
 export class DemoFrameComponent {
   protected readonly auth = inject(DemoAuthService);
   protected readonly trace = inject(DemoTrace);
+  protected readonly loc = inject(DemoLocale);
   private readonly router = inject(Router);
   protected readonly home = DEMO_HOME;
   protected readonly login = DEMO_LOGIN;
@@ -94,37 +117,37 @@ export class DemoFrameComponent {
 @Component({
   selector: 'app-demo-login-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, IconComponent, TranslatePipe, DemoFrameComponent],
+  imports: [ReactiveFormsModule, IconComponent, TranslocoDirective, DemoFrameComponent],
   template: `
-    <app-demo-frame>
+    <app-demo-frame *transloco="let t; currentLang as shown">
       <section class="card demo-form-card">
-        <h2 class="demo-section-title">{{ 'demoLogin.loginTitle' | t }}</h2>
-        @if (returnUrl !== defaultUrl) { <p class="muted small">{{ 'demoLogin.returnHint' | t }} <code dir="ltr">{{ returnUrl }}</code></p> }
+        <h2 class="demo-section-title">{{ t('loginTitle') }}</h2>
+        @if (returnUrl !== defaultUrl) { <p class="muted small">{{ t('returnHint') }} <code dir="ltr">{{ returnUrl }}</code></p> }
         @if (failed()) {
-          <div class="callout callout-danger" role="alert"><app-icon name="alert" /><p>{{ 'demoLogin.invalid' | t }}</p></div>
+          <div class="callout callout-danger" role="alert"><app-icon name="alert" /><p>{{ t('invalid') }}</p></div>
         }
         <form class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <div class="field">
-            <label for="demo-email">{{ 'auth.email' | t }}</label>
+            <label for="demo-email">{{ t('email') }}</label>
             <input id="demo-email" type="email" class="input" formControlName="email" autocomplete="off" inputmode="email" dir="ltr"
                    [attr.aria-invalid]="showError('email')" aria-describedby="demo-email-err" />
             @if (showError('email')) {
               <small id="demo-email-err" class="field-error">
-                {{ (form.controls.email.hasError('required') ? 'validation.required' : 'validation.email') | t }}
+                {{ t(form.controls.email.hasError('required') ? 'required' : 'emailInvalid') }}
               </small>
             }
           </div>
           <div class="field">
-            <label for="demo-password">{{ 'auth.password' | t }}</label>
+            <label for="demo-password">{{ t('password') }}</label>
             <input id="demo-password" type="password" class="input" formControlName="password" autocomplete="off" dir="ltr"
                    [attr.aria-invalid]="showError('password')" aria-describedby="demo-password-err" />
             @if (showError('password')) {
-              <small id="demo-password-err" class="field-error">{{ 'validation.required' | t }}</small>
+              <small id="demo-password-err" class="field-error">{{ t('required') }}</small>
             }
           </div>
           <button type="submit" class="btn btn-primary btn-block" [disabled]="pending()">
-            @if (pending()) { <app-icon name="refresh" class="spin" [size]="16" /> {{ 'auth.signingIn' | t }} }
-            @else { {{ 'auth.signIn' | t }} }
+            @if (pending()) { <app-icon name="refresh" class="spin" [size]="16" /> {{ t('signingIn') }} }
+            @else { {{ t('signIn') }} }
           </button>
         </form>
       </section>
@@ -168,23 +191,23 @@ export class DemoLoginPage {
 @Component({
   selector: 'app-demo-projects-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, TranslatePipe, DemoFrameComponent],
+  imports: [IconComponent, TranslocoDirective, DemoFrameComponent],
   template: `
-    <app-demo-frame>
+    <app-demo-frame *transloco="let t; currentLang as shown">
       <section class="card stack-sm">
         <div class="row-between">
-          <h2 class="demo-section-title">{{ 'demoLogin.projectsTitle' | t }}</h2>
+          <h2 class="demo-section-title">{{ t('projectsTitle') }}</h2>
           <button type="button" class="btn btn-secondary btn-sm" (click)="load()" [disabled]="loading()">
-            <app-icon name="refresh" [size]="14" [class.spin]="loading()" /> {{ 'demoLogin.reload' | t }}
+            <app-icon name="refresh" [size]="14" [class.spin]="loading()" /> {{ t('reload') }}
           </button>
         </div>
-        <p class="muted small">{{ 'demoLogin.reloadHint' | t }}</p>
+        <p class="muted small">{{ t('reloadHint') }}</p>
         @if (error()) {
-          <div class="callout callout-danger" role="alert"><app-icon name="alert" /><p>{{ 'demoLogin.loadError' | t }}</p></div>
+          <div class="callout callout-danger" role="alert"><app-icon name="alert" /><p>{{ t('loadError') }}</p></div>
         }
         <ul class="demo-projects">
           @for (p of projects(); track p.id) {
-            <li><span>{{ p.name }}</span> <span class="badge">{{ 'demoLogin.openTasks' | t: { n: p.openTasks } }}</span></li>
+            <li><span>{{ translatedNames.has(p.id) ? t('projectNames.' + p.id) : p.name }}</span> <span class="badge">{{ t(loc.plural('openTasks', p.openTasks, shown), { n: loc.number(p.openTasks) }) }}</span></li>
           }
         </ul>
       </section>
@@ -195,6 +218,9 @@ export class DemoProjectsPage {
   // HttpClient directly, not the site's ApiService: the first, expected 401 must not reach the site's error handling.
   private readonly http = inject(HttpClient);
   private readonly url = `${inject(API_BASE_URL)}/demo/projects`;
+  protected readonly loc = inject(DemoLocale);
+  /** The demo API sends its three projects' names in English; the page shows them in the demo's language. */
+  protected readonly translatedNames = new Set([1, 2, 3]);
   protected readonly projects = signal<DemoProject[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal(false);
@@ -216,14 +242,35 @@ export class DemoProjectsPage {
 @Component({
   selector: 'app-demo-reports-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DemoFrameComponent],
+  imports: [TranslocoDirective, DemoFrameComponent],
   template: `
-    <app-demo-frame>
+    <app-demo-frame *transloco="let t; currentLang as shown">
       <section class="card stack-sm">
-        <h2 class="demo-section-title">{{ 'demoLogin.reportsTitle' | t }}</h2>
-        <p class="muted">{{ 'demoLogin.reportsBody' | t }}</p>
+        <h2 class="demo-section-title">{{ t('reportsTitle') }}</h2>
+        <p class="muted">{{ t('reportsBody') }}</p>
+        <h3 class="demo-subtitle">{{ t('weekTitle') }}</h3>
+        <table class="table table-stack demo-week">
+          <thead><tr><th scope="col">{{ t('colDay') }}</th><th scope="col">{{ t('colDone') }}</th><th scope="col">{{ t('colRate') }}</th></tr></thead>
+          <tbody>
+            @for (day of days; track day.daysAgo) {
+              <tr>
+                <td [attr.data-label]="t('colDay')">{{ loc.date(day.date) }}</td>
+                <td [attr.data-label]="t('colDone')">{{ t(loc.plural('tasksDone', day.done, shown), { n: loc.number(day.done) }) }}</td>
+                <td [attr.data-label]="t('colRate')">{{ loc.number(day.done / day.planned, { style: 'percent' }) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </section>
     </app-demo-frame>
   `,
 })
-export class DemoReportsPage {}
+export class DemoReportsPage {
+  protected readonly loc = inject(DemoLocale);
+  /** Sample numbers chosen to show the plural forms: few (3 to 10), many (11 to 99) and zero. */
+  protected readonly days = [
+    { daysAgo: 0, done: 3, planned: 4 },
+    { daysAgo: 1, done: 11, planned: 12 },
+    { daysAgo: 2, done: 0, planned: 5 },
+  ].map(d => ({ ...d, date: new Date(Date.now() - d.daysAgo * 86_400_000) }));
+}

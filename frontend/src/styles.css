@@ -1586,3 +1586,7 @@ fieldset:disabled .quiz-option { cursor: default; }
 .demo-trace-list li[data-ok='false'] strong { color: var(--danger); }
 .demo-trace-list li[data-ok='true'] strong { color: var(--success); }
 .demo-trace-list li > span.muted { margin-inline-end: 6px; }
+.demo-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.demo-setting { display: flex; align-items: center; gap: 8px; }
+.demo-setting-hint { margin: 0; }
+.demo-subtitle { font-size: 0.95rem; margin: 8px 0 0; }

@@ -9,6 +9,8 @@ import { AuthService } from '../../core/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { DEMO_LOGIN, DemoAuthService, demoAuthGuard, demoAuthInterceptor, demoTraceInterceptor, safeDemoReturnUrl } from './demo-auth';
 import { DemoLoginPage } from './demo-login.pages';
+import { TranslocoService } from '@jsverse/transloco';
+import { provideDemoI18n } from './demo-i18n';
 
 const tokenBody = (token: string) => ({ accessToken: token, expiresIn: 30, user: { email: 'demo@devpath.dev', name: 'Demo learner' } });
 
@@ -19,6 +21,7 @@ function setup() {
       provideHttpClient(withInterceptors([authInterceptor, demoAuthInterceptor, demoTraceInterceptor])),
       provideHttpClientTesting(),
       { provide: API_BASE_URL, useValue: '/api' },
+      ...provideDemoI18n(),
     ],
   });
   return {
@@ -150,6 +153,7 @@ describe('login demo: login form', () => {
   it('shows inline errors and keeps the button disabled while the request is pending', async () => {
     const { backend } = setup();
     TestBed.inject(I18nService).lang.set('en');
+    await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
     const fixture = TestBed.createComponent(DemoLoginPage);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;

@@ -4,7 +4,6 @@ import { Router, Routes } from '@angular/router';
 import { progressRedirect } from './features/progress/progress-redirect';
 import { trackChoiceGuard } from './core/track.guard';
 import { accountStatusGuard, adminGuard, authGuard, guestGuard, guestMatch, ownerGuard } from './core/auth.guard';
-import { demoAuthGuard } from './features/demo-login/demo-auth';
 
 const appRoutes: Routes = [
   { path: '', loadComponent: () => import('./features/dashboard/dashboard.page'), canActivate: [trackChoiceGuard], data: { titleKey: 'nav.dashboard', helpId: 'dashboard', skin: 'snap' } },
@@ -98,10 +97,7 @@ export const routes: Routes = [
   { path: 'deploy', loadComponent: () => import('./features/deploy/deploy.page'), data: { titleKey: 'deploy.tabTitle', descriptionKey: 'deploy.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
   // The login demo of the Angular lessons: its own demo account and token, open to everyone, signed in to the site or not.
   // Its guard is the lesson's guard: a signed-out visitor goes to its login page and comes back (returnUrl).
-  { path: 'demo/login-flow', pathMatch: 'full', redirectTo: 'demo/login-flow/projects' },
-  { path: 'demo/login-flow/login', loadComponent: () => import('./features/demo-login/demo-login.pages').then(m => m.DemoLoginPage), data: { titleKey: 'demoLogin.tabTitle', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
-  { path: 'demo/login-flow/projects', canActivate: [demoAuthGuard], loadComponent: () => import('./features/demo-login/demo-login.pages').then(m => m.DemoProjectsPage), data: { titleKey: 'demoLogin.tabTitle', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
-  { path: 'demo/login-flow/reports', canActivate: [demoAuthGuard], loadComponent: () => import('./features/demo-login/demo-login.pages').then(m => m.DemoReportsPage), data: { titleKey: 'demoLogin.tabTitle', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
+  { path: 'demo/login-flow', loadChildren: () => import('./features/demo-login/demo.routes').then(m => m.DEMO_ROUTES), data: { titleKey: 'demoLogin.tabTitle', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
   { path: 'showcase', loadComponent: () => import('./features/deploy/showcase.page'), data: { titleKey: 'showcase.tabTitle', descriptionKey: 'showcase.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'bird' } },
   // Anonymous interview experiences: the approved list is public; telling one needs a sign-in (never stored with it).
   { path: 'interview-experiences', loadComponent: () => import('./features/interview-experiences/experiences.page'), data: { titleKey: 'experiences.tabTitle', descriptionKey: 'experiences.metaDescription', layout: 'auth', appLayoutWhenSignedIn: true, skin: 'chatgreen' } },
