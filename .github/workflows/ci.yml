@@ -26,6 +26,36 @@ jobs:
         run: dotnet test samples/minimal-api/MinimalApiSample.slnx --nologo
       - name: Test the uploads, background jobs, caching and email sample used by the Phase 4 lessons
         run: dotnet test samples/real-app-features/RealAppFeatures.slnx --nologo
+      - name: Test the TDD and WebApplicationFactory sample used by the Phase 10 lessons
+        run: dotnet test samples/testing-track/TestingTrack.slnx --nologo
+
+  e2e:
+    # The Playwright sample from the Phase 10 lessons: a real browser, headless, against the real API.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: samples/testing-track/e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: samples/testing-track/e2e/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - name: Keep the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: samples/testing-track/e2e/test-results
+          retention-days: 7
 
   frontend:
     runs-on: ubuntu-latest

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orders</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 32rem; margin: 2rem auto; padding: 0 1rem; }
+    form { display: grid; gap: .5rem; }
+    label { display: grid; gap: .25rem; }
+    input, button { font: inherit; padding: .5rem; }
+    [role=alert]:empty { display: none; }
+    [role=alert] { color: #b00020; }
+  </style>
+</head>
+<body>
+  <h1>Orders</h1>
+  <form id="new-order">
+    <label>Customer <input name="customer" autocomplete="off"></label>
+    <label>Reference <input name="reference" autocomplete="off"></label>
+    <label>Total <input name="total" type="number" step="0.01"></label>
+    <button type="submit">Add order</button>
+    <p role="alert"></p>
+  </form>
+  <h2>All orders</h2>
+  <ul data-testid="orders"></ul>
+  <script>
+    const form = document.getElementById('new-order');
+    const list = document.querySelector('[data-testid=orders]');
+    const alertBox = document.querySelector('[role=alert]');
+
+    async function load() {
+      const orders = await (await fetch('/api/orders')).json();
+      list.replaceChildren(...orders.map(o => {
+        const li = document.createElement('li');
+        li.textContent = `${o.reference} — ${o.customer} — ${o.total.toFixed(2)}`;
+        return li;
+      }));
+    }
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      alertBox.textContent = '';
+      const data = new FormData(form);
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customer: data.get('customer'), reference: data.get('reference'), total: Number(data.get('total')) }),
+      });
+      if (!response.ok) {
+        const problem = await response.json();
+        alertBox.textContent = problem.errors ? Object.values(problem.errors).flat().join(' ') : problem.detail;
+        return;
+      }
+      form.reset();
+      await load();
+    });
+
+    load();
+  </script>
+</body>
+</html>

@@ -5224,6 +5224,72 @@
       "description": "🎯 تعلم Integration Testing واختبار API بطريقة احترافية في 10 دقائق! في الدرس الخامس عشر من كورس QA الشامل، نتعمق في عالم اختبار التكامل Integration Testing ونتعلم كيف نختبر التطبيقات من الداخل بدون الحاجة للواجهة الرسومية."
     }
   ],
+  "test-tdd": [
+    {
+      "videoId": "6hf8TgQaW9c",
+      "title": "Test Driven Development (TDD) The Red-Green-Refactor Cycle",
+      "channel": "Rhys Teaches Programming",
+      "language": "en"
+    },
+    {
+      "videoId": "7YghGdGE7d0",
+      "title": "Mastering .NET Development with TDD with XUNIT",
+      "channel": "Mohamad Lawand",
+      "language": "en"
+    },
+    {
+      "videoId": "i7aF_8pDCBg",
+      "title": "The Test Pyramid and TDD: Tutorial for Beginners using C#.Net",
+      "channel": "Foad Alavi",
+      "language": "en"
+    }
+  ],
+  "test-webapplicationfactory": [
+    {
+      "videoId": "DXlmLrkP90E",
+      "title": "ASP.NET Core Integration Testing: WebApplicationFactory + Testcontainers Done Right",
+      "channel": "Jeff Zuerlein",
+      "language": "en"
+    },
+    {
+      "videoId": "zaRM0iIhJvs",
+      "title": "Master ASP.NET Core Integration Testing: Learn How TestContainers and WebApplicationFactory Can Help",
+      "channel": "Foad Alavi",
+      "language": "en"
+    }
+  ],
+  "test-playwright-e2e": [
+    {
+      "videoId": "wawbt1cATsk",
+      "title": "Playwright with TypeScript : Learn Playwright Automation Tutorial from Scratch [6 Hours]",
+      "channel": "TestMu AI (Formerly LambdaTest)",
+      "language": "en"
+    },
+    {
+      "videoId": "ziuIDwX18h4",
+      "title": "Playwright with TypeScript | Setup Environment & Writing Tests ( Session 1)",
+      "channel": "SDET- QA",
+      "language": "en"
+    },
+    {
+      "videoId": "k4EsUFlrZqo",
+      "title": "Playwright TypeScript #1 Full Course Overview | Playwright Testing Tutorial",
+      "channel": "Testers Talk",
+      "language": "en"
+    },
+    {
+      "videoId": "afxvu3DlT2w",
+      "title": "1- Playwright | Introduction (Arabic - بالعربي)",
+      "channel": "Mohamed Bakry",
+      "language": "ar"
+    },
+    {
+      "videoId": "qvZzsqcINSU",
+      "title": "5- Playwright | Writing the First Test (Arabic - بالعربي)",
+      "channel": "Mohamed Bakry",
+      "language": "ar"
+    }
+  ],
   "test-angular-components": [
     {
       "videoId": "ibatZSCgXLY",

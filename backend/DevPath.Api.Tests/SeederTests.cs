@@ -38,10 +38,10 @@ public class SeederTests : IAsyncLifetime
         // The published .NET roadmap, and the Android roadmap as a draft that only the main administrator sees (seen
         // here because the seeder's context shows drafts).
         Assert.Equal(15, await _db.TrackPhases.CountAsync(tp => tp.Track.Slug == "dotnet-fullstack"));
-        Assert.Equal(182, await _db.Topics.CountAsync(t => _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "dotnet-fullstack")));
+        Assert.Equal(185, await _db.Topics.CountAsync(t => _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "dotnet-fullstack")));
         Assert.Equal(14, await _db.TrackPhases.CountAsync(tp => tp.Track.Slug == "android-developer"));
         Assert.Equal(15, await _db.Phases.CountAsync(p => !p.IsDraft));
-        Assert.Equal(182, await _db.Topics.CountAsync(t => !t.IsDraft));
+        Assert.Equal(185, await _db.Topics.CountAsync(t => !t.IsDraft));
         Assert.Equal(99, await _db.Topics.CountAsync(t => t.IsDraft && _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "android-developer")));
         // The AI roadmap was removed: none of its phases are left.
         Assert.False(await _db.Phases.AnyAsync(p => DbSeeder.RetiredPhaseSlugs.Contains(p.Slug)));
@@ -196,7 +196,7 @@ public class SeederTests : IAsyncLifetime
         try
         {
             await Seeder().SeedAsync(oldDir);
-            Assert.Equal(175, await _db.Topics.CountAsync(t => _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "dotnet-fullstack")));
+            Assert.Equal(178, await _db.Topics.CountAsync(t => _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "dotnet-fullstack")));
             Assert.False(await _db.Topics.AnyAsync(t => newSlugs.Contains(t.Slug)));
 
             // Topics right next to where the new ones go, so their Order values shift.
@@ -210,7 +210,7 @@ public class SeederTests : IAsyncLifetime
 
             await Seeder().SeedAsync();
 
-            Assert.Equal(182, await _db.Topics.CountAsync(t => _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "dotnet-fullstack")));
+            Assert.Equal(185, await _db.Topics.CountAsync(t => _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "dotnet-fullstack")));
             var after = await _db.Topics.Where(t => tracked.Contains(t.Slug)).ToDictionaryAsync(t => t.Slug, t => t.Id);
             Assert.Equal(before, after); // same ids, so progress still points at the same topics
             var progress = await _db.TopicProgress.IgnoreQueryFilters().Include(p => p.Topic).ToListAsync();

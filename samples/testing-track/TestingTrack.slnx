@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Checkout/Checkout.csproj" />
+  <Project Path="Checkout.Tests/Checkout.Tests.csproj" />
+  <Project Path="Orders.Api/Orders.Api.csproj" />
+  <Project Path="Orders.Api.Tests/Orders.Api.Tests.csproj" />
+</Solution>

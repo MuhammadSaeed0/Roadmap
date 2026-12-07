@@ -945,6 +945,62 @@
     "topicSlug": "test-integration"
   },
   {
+    "term": "test-driven development",
+    "arabic": "التطوير بقيادة الاختبارات (TDD)",
+    "shortEn": "Writing a failing test before the code, then the least code to pass it, then refactoring: red, green, refactor.",
+    "shortAr": "إنك تكتب test بيفشل قبل الكود، وبعدين أقل كود يخليه ينجح، وبعدين refactor: red وgreen وrefactor.",
+    "topicSlug": "test-tdd"
+  },
+  {
+    "term": "red-green-refactor",
+    "arabic": "لفّة الأحمر والأخضر والتحسين",
+    "shortEn": "The TDD loop: see a new test fail, make it pass, then clean up with all tests green.",
+    "shortAr": "لفّة الـ TDD: تشوف test جديد بيفشل، وتخليه ينجح، وبعدين تنضّف والـ tests كلها خضرا.",
+    "topicSlug": "test-tdd"
+  },
+  {
+    "term": "test list",
+    "arabic": "قايمة الاختبارات",
+    "shortEn": "A short list of behaviours still to test, in plain words, that drives the next TDD cycle.",
+    "shortAr": "قايمة قصيرة بالسلوكيات اللي لسه هتتختبر، بكلام عادي، وهي اللي بتحدد لفّة الـ TDD الجاية.",
+    "topicSlug": "test-tdd"
+  },
+  {
+    "term": "WebApplicationFactory",
+    "arabic": "مصنع تطبيق الويب للاختبار (WebApplicationFactory)",
+    "shortEn": "An ASP.NET Core testing class that starts your real app on an in-memory server and gives tests an HttpClient.",
+    "shortAr": "class اختبار في ASP.NET Core بتشغّل التطبيق الحقيقي على server في الميموري، وبتدّي الـ tests HttpClient.",
+    "topicSlug": "test-webapplicationfactory"
+  },
+  {
+    "term": "Testcontainers",
+    "arabic": "حاويات الاختبار (Testcontainers)",
+    "shortEn": "A library that starts real services such as SQL Server in Docker for a test run and removes them after.",
+    "shortAr": "مكتبة بتشغّل services حقيقية زي SQL Server جوه Docker وقت الـ tests، وبتشيلها بعدها.",
+    "topicSlug": "test-webapplicationfactory"
+  },
+  {
+    "term": "Playwright",
+    "arabic": "بلاي رايت (Playwright)",
+    "shortEn": "A browser automation and testing tool that drives Chromium, Firefox and WebKit through your app like a user.",
+    "shortAr": "أداة لتشغيل المتصفح أوتوماتيك واختباره، بتسوق Chromium وFirefox وWebKit جوه تطبيقك زي المستخدم.",
+    "topicSlug": "test-playwright-e2e"
+  },
+  {
+    "term": "locator",
+    "arabic": "محدِّد العنصر (Locator)",
+    "shortEn": "A Playwright description of how to find an element, such as by label or role, resolved each time it is used.",
+    "shortAr": "وصف في Playwright لطريقة إيجاد عنصر، زي بالـ label أو الـ role، وبيدوّر عليه من جديد كل مرة بيتستخدم.",
+    "topicSlug": "test-playwright-e2e"
+  },
+  {
+    "term": "headless browser",
+    "arabic": "متصفح من غير واجهة (Headless)",
+    "shortEn": "A browser that runs without a window, used by CI to run end-to-end tests.",
+    "shortAr": "متصفح بيشتغل من غير شباك، والـ CI بيستخدمه عشان يشغّل الـ E2E tests.",
+    "topicSlug": "test-playwright-e2e"
+  },
+  {
     "term": "mock",
     "arabic": "الكائن البديل (Mock)",
     "shortEn": "A fake object that stands in for a real dependency in a test and records calls.",

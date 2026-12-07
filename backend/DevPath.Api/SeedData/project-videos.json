@@ -757,6 +757,30 @@
       "channel": "Ahmed Sayed"
     }
   ],
+  "p2-t22": [
+    {
+      "videoId": "DXlmLrkP90E",
+      "title": "ASP.NET Core Integration Testing: WebApplicationFactory + Testcontainers Done Right",
+      "channel": "Jeff Zuerlein"
+    },
+    {
+      "videoId": "zaRM0iIhJvs",
+      "title": "Master ASP.NET Core Integration Testing: Learn How TestContainers and WebApplicationFactory Can Help",
+      "channel": "Foad Alavi"
+    }
+  ],
+  "p2-t23": [
+    {
+      "videoId": "k4EsUFlrZqo",
+      "title": "Playwright TypeScript #1 Full Course Overview | Playwright Testing Tutorial",
+      "channel": "Testers Talk"
+    },
+    {
+      "videoId": "afxvu3DlT2w",
+      "title": "1- Playwright | Introduction (Arabic - بالعربي)",
+      "channel": "Mohamed Bakry"
+    }
+  ],
   "p3-t1": [
     {
       "videoId": "5DKMS_VnMC4",
@@ -1540,6 +1564,30 @@
       "videoId": "FzAkleNW0iM",
       "title": "What the hell is JavaScript's Intl API?",
       "channel": "Software Developer Diaries"
+    }
+  ],
+  "p3-t23": [
+    {
+      "videoId": "6hf8TgQaW9c",
+      "title": "Test Driven Development (TDD) The Red-Green-Refactor Cycle",
+      "channel": "Rhys Teaches Programming"
+    },
+    {
+      "videoId": "7YghGdGE7d0",
+      "title": "Mastering .NET Development with TDD with XUNIT",
+      "channel": "Mohamad Lawand"
+    }
+  ],
+  "p3-t24": [
+    {
+      "videoId": "ziuIDwX18h4",
+      "title": "Playwright with TypeScript | Setup Environment & Writing Tests ( Session 1)",
+      "channel": "SDET- QA"
+    },
+    {
+      "videoId": "qvZzsqcINSU",
+      "title": "5- Playwright | Writing the First Test (Arabic - بالعربي)",
+      "channel": "Mohamed Bakry"
     }
   ],
   "p4-t11": [

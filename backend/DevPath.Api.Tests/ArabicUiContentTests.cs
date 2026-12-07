@@ -125,7 +125,7 @@ public class ArabicUiContentTests(ApiFactory factory) : IClassFixture<ApiFactory
         var project = await Json(await client.GetAsync($"/api/projects/{projectId}"));
 
         var milestones = project["milestones"]!.AsArray();
-        Assert.Equal(6, milestones.Count);
+        Assert.Equal(7, milestones.Count); // stage 7 (automated tests) came after this one
         Assert.Equal("المرحلة 5 — تسجيل الدخول والصلاحيات", milestones[4]!["titleAr"]!.GetValue<string>());
         var stage = milestones[5]!;
         Assert.Equal("المرحلة 6 — الواجهة العربية", stage["titleAr"]!.GetValue<string>());
@@ -136,11 +136,11 @@ public class ArabicUiContentTests(ApiFactory factory) : IClassFixture<ApiFactory
             Assert.Equal("NotStarted", t!["status"]!.GetValue<string>());
             Assert.NotEmpty(t["topics"]!.AsArray());
         });
-        Assert.Equal(22, project["summary"]!["totalTasks"]!.GetValue<int>());
+        Assert.Equal(24, project["summary"]!["totalTasks"]!.GetValue<int>());
 
-        // One finished task of the new stage moves the percent like any other task: 1 of 22.
+        // One finished task of the new stage moves the percent like any other task: 1 of 24.
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync($"/api/project-tasks/{tasks[0]!["id"]}/progress", new { status = "Completed" })).StatusCode);
         var after = await Json(await client.GetAsync($"/api/projects/{projectId}"));
-        Assert.Equal(Math.Round(100.0 / 22, 1), Math.Round(after["summary"]!["percent"]!.GetValue<double>(), 1));
+        Assert.Equal(Math.Round(100.0 / 24, 1), Math.Round(after["summary"]!["percent"]!.GetValue<double>(), 1));
     }
 }

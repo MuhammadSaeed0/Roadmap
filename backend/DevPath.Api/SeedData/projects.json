@@ -491,6 +491,33 @@
             "criteriaAr": ["تشغيلها مرتين مش بيمسح حاجة في المرة التانية", "الفشل بيتسجّل والتشغيلة اللي بعدها بتحصل برضه", "قفل التطبيق بينهي الـ job جوه وقت الـ shutdown", "مفيش .Result ولا .Wait() في أي حتة في الـ job"]
           }
         ]
+      },
+      {
+        "key": "p2-m6",
+        "titleEn": "Milestone 6 — Automated tests",
+        "titleAr": "المرحلة 6 — الاختبارات الأوتوماتيك",
+        "descriptionEn": "Prove the API works the way a client uses it: integration tests against a real database, and one Playwright test that calls the running API like a partner would.",
+        "descriptionAr": "اثبت إن الـ API شغال بالطريقة اللي الـ client بيستخدمه بيها: integration tests على داتابيز حقيقية، وtest واحد بـ Playwright بينادي الـ API وهو شغال زي ما الشريك بيعمل.",
+        "tasks": [
+          {
+            "key": "p2-t22", "minutes": 60, "priority": "High", "topics": ["test-webapplicationfactory", "test-integration"],
+            "titleEn": "API integration tests with a real database",
+            "titleAr": "integration tests للـ API على داتابيز حقيقية",
+            "descriptionEn": "Add an Inventory.Api.Tests project with a WebApplicationFactory<Program> that gives each test class its own database (a SQLite file, or SQL Server from Testcontainers in CI) and a fixed TimeProvider. Test creating a product, a duplicate SKU, a stock change that would go below zero, and an unknown id.",
+            "descriptionAr": "ضيف مشروع Inventory.Api.Tests فيه WebApplicationFactory<Program> بيدّي كل class اختبار داتابيز خاصة بيه (ملف SQLite، أو SQL Server من Testcontainers في الـ CI) وTimeProvider ثابت. واختبر إضافة منتج، وSKU مكرر، وتغيير مخزون هينزّله تحت الصفر، وid مش موجود.",
+            "criteriaEn": ["POST returns 201 with a Location header and the row is read back with a fresh DbContext", "A duplicate SKU returns 409 because the unique index refuses it", "Stock below zero returns 400 and the stock is unchanged", "Tests pass in any order and in parallel"],
+            "criteriaAr": ["الـ POST بيرجّع 201 ومعاه Location header، والصف بيتقري تاني بـ DbContext جديد", "الـ SKU المكرر بيرجّع 409 لأن الـ unique index بيرفضه", "المخزون تحت الصفر بيرجّع 400 والمخزون مبيتغيرش", "الـ tests بتنجح بأي ترتيب ومع بعض في نفس الوقت"]
+          },
+          {
+            "key": "p2-t23", "minutes": 45, "priority": "Medium", "topics": ["test-playwright-e2e"],
+            "titleEn": "A Playwright API test in CI",
+            "titleAr": "API test بـ Playwright في الـ CI",
+            "descriptionEn": "Add an e2e folder with Playwright. webServer starts the API on its own database; one test uses the request fixture to create a product, change its stock and read the low-stock report. Run it headless in a separate CI job and upload traces when it fails.",
+            "descriptionAr": "ضيف فولدر e2e فيه Playwright. والـ webServer بيشغّل الـ API على داتابيز خاصة بيه، وtest واحد بيستخدم الـ request fixture عشان يضيف منتج، ويغيّر المخزون بتاعه، ويقرا تقرير المخزون القليل. وشغّله headless في CI job منفصل، وارفع الـ traces لما يفشل.",
+            "criteriaEn": ["npx playwright test starts the API by itself and stops it after", "The test creates its own data with unique values", "The CI job installs the browser with --with-deps and runs headless", "A wrong URL in the test fails with a clear message"],
+            "criteriaAr": ["الـ npx playwright test بيشغّل الـ API لوحده ويقفله بعدها", "الـ test بيعمل البيانات بتاعته بقيم فريدة", "الـ CI job بيسطّب المتصفح بـ --with-deps وبيشتغل headless", "الـ URL الغلط في الـ test بيفشل برسالة واضحة"]
+          }
+        ]
       }
     ]
   },
@@ -799,6 +826,33 @@
             "descriptionAr": "اكتب لكل رسالة عربي فيها عدد الست صيغ جمع بتاعتها، واختار منهم بـ Intl.PluralRules، وبعدين ضيف tests بتقارن مفاتيح الملفين والـ placeholders، وبتعرض كل صفحة باللغتين.",
             "criteriaEn": ["0, 1, 2, 3, 11 and 100 tasks read correctly in Arabic", "A key in one language only fails the tests", "A page that shows a raw key fails the tests"],
             "criteriaAr": ["0 و1 و2 و3 و11 و100 مهمة بيتقروا صح بالعربي", "مفتاح موجود في لغة واحدة بس بيوقّع الاختبارات", "صفحة بتعرض مفتاح من غير ترجمة بتوقّع الاختبارات"]
+          }
+        ]
+      },
+      {
+        "key": "p3-m7",
+        "titleEn": "Milestone 7 — Automated tests",
+        "titleAr": "المرحلة 7 — الاختبارات الأوتوماتيك",
+        "descriptionEn": "Lock in the login flow and the main screen: an integration test of the auth API calls through the real interceptors, and a Playwright test that signs in and creates a project.",
+        "descriptionAr": "ثبّت رحلة الدخول والشاشة الأساسية: integration test لطلبات الـ auth API بيعدّي على الـ interceptors الحقيقية، وtest بـ Playwright بيعمل login وبيضيف مشروع.",
+        "tasks": [
+          {
+            "key": "p3-t23", "minutes": 50, "priority": "High", "topics": ["test-tdd", "test-angular-services"],
+            "titleEn": "Auth API integration test, written first",
+            "titleAr": "integration test للـ auth API مكتوب الأول",
+            "descriptionEn": "Write the test before the fix: with TestBed, the real AuthService, interceptors and fake backend, and no mocks, a request with an expired token must refresh once and retry, and a failed refresh must sign the user out. See it red, then make it green.",
+            "descriptionAr": "اكتب الـ test قبل التصليح: بـ TestBed، والـ AuthService الحقيقي، والـ interceptors، والـ fake backend، ومن غير mocks، الطلب اللي الـ token بتاعه خلص لازم يعمل refresh مرة واحدة ويعيد المحاولة، والـ refresh الفاشل لازم يعمل logout. شوفه أحمر، وبعدين خليه أخضر.",
+            "criteriaEn": ["The test fails before the change and passes after it", "Two parallel requests with an expired token cause one refresh call", "A failed refresh clears the token and goes to /login", "No HttpClient or service is mocked"],
+            "criteriaAr": ["الـ test بيفشل قبل التغيير وبينجح بعده", "طلبين مع بعض بـ token خلصان بيعملوا refresh call واحدة بس", "الـ refresh الفاشل بيمسح الـ token وبيروح لـ /login", "مفيش HttpClient ولا service معمولها mock"]
+          },
+          {
+            "key": "p3-t24", "minutes": 50, "priority": "High", "topics": ["test-playwright-e2e"],
+            "titleEn": "Playwright test: sign in and create a project",
+            "titleAr": "test بـ Playwright: login وإضافة مشروع",
+            "descriptionEn": "Start ng serve from playwright.config.ts and write one test that signs in with the demo user, creates a project with a unique name and sees it in the list, plus one for a wrong password. Use getByLabel and getByRole, run headless in CI and keep traces on failure.",
+            "descriptionAr": "شغّل ng serve من playwright.config.ts، واكتب test بيعمل login بالمستخدم التجريبي، ويضيف مشروع باسم فريد، ويشوفه في الليستة، وtest تاني للباسورد الغلط. استخدم getByLabel وgetByRole، وشغّل headless في الـ CI، واحتفظ بالـ traces مع الفشل.",
+            "criteriaEn": ["No waitForTimeout anywhere", "Renaming a label makes the test fail within five seconds with the label in the message", "The test passes in Arabic too, by switching the language first", "The CI job runs headless and uploads test-results on failure"],
+            "criteriaAr": ["مفيش waitForTimeout في أي حتة", "تغيير اسم label بيخلي الـ test يفشل في خلال خمس ثواني واسم الـ label في الرسالة", "الـ test بينجح بالعربي كمان، بعد ما يغيّر اللغة الأول", "الـ CI job بيشتغل headless وبيرفع test-results لما يفشل"]
           }
         ]
       }

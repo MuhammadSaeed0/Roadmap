@@ -141,7 +141,7 @@ public class RealAppFeaturesContentTests(ApiFactory factory) : IClassFixture<Api
         var project = await Json(await client.GetAsync($"/api/projects/{projectId}"));
 
         var milestones = project["milestones"]!.AsArray();
-        Assert.Equal(5, milestones.Count);
+        Assert.Equal(6, milestones.Count); // stage 6 (automated tests) came after this one
         Assert.Equal("المرحلة 4 — الجاهزية للإنتاج", milestones[3]!["titleAr"]!.GetValue<string>());
         var stage = milestones[4]!;
         Assert.Equal("المرحلة 5 — ميزات التطبيق الحقيقية", stage["titleAr"]!.GetValue<string>());
@@ -152,16 +152,16 @@ public class RealAppFeaturesContentTests(ApiFactory factory) : IClassFixture<Api
             Assert.Equal("NotStarted", t!["status"]!.GetValue<string>());
             Assert.NotEmpty(t["topics"]!.AsArray());
         });
-        Assert.Equal(21, project["summary"]!["totalTasks"]!.GetValue<int>());
+        Assert.Equal(23, project["summary"]!["totalTasks"]!.GetValue<int>());
 
         // The change requests keep their thresholds.
         var unlockAt = await DbAsync(db => db.ProjectTasks.Where(t => t.Milestone.Project.Slug == "inventory-api" && t.IsChangeRequest)
             .OrderBy(t => t.Key).Select(t => t.UnlockAtPercent).ToListAsync());
         Assert.Equal([30, 50, 70, 85], unlockAt);
 
-        // One finished task of the new stage moves the percent like any other task: 1 of 21.
+        // One finished task of the new stage moves the percent like any other task: 1 of 23.
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync($"/api/project-tasks/{tasks[0]!["id"]}/progress", new { status = "Completed" })).StatusCode);
         var after = await Json(await client.GetAsync($"/api/projects/{projectId}"));
-        Assert.Equal(Math.Round(100.0 / 21, 1), Math.Round(after["summary"]!["percent"]!.GetValue<double>(), 1));
+        Assert.Equal(Math.Round(100.0 / 23, 1), Math.Round(after["summary"]!["percent"]!.GetValue<double>(), 1));
     }
 }
