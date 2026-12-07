@@ -764,5 +764,77 @@
       "أضف وضع تعديل لمصروف موجود.",
       "أضف عرضًا شهريًا بزرّي الشهر السابق والتالي."
     ]
+  },
+  {
+    "key": "ng-lab-logical-css",
+    "type": "Coding",
+    "topic": "ng-rtl-layout",
+    "difficulty": "Intermediate",
+    "minutes": 20,
+    "titleEn": "Convert CSS to logical properties",
+    "titleAr": "حوّل الـ CSS للخصائص المنطقية",
+    "problemEn": "Write toLogical(css: string): string. It takes CSS declarations separated by semicolons and returns them with physical properties replaced by logical ones, each declaration as \"name: value;\" joined by one space. Map margin-left, margin-right, padding-left, padding-right, border-left and border-right to their inline-start and inline-end versions, left and right to inset-inline-start and inset-inline-end, text-align left and right to start and end, and float left and right to inline-start and inline-end. Leave every other declaration as it is.",
+    "problemAr": "اكتب toLogical(css: string): string. بتاخد CSS declarations بينهم فاصلة منقوطة، وبترجّعهم بعد ما تبدّل الخصائص الفعلية بالمنطقية، كل declaration على شكل \"name: value;\" وبينهم مسافة واحدة. حوّل margin-left وmargin-right وpadding-left وpadding-right وborder-left وborder-right للنسخة بتاعتهم بـ inline-start وinline-end، وleft وright لـ inset-inline-start وinset-inline-end، وقيم text-align اللي هي left وright لـ start وend، وقيم float اللي هي left وright لـ inline-start وinline-end. وأي declaration تاني سيبه زي ما هو.",
+    "expectedEn": "toLogical(\"margin-left: 8px;\") is \"margin-inline-start: 8px;\", toLogical(\"padding-right: 4px; text-align: left;\") is \"padding-inline-end: 4px; text-align: start;\" and \"margin-top: 2px; color: red;\" stays the same.",
+    "expectedAr": "toLogical(\"margin-left: 8px;\") بترجّع \"margin-inline-start: 8px;\"، وtoLogical(\"padding-right: 4px; text-align: left;\") بترجّع \"padding-inline-end: 4px; text-align: start;\"، و\"margin-top: 2px; color: red;\" بتفضل زي ما هي.",
+    "hintsEn": [
+      "Split on \";\", trim each part and drop the empty ones, then split each declaration at the first \":\".",
+      "Keep two lookup tables: one for property names and one for the values of text-align and float."
+    ],
+    "hintsAr": [
+      "قسّم على \";\"، واعمل trim لكل جزء وشيل الفاضي، وبعدين قسّم كل declaration عند أول \":\".",
+      "اعمل جدولين: واحد لأسامي الخصائص، وواحد لقيم text-align وfloat."
+    ],
+    "solutionEn": "A table maps each physical property name to its logical name, and a second table maps the left and right values of text-align and float. Each declaration is split at its first colon, the name and value are looked up (falling back to themselves), and the result is written back as \"name: value;\". Values such as 8px or 1px solid red pass through untouched, so only the direction changes.",
+    "solutionAr": "جدول بيحوّل اسم كل خاصية فعلية للاسم المنطقي، وجدول تاني بيحوّل قيم left وright في text-align وfloat. كل declaration بيتقسم عند أول نقطتين فوق بعض، والاسم والقيمة بيتدوّر عليهم في الجدولين (ولو مش موجودين بيفضلوا زي ما هما)، والنتيجة بتتكتب تاني على شكل \"name: value;\". والقيم زي 8px أو 1px solid red بتعدي من غير تغيير، فالاتجاه بس هو اللي بيتغير.",
+    "runner": "TypeScript"
+  },
+  {
+    "key": "ng-lab-translation-keys",
+    "type": "Coding",
+    "topic": "ng-transloco-i18n",
+    "difficulty": "Intermediate",
+    "minutes": 25,
+    "titleEn": "Compare two translation files",
+    "titleAr": "قارن ملفين ترجمة",
+    "problemEn": "Write compareTranslations(en, ar) for nested translation objects (a value is a string or another object). Flatten both to dotted keys such as orders.list.empty and return { missing, extra, placeholders }: keys in en but not in ar, keys in ar but not in en, and keys in both whose {{placeholders}} differ (the set of names, in any order). Sort each list alphabetically.",
+    "problemAr": "اكتب compareTranslations(en, ar) لأوبجكتات ترجمة متداخلة (القيمة يا string يا object تاني). افرد الاتنين لمفاتيح بنقط زي orders.list.empty، ورجّع { missing, extra, placeholders }: المفاتيح اللي في en ومش في ar، والمفاتيح اللي في ar ومش في en، والمفاتيح اللي في الاتنين بس الـ {{placeholders}} بتاعتها مختلفة (مجموعة الأسامي، بأي ترتيب). ورتّب كل list أبجديًا.",
+    "expectedEn": "For en { a: \"A\", b: { c: \"Hi {{name}}\" } } and ar { b: { c: \"أهلًا\" }, d: \"د\" } the result is { missing: [\"a\"], extra: [\"d\"], placeholders: [\"b.c\"] }.",
+    "expectedAr": "لو en هو { a: \"A\", b: { c: \"Hi {{name}}\" } } وar هو { b: { c: \"أهلًا\" }, d: \"د\" } النتيجة { missing: [\"a\"], extra: [\"d\"], placeholders: [\"b.c\"] }.",
+    "hintsEn": [
+      "A recursive flatten(tree, prefix) that returns a Record<string, string> handles any depth.",
+      "/\\{\\{\\s*(\\w+)\\s*\\}\\}/g finds the placeholder names; sort and join them to compare."
+    ],
+    "hintsAr": [
+      "دالة flatten(tree, prefix) بتنادي نفسها وبترجّع Record<string, string> بتنفع لأي عمق.",
+      "الـ regex ده /\\{\\{\\s*(\\w+)\\s*\\}\\}/g بيلاقي أسامي الـ placeholders، رتّبهم واعملهم join عشان تقارن."
+    ],
+    "solutionEn": "flatten walks the object and joins the path with dots, so both files become flat maps. Missing and extra are the keys of one map that are not in the other. For keys in both, the placeholder names are collected with a regex, sorted and joined, and the key is reported when the two strings differ. Sorting every list makes the result stable whatever order the files use.",
+    "solutionAr": "الـ flatten بتمشي على الأوبجكت وبتوصّل المسار بالنقط، فالملفين بيبقوا maps مفرودة. والـ missing والـ extra هما المفاتيح اللي في map ومش في التانية. وللمفاتيح اللي في الاتنين، أسامي الـ placeholders بتتجمع بـ regex وتترتب وتتعمل join، والمفتاح بيتكتب في النتيجة لو الاتنين مختلفين. وترتيب كل list بيخلّي النتيجة ثابتة مهما كان ترتيب الملفات.",
+    "runner": "TypeScript"
+  },
+  {
+    "key": "ng-lab-arabic-counts",
+    "type": "Coding",
+    "topic": "ng-arabic-typography-numbers",
+    "difficulty": "Intermediate",
+    "minutes": 20,
+    "titleEn": "Arabic counts with the right plural and digits",
+    "titleAr": "أعداد بالعربي بصيغة الجمع والأرقام الصح",
+    "problemEn": "Write formatTasks(n: number, digits: \"latn\" | \"arab\"): string that writes a number of tasks in Arabic. Use the forms: zero \"ولا مهمة\", one \"مهمة واحدة\", two \"مهمتين\", few \"{n} مهام\", many \"{n} مهمة\" and other \"{n} مهمة\", where {n} is the number formatted for ar-EG with the given digits. Choose the form with Intl.PluralRules.",
+    "problemAr": "اكتب formatTasks(n: number, digits: \"latn\" | \"arab\"): string بتكتب عدد المهام بالعربي. استخدم الصيغ دي: zero «ولا مهمة»، وone «مهمة واحدة»، وtwo «مهمتين»، وfew «{n} مهام»، وmany «{n} مهمة»، وother «{n} مهمة»، و{n} هو الرقم متنسّق لـ ar-EG بنوع الأرقام اللي اتبعت. واختار الصيغة بـ Intl.PluralRules.",
+    "expectedEn": "formatTasks(0, \"latn\") is \"ولا مهمة\", formatTasks(3, \"latn\") is \"3 مهام\", formatTasks(10, \"arab\") is \"١٠ مهام\", formatTasks(11, \"latn\") is \"11 مهمة\" and formatTasks(1000, \"arab\") is \"١٬٠٠٠ مهمة\".",
+    "expectedAr": "formatTasks(0, \"latn\") بترجّع «ولا مهمة»، وformatTasks(3, \"latn\") بترجّع «3 مهام»، وformatTasks(10, \"arab\") بترجّع «١٠ مهام»، وformatTasks(11, \"latn\") بترجّع «11 مهمة»، وformatTasks(1000, \"arab\") بترجّع «١٬٠٠٠ مهمة».",
+    "hintsEn": [
+      "new Intl.PluralRules(\"ar\").select(n) returns zero, one, two, few, many or other.",
+      "new Intl.NumberFormat(\"ar-EG\", { numberingSystem: digits }).format(n) gives the digits and the separator."
+    ],
+    "hintsAr": [
+      "new Intl.PluralRules(\"ar\").select(n) بترجّع zero أو one أو two أو few أو many أو other.",
+      "new Intl.NumberFormat(\"ar-EG\", { numberingSystem: digits }).format(n) بتدّيك الأرقام والفاصل."
+    ],
+    "solutionEn": "Keep the six forms in an object keyed by plural category, select the category with Intl.PluralRules for Arabic, format the number with Intl.NumberFormat for ar-EG and the chosen numberingSystem, and replace {n} in the form. Nothing replaces digits by hand, so 1000 gets the Arabic thousands separator ٬ and Western digits stay Western.",
+    "solutionAr": "خلّي الست صيغ في أوبجكت مفاتيحه أسامي صيغ الجمع، واختار الصيغة بـ Intl.PluralRules للعربي، ونسّق الرقم بـ Intl.NumberFormat لـ ar-EG والـ numberingSystem المختار، وحط الرقم مكان {n} في الصيغة. مفيش حاجة بتبدّل الأرقام باليد، فالـ 1000 بتاخد فاصل الآلاف العربي ٬، والأرقام الغربية بتفضل غربية.",
+    "runner": "TypeScript"
   }
 ]

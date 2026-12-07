@@ -21,6 +21,7 @@ public partial class TutorialContentTests
         "fs-login-logout", "fs-interceptors-guards", "fs-refresh-tokens",
         // Minimal APIs and OpenAPI/Swagger (2026-12-07), also written deep.
         "api-minimal-apis", "api-openapi-swagger",
+        "ng-rtl-layout", "ng-transloco-i18n", "ng-arabic-typography-numbers",
     ];
 
     private const int MinArabicWords = 250;
