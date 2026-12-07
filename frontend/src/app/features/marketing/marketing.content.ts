@@ -3,7 +3,7 @@
  * app (the images live in public/marketing), so the kit is the same on every device and survives restarts.
  *
  * Every claim matches the app as of 2026-12-07 (real app features): 15 phases and 178 topics with lessons, 800+ Arabic and English videos,
- * 265 exercises (every topic has at least one), phase certificates, 128 auto-checked challenges, 66 Project library projects, 4 main projects, 1,081 interview questions, the CV builder
+ * 265 exercises (every topic has at least one), phase certificates, 128 auto-checked challenges, 66 Project library projects, 4 main projects, 1,155 interview questions, the CV builder
  * (PDF or Word), the in-browser code runner and the Developer Level page. Update the numbers if the content changes.
  *
  * Arabic lines put U+200E (left-to-right mark) next to ".NET" and "C#" so Facebook does not flip the dot or the "#".
