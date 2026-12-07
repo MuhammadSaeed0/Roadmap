@@ -4,12 +4,32 @@ import { ApiService } from '../../core/api.service';
 import { MAX_TERMS_PER_LESSON, markTerms, termMatcher } from '../../core/glossary';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { GlossaryTerm, Lesson } from '../../core/models';
-import { TopicTutorialComponent, inlineSpans } from './topic-tutorial.component';
+import { TopicTutorialComponent, inlineSpans, lessonBlocks } from './topic-tutorial.component';
 
 const term = (t: string, topicId = 50): GlossaryTerm =>
   ({ term: t, arabic: 'عربي ' + t, shortEn: `Meaning of ${t}.`, shortAr: `معنى ${t}.`, topicId, topicSlug: 's' + topicId, topicTitleEn: 'Topic ' + topicId, topicTitleAr: 'موضوع ' + topicId });
 
 const glossary = [term('index', 51), term('clustered index', 52), term('interface', 53), term('repository (Git)', 54), term('LINQ', 7)];
+
+describe('lessonBlocks', () => {
+  it('reads a pipe table: header, separator skipped, code cells kept', () => {
+    const blocks = lessonBlocks([
+      'Compare:', '',
+      '| Task | Controller | Minimal API |',
+      '|---|---|---|',
+      '| Get one | `[HttpGet("{id}")]` | `MapGet("/{id}")` |', '',
+      'After.',
+    ].join('\n'));
+    expect(blocks.map(b => b.kind)).toEqual(['p', 'table', 'p']);
+    expect(blocks[1].head).toEqual(['Task', 'Controller', 'Minimal API']);
+    expect(blocks[1].rows!.length).toBe(1);
+    expect(blocks[1].rows![0][2]).toEqual([{ text: 'MapGet("/{id}")', code: true }]);
+  });
+
+  it('keeps a single line that starts with a pipe as a paragraph', () => {
+    expect(lessonBlocks('| not a table').map(b => b.kind)).toEqual(['p']);
+  });
+});
 
 describe('Glossary terms in lessons', () => {
   it('marks only the first use of each term, prefers the longer term and never touches code', () => {

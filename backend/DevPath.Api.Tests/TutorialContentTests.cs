@@ -19,6 +19,8 @@ public partial class TutorialContentTests
         "api-validation", "linq-fundamentals", "api-dependency-injection", "ng-routing", "linq-deferred-execution",
         // The login flow topics (2026-12-07) were written deep from the start.
         "fs-login-logout", "fs-interceptors-guards", "fs-refresh-tokens",
+        // Minimal APIs and OpenAPI/Swagger (2026-12-07), also written deep.
+        "api-minimal-apis", "api-openapi-swagger",
     ];
 
     private const int MinArabicWords = 250;
