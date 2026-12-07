@@ -147,8 +147,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
   return next(request.clone({ withCredentials: true })).pipe(
     catchError((error: unknown) => {
-      // /auth/* answers 401 for a wrong password too; that isn't an ended session.
-      if (error instanceof HttpErrorResponse && !request.url.startsWith(`${base}/auth/`)) {
+      // /auth/* answers 401 for a wrong password too; that isn't an ended session. /demo/* is the login demo, with its
+      // own demo account and token: its 401s say nothing about the site's session.
+      if (error instanceof HttpErrorResponse && !request.url.startsWith(`${base}/auth/`) && !request.url.startsWith(`${base}/demo/`)) {
         if (error.status === 401) auth.sessionEnded();
         // Suspended or demoted while the app was open: re-read the account so the app shows its status page.
         if (error.status === 403 && /^account_/.test(String((error.error as { code?: string } | null)?.code ?? ''))) auth.accessBlocked();
