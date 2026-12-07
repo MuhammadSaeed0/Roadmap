@@ -22,7 +22,7 @@ export type InterviewCategory =
   | 'CSharp' | 'DotNet' | 'AspNetCore' | 'EfCore' | 'SqlServer' | 'TypeScript'
   | 'Angular' | 'RestApi' | 'Testing' | 'Git' | 'FullStackDesign'
   | 'DataStructures' | 'Algorithms' | 'ObjectOrientedDesign' | 'SystemDesign' | 'Concurrency' | 'Behavioral' | 'DevOps'
-  | 'Kotlin' | 'Android' | 'Compose';
+  | 'Kotlin' | 'Android' | 'Compose' | 'ProblemSolving';
 export type InterviewRating = 'NeedReview' | 'Partial' | 'Confident';
 export type DayOfWeek = 'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday';
 
@@ -36,7 +36,7 @@ export const HIDDEN_FILTER_SKILLS: readonly SkillArea[] = ['AI', 'Kotlin', 'Andr
 /** The skills offered in the skill filters on /resources and /project-library. */
 export const FILTER_SKILLS: SkillArea[] = SKILLS.filter(s => !HIDDEN_FILTER_SKILLS.includes(s));
 export const INTERVIEW_CATEGORIES: InterviewCategory[] = ['CSharp', 'DotNet', 'AspNetCore', 'EfCore', 'SqlServer', 'TypeScript', 'Angular', 'RestApi', 'Testing', 'Git', 'FullStackDesign',
-  'DataStructures', 'Algorithms', 'ObjectOrientedDesign', 'SystemDesign', 'Concurrency', 'Behavioral', 'DevOps',
+  'DataStructures', 'Algorithms', 'ProblemSolving', 'ObjectOrientedDesign', 'SystemDesign', 'Concurrency', 'Behavioral', 'DevOps',
   'Kotlin', 'Android', 'Compose'];
 export const EXERCISE_TYPES: ExerciseType[] = ['Conceptual', 'Coding', 'Debugging', 'Practical', 'MiniProject', 'FullStack', 'Challenge', 'Scenario', 'CodeReview'];
 export const DIFFICULTIES: Difficulty[] = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];

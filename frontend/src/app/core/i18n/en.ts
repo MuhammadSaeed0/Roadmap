@@ -299,7 +299,7 @@ export const en = {
   interviewCategory: {
     CSharp: 'C#', DotNet: '.NET', AspNetCore: 'ASP.NET Core', EfCore: 'EF Core', SqlServer: 'SQL Server',
     TypeScript: 'TypeScript', Angular: 'Angular', RestApi: 'REST APIs', Testing: 'Testing', Git: 'Git', FullStackDesign: 'Full-stack design',
-    DataStructures: 'Data structures', Algorithms: 'Algorithms', ObjectOrientedDesign: 'Object-oriented design',
+    DataStructures: 'Data structures', Algorithms: 'Algorithms', ProblemSolving: 'Problem solving', ObjectOrientedDesign: 'Object-oriented design',
     SystemDesign: 'System design', Concurrency: 'Concurrency', Behavioral: 'Behavioral', DevOps: 'Cloud & DevOps',
     Kotlin: 'Kotlin', Android: 'Android', Compose: 'Jetpack Compose',
   },

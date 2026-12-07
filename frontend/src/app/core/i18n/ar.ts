@@ -300,7 +300,7 @@ export const ar: Translations = {
   interviewCategory: {
     CSharp: 'C#', DotNet: '.NET', AspNetCore: 'ASP.NET Core', EfCore: 'EF Core', SqlServer: 'SQL Server',
     TypeScript: 'TypeScript', Angular: 'Angular', RestApi: 'واجهات REST', Testing: 'الاختبار', Git: 'Git', FullStackDesign: 'تصميم Full-Stack',
-    DataStructures: 'هياكل البيانات', Algorithms: 'الخوارزميات', ObjectOrientedDesign: 'التصميم كائني التوجه',
+    DataStructures: 'هياكل البيانات', Algorithms: 'الخوارزميات', ProblemSolving: 'حل المشكلات', ObjectOrientedDesign: 'التصميم كائني التوجه',
     SystemDesign: 'تصميم الأنظمة', Concurrency: 'التزامن', Behavioral: 'أسئلة سلوكية', DevOps: 'السحابة و DevOps',
     Kotlin: 'لغة Kotlin', Android: 'منصة Android', Compose: 'Jetpack Compose',
   },
