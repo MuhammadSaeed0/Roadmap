@@ -2,8 +2,8 @@
  * Marketing kit for the site owner: the Facebook post and the real screenshots it uses. Everything here ships with the
  * app (the images live in public/marketing), so the kit is the same on every device and survives restarts.
  *
- * Every claim matches the app as of 2026-11-30: 14 phases and 166 topics with lessons, 700+ Arabic and English videos,
- * 253 exercises (every topic has at least one), phase certificates, 120 auto-checked challenges, 66 Project library projects, 4 main projects, 905 interview questions, the CV builder
+ * Every claim matches the app as of 2026-12-07: 15 phases and 171 topics with lessons, 800+ Arabic and English videos,
+ * 258 exercises (every topic has at least one), phase certificates, 121 auto-checked challenges, 66 Project library projects, 4 main projects, 1,066 interview questions, the CV builder
  * (PDF or Word), the in-browser code runner and the Developer Level page. Update the numbers if the content changes.
  *
  * Arabic lines put U+200E (left-to-right mark) next to ".NET" and "C#" so Facebook does not flip the dot or the "#".
@@ -39,13 +39,13 @@ export const POST_AR = `مش عارف تبدأ برمجة منين؟ ولا تا
 اللي هتلاقيه جوه 👇
 
 🧭 صفحة "قبل خارطة الطريق": لو لسه جديد خالص، تفهم البرمجة يعني إيه، وإيه مجالاتها، والأساسيات اللي تتعلمها قبل ما تختار طريقك.
-🗺️ خارطة طريق مترتبة: 14 مرحلة و166 موضوعًا، وكل موضوع ليه شرح مكتوب بالعربي وأمثلة واختبار قصير.
-🎥 أكتر من 700 فيديو عربي وإنجليزي متقسمين على المواضيع، وتختار اللغة اللي تريحك.
+🗺️ خارطة طريق مترتبة: 15 مرحلة و171 موضوعًا، وكل موضوع ليه شرح مكتوب بالعربي وأمثلة واختبار قصير.
+🎥 أكتر من 800 فيديو عربي وإنجليزي متقسمين على المواضيع، وتختار اللغة اللي تريحك.
 💻 محرر كود جوه الموقع: تكتب ${CS} و SQL وتشغّله في المتصفح من غير ما تنزّل أي برنامج.
 🧩 أكتر من 250 تمرينًا (لكل موضوع تمرين على الأقل) وأكتر من 100 تحدٍّ بيتصححوا لوحدهم.
 🏅 شهادة لكل مرحلة تخلّصها، ليها رابط تحقق وتقدر تضيفها لـ LinkedIn بضغطة.
 🛠️ مكتبة فيها 66 مشروعًا بخطوات وتلميحات، و4 مشاريع رئيسية تحطها في الـ Portfolio بتاعك.
-🎯 أكتر من 900 سؤال مقابلات عمل بإجاباتها.
+🎯 أكتر من 1000 سؤال مقابلات عمل بإجاباتها.
 📄 منشئ سيرة ذاتية بيطلّعها PDF أو Word.
 📈 صفحة "مستوى المطوّر" بتقيس مستواك من اللي أثبته فعلًا، مش من الوقت اللي قضيته.
 
@@ -68,13 +68,13 @@ I built DevPath: a free site, in English and Arabic, that takes you step by step
 What's inside 👇
 
 🧭 Pre-Roadmap: brand new? Learn what programming is, the main career fields, and the fundamentals to learn before you pick a path.
-🗺️ A clear roadmap: 14 phases and 166 topics, each with a written lesson, examples and a short quiz.
-🎥 700+ Arabic and English videos, sorted by topic, with a language filter.
+🗺️ A clear roadmap: 15 phases and 171 topics, each with a written lesson, examples and a short quiz.
+🎥 800+ Arabic and English videos, sorted by topic, with a language filter.
 💻 A code editor in the browser: write C# and SQL and run it, nothing to install.
 🧩 250+ exercises (at least one per topic) and 100+ challenges that check themselves.
 🏅 A certificate for every phase you finish, with a verify link and a one-click "Add to LinkedIn".
 🛠️ A library of 66 projects with steps and hints, plus 4 main projects for your portfolio.
-🎯 900+ interview questions with answers.
+🎯 1000+ interview questions with answers.
 📄 A CV builder that exports to PDF or Word.
 📈 A Developer Level page that measures what you have actually shown, not the time you spent.
 
@@ -106,7 +106,7 @@ export interface MarketingShot {
 /** In posting order: the cover first, then the screenshots that back the post's points. */
 export const SHOTS: readonly MarketingShot[] = [
   { file: '00-cover.jpg', device: 'cover', en: 'Cover (made from the real roadmap and Pre-Roadmap screenshots)', ar: 'الغلاف (مصنوع من لقطتي خارطة الطريق وقبل خارطة الطريق الحقيقيتين)' },
-  { file: '01-roadmap.jpg', device: 'desktop', en: 'The roadmap: 14 phases with progress', ar: 'خارطة الطريق: 14 مرحلة مع التقدم' },
+  { file: '01-roadmap.jpg', device: 'desktop', en: 'The roadmap: 15 phases with progress', ar: 'خارطة الطريق: 15 مرحلة مع التقدم' },
   { file: '02-pre-roadmap.jpg', device: 'mobile', en: 'Pre-Roadmap on a phone', ar: 'قبل خارطة الطريق على الجوال' },
   { file: '03-lesson.jpg', device: 'desktop', en: 'A topic lesson in Arabic', ar: 'درس موضوع بالعربي' },
   { file: '04-playground.jpg', device: 'desktop', en: 'C# running in the browser', ar: 'تشغيل C# في المتصفح' },
@@ -136,7 +136,7 @@ export interface KitItem {
 export const KIT_KINDS: readonly KitItem['kind'][] = ['facebook', 'reddit', 'video', 'linkedin', 'intro', 'referral'];
 
 /**
- * The 30-day growth kit (see docs/launch/growth-plan.md). Every claim matches the app as of 2026-11-25; no testimonials,
+ * The 30-day growth kit (see docs/launch/growth-plan.md). Every claim matches the app as of 2026-12-07; no testimonials,
  * no promised results. Each piece carries the tracked link of the channel it is written for.
  */
 export const KIT: readonly KitItem[] = [
@@ -152,7 +152,7 @@ export const KIT: readonly KitItem[] = [
 تقدر تقراها من غير ما تعمل حساب 👇
 ${APP_URL}/pre-roadmap?utm_source=facebook
 
-ولو قررت تكمل في ${NET} و Angular، فيه خارطة طريق كاملة من 166 موضوعًا مستنياك.`,
+ولو قررت تكمل في ${NET} و Angular، فيه خارطة طريق كاملة من 171 موضوعًا مستنياك.`,
   },
   {
     id: 'fb-certificate', kind: 'facebook', lang: 'ar', en: 'Facebook 2: phase certificates on LinkedIn', ar: 'فيسبوك 2: شهادات المراحل على LinkedIn',
@@ -174,7 +174,7 @@ ${trackedUrl('facebook')}`,
 
 جوه "مسار المبرمج" فيه محرر كود بيشغّل ${CS} و SQL و TypeScript في المتصفح نفسه، حتى من الموبايل.
 
-وكل موضوع من الـ 166 ليه تمرين على الأقل، وفيه تمارين كتير بتتصحح لوحدها وتقولك غلطت فين.
+وكل موضوع من الـ 171 ليه تمرين على الأقل، وفيه تمارين كتير بتتصحح لوحدها وتقولك غلطت فين.
 
 جرّب 👇
 ${trackedUrl('facebook')}`,
@@ -183,7 +183,7 @@ ${trackedUrl('facebook')}`,
     id: 'fb-interviews', kind: 'facebook', lang: 'ar', en: 'Facebook 4: interview questions', ar: 'فيسبوك 4: أسئلة المقابلات',
     text: `عندك إنترفيو Junior ${NET} قريب؟ 🎯
 
-جمعت أكتر من 900 سؤال مقابلات بإجاباتها في ${CS} و OOP و SQL و ASP.NET Core و Angular، ومعاهم أسئلة سلوكية (Behavioral).
+جمعت أكتر من 1000 سؤال مقابلات بإجاباتها في ${CS} و OOP و SQL و ASP.NET Core و Angular، ومعاهم أسئلة سلوكية (Behavioral).
 
 وفيه مقابلة تجريبية بتسألك أسئلة عشوائية، تفكر في إجابتك الأول وبعدين تشوف الإجابة النموذجية.
 
@@ -212,11 +212,11 @@ ${trackedUrl('facebook')}`,
     id: 'reddit-csharp', kind: 'reddit', lang: 'en', en: 'Reddit: r/csharp (feedback post)', ar: 'ريديت: طلب رأي في r/csharp',
     text: `Title: I built a free C#/.NET + Angular roadmap where every topic has a lesson and an exercise. Feedback wanted
 
-I'm a .NET developer from Egypt. Juniors around me kept asking "what do I learn, and in what order?", so I built DevPath: 14 phases, 166 topics, from variables to ASP.NET Core, EF Core, SQL and Angular.
+I'm a .NET developer from Egypt. Juniors around me kept asking "what do I learn, and in what order?", so I built DevPath: 15 phases, 171 topics, from variables to ASP.NET Core, EF Core, SQL and Angular.
 
 What might be useful to this sub:
 - Each topic has a written lesson, a short quiz and at least one exercise. Many C# exercises run against real checks in the browser.
-- 900+ interview questions with answers.
+- 1000+ interview questions with answers.
 - Everything is free, in English and Arabic. Sign-up is just an email.
 
 What I'd like feedback on: is the topic order sensible, and what's missing for someone aiming at a first junior .NET job?
@@ -253,7 +253,7 @@ Disclosure: I made a free roadmap that follows this order, with a lesson and an 
 
 الافتتاحية (أول 3 ثوانٍ، نص على الشاشة): "عايز تبقى مطوّر ${NET}؟ ده الترتيب"
 المشهد 1: صفحة خارطة الطريق، اسكرول بطيء على المراحل.
-الصوت: "14 مرحلة، من أول متغير لحد تطبيق ويب كامل بـ Angular."
+الصوت: "15 مرحلة، من أول متغير لحد تطبيق ويب كامل بـ Angular."
 المشهد 2: افتح موضوع، وورّي الدرس المكتوب بالعربي.
 الصوت: "كل موضوع ليه شرح بالعربي، وفيديوهات، واختبار قصير."
 المشهد 3: افتح تمرين، اكتب سطر، اضغط تشغيل.
@@ -280,7 +280,7 @@ Disclosure: I made a free roadmap that follows this order, with a lesson and an 
 المشهد 1: السؤال على الشاشة (مثال: الفرق بين class و struct).
 الصوت: "فكّر 5 ثوانٍ…"
 المشهد 2: الإجابة النموذجية من بنك الأسئلة.
-النهاية: "فيه أكتر من 900 سؤال زيه بإجاباتها، مجانًا. اللينك في البايو."
+النهاية: "فيه أكتر من 1000 سؤال زيه بإجاباتها، مجانًا. اللينك في البايو."
 اللينك في البايو: ${trackedUrl('youtube')}`,
   },
   {
@@ -312,9 +312,9 @@ Disclosure: I made a free roadmap that follows this order, with a lesson and an 
     text: `Juniors keep asking me the same question: "What should I learn to get my first .NET job, and in what order?"
 
 So I built DevPath, a free roadmap in English and Arabic for becoming a full-stack .NET and Angular developer:
-• 14 phases and 166 topics, each with a written lesson, a quiz and at least one exercise
+• 15 phases and 171 topics, each with a written lesson, a quiz and at least one exercise
 • A code runner in the browser for C#, SQL and TypeScript
-• 66 guided projects and 900+ interview questions
+• 66 guided projects and 1000+ interview questions
 • Phase certificates with a verification link you can add to LinkedIn
 
 It is a side project and still growing. If you mentor juniors or hire them, I'd value your view on what's missing.
@@ -329,8 +329,8 @@ ${trackedUrl('linkedin')}
 
 بنيت "مسار المبرمج": خارطة طريق مجانية بالعربي والإنجليزي من أول سطر كود لحد تطبيق ويب كامل بـ ${NET} و Angular.
 
-• 166 موضوعًا، لكل موضوع درس مكتوب واختبار وتمرين.
-• مشاريع بخطوات، وبنك فيه أكتر من 900 سؤال مقابلات.
+• 171 موضوعًا، لكل موضوع درس مكتوب واختبار وتمرين.
+• مشاريع بخطوات، وبنك فيه أكتر من 1000 سؤال مقابلات.
 • شهادة لكل مرحلة برابط تحقق.
 
 ابعته لأي حد بيسألك "أبدأ منين؟"، ولو عندك ملاحظة على ترتيب المواضيع يهمني أسمعها.
@@ -399,10 +399,10 @@ export const LEARNER_POST_AR = `لو بتدوّر على مكان تذاكر ف�
 
 موقع مجاني بالعربي والإنجليزي بيمشّيك من أول سطر كود لحد تطبيق ويب كامل بـ ${NET} و Angular:
 
-🗺️ خارطة طريق من 14 مرحلة و166 موضوعًا، لكل موضوع درس مكتوب بالعربي واختبار قصير.
+🗺️ خارطة طريق من 15 مرحلة و171 موضوعًا، لكل موضوع درس مكتوب بالعربي واختبار قصير.
 💻 محرر بيشغّل ${CS} و SQL في المتصفح، من غير ما تنزّل أي برنامج.
 🧩 أكتر من 250 تمرينًا، و66 مشروعًا بخطوات.
-🎯 أكتر من 900 سؤال مقابلات بإجاباتها.
+🎯 أكتر من 1000 سؤال مقابلات بإجاباتها.
 🏅 شهادة لكل مرحلة تخلّصها، تضيفها لـ LinkedIn.
 
 التسجيل بإيميل بس 👇
@@ -412,10 +412,10 @@ export const LEARNER_POST_EN = `Looking for a clear, step-by-step way to learn p
 
 A free site, in English and Arabic, that takes you from your first line of code to a complete web app with .NET and Angular:
 
-🗺️ A roadmap of 14 phases and 166 topics, each with a written lesson and a short quiz.
+🗺️ A roadmap of 15 phases and 171 topics, each with a written lesson and a short quiz.
 💻 A code editor that runs C# and SQL in the browser, nothing to install.
 🧩 250+ exercises and 66 step-by-step projects.
-🎯 900+ interview questions with answers.
+🎯 1000+ interview questions with answers.
 🏅 A certificate for every phase you finish, ready to add to LinkedIn.
 
 Sign up with just an email 👇
