@@ -64,6 +64,76 @@
       "prerequisites": ["api-http-rest"]
     },
     {
+      "slug": "api-minimal-apis",
+      "skill": "AspNetCore", "priority": "Core", "minutes": 50, "difficulty": "Intermediate", "requiresQuizPass": true,
+      "titleEn": "Minimal APIs",
+      "titleAr": "الـ Minimal APIs",
+      "summaryEn": "Minimal APIs map a URL and an HTTP method straight to a function with MapGet, MapPost, MapPut and MapDelete. Route groups share a prefix and settings, endpoint filters run code around the handler, and typed results such as Results<Ok<T>, NotFound> say exactly what an endpoint can return.",
+      "summaryAr": "الـ Minimal APIs بتربط عنوان وطريقة HTTP بدالة على طول، عن طريق MapGet وMapPost وMapPut وMapDelete. والـ route groups بتجمع endpoints ليها نفس البداية والإعدادات، والـ endpoint filters بتشغّل كود قبل الـ handler وبعده، والـ typed results زي Results<Ok<T>, NotFound> بتقول بالظبط الـ endpoint ممكن يرجّع إيه.",
+      "whyEn": "New .NET templates, many microservices and most recent samples use minimal APIs, and plenty of teams mix them with controllers. You will read them in real code bases and be asked in interviews when you would pick one style over the other.",
+      "whyAr": "قوالب .NET الجديدة، وخدمات صغيرة كتير، وأغلب الأمثلة الحديثة، كلها بقت بتستخدم Minimal APIs، وفيه فرق كتير بتخلطها مع الـ controllers. يعني هتقابلها في كود حقيقي، وفي الإنترفيو هيسألوك تختار أنهي طريقة وإمتى.",
+      "howEn": "Start from the controller you already know and move one action at a time: the route attribute becomes the MapGet pattern, the action becomes a handler method, and the constructor's services become handler parameters. Group the endpoints of one resource with MapGroup, put validation and logging in endpoint filters, and return TypedResults so the compiler and OpenAPI both know every possible response. Keep handlers short by calling the same services a controller would call.",
+      "howAr": "ابدأ من الـ controller اللي انت عارفه وانقل action واحد كل مرة: الـ route attribute بيبقى الـ pattern بتاع MapGet، والـ action بيبقى handler، والخدمات اللي كانت في الـ constructor بتبقى parameters في الـ handler. جمّع endpoints المورد الواحد بـ MapGroup، وحط الـ validation والـ logging في endpoint filters، ورجّع TypedResults عشان الكومبايلر والـ OpenAPI الاتنين يعرفوا كل رد ممكن. وخلّي الـ handler قصير، ينادي نفس الخدمات اللي الـ controller كان بيناديها.",
+      "exampleEn": "products.MapGet(\"/{id:int}\", (int id, ProductStore store) => store.Find(id) is { } p ? TypedResults.Ok(p) : TypedResults.NotFound()) answers GET /minimal/products/5 exactly like ProductsController.Get(5). The full runnable pair is in samples/minimal-api in the repository.",
+      "exampleAr": "السطر products.MapGet(\"/{id:int}\", (int id, ProductStore store) => store.Find(id) is { } p ? TypedResults.Ok(p) : TypedResults.NotFound()) بيرد على GET /minimal/products/5 بالظبط زي ProductsController.Get(5). والنسختين كاملين وشغالين في samples/minimal-api في الـ repository.",
+      "practiceEn": "Rewrite the five actions of your ProductsController (list, get, create, update, delete) as minimal endpoints in one route group, keep the same URLs and status codes, and add a validation filter so a bad body returns 400 before the handler runs.",
+      "practiceAr": "اكتب الخمس actions بتوع ProductsController (عرض الكل، وواحد، وإضافة، وتعديل، ومسح) كـ minimal endpoints في route group واحد، بنفس العناوين ونفس الـ status codes، وضيف validation filter عشان الـ body الغلط يرجّع 400 قبل ما الـ handler يشتغل.",
+      "challengeEn": "Write an integration test that sends the same requests to the controller and to the minimal version and fails if any status code, body or Location header differs. Then explain which style you would choose for a 40-endpoint admin API and why.",
+      "challengeAr": "اكتب integration test بيبعت نفس الطلبات للـ controller وللنسخة الـ minimal، ويفشل لو أي status code أو body أو Location header اختلف. وبعدين اشرح هتختار أنهي طريقة لـ API إدارة فيه 40 endpoint وليه.",
+      "objectivesEn": [
+        "Map GET, POST, PUT and DELETE endpoints with MapGet, MapPost, MapPut and MapDelete",
+        "Say where each handler parameter comes from: route, query, header, body or services",
+        "Share a prefix, a tag and settings across endpoints with MapGroup",
+        "Write endpoint filters for validation and logging",
+        "Return typed results such as Results<Ok<T>, NotFound> with TypedResults",
+        "Translate a controller action into its minimal API equivalent and back"
+      ],
+      "objectivesAr": [
+        "تعمل endpoints لـ GET وPOST وPUT وDELETE بـ MapGet وMapPost وMapPut وMapDelete",
+        "تعرف كل parameter في الـ handler جاي منين: المسار، أو الـ query، أو الـ header، أو الـ body، أو الخدمات",
+        "تجمع endpoints ليها نفس البداية والـ tag والإعدادات بـ MapGroup",
+        "تكتب endpoint filters للـ validation والـ logging",
+        "ترجّع typed results زي Results<Ok<T>, NotFound> باستخدام TypedResults",
+        "تحوّل action في controller للـ minimal API المقابل ليه، والعكس"
+      ],
+      "prerequisites": ["api-controllers-routing"]
+    },
+    {
+      "slug": "api-openapi-swagger",
+      "skill": "AspNetCore", "priority": "Core", "minutes": 45, "difficulty": "Intermediate", "requiresQuizPass": true,
+      "titleEn": "API documentation with OpenAPI and Swagger",
+      "titleAr": "توثيق الـ API بـ OpenAPI وSwagger",
+      "summaryEn": "OpenAPI is a JSON description of every endpoint, parameter, body and response of your API; Swagger UI turns it into a page where people can read and try each call. You will add XML comments and examples, group endpoints with tags, describe JWT bearer auth so the Authorize button works, and keep the whole thing off in production.",
+      "summaryAr": "الـ OpenAPI ملف JSON بيوصف كل endpoint في الـ API بتاعك: الـ parameters والـ body والردود. والـ Swagger UI بيحوّل الملف ده لصفحة الناس تقرا منها وتجرب كل طلب. هتضيف XML comments وأمثلة، وتجمع الـ endpoints بالـ tags، وتوصف الـ JWT bearer عشان زرار Authorize يشتغل فعلًا، وتقفل ده كله في الـ production.",
+      "whyEn": "The Angular developer, the mobile developer and the tester all start from your Swagger page, and a reviewer opening your portfolio project tries it first. A clear OpenAPI document also lets tools generate typed clients and catch breaking changes.",
+      "whyAr": "مطوّر الـ Angular ومطوّر الموبايل والـ tester كلهم بيبدأوا من صفحة الـ Swagger بتاعتك، واللي بيراجع مشروعك في الـ portfolio بيجربها الأول. وكمان ملف OpenAPI واضح بيخلّي الأدوات تعمل clients جاهزة بالأنواع، وتمسك أي تغيير يكسر اللي بيستخدموا الـ API.",
+      "howEn": "Register the generator (AddSwaggerGen, or AddOpenApi in the newer templates) and turn on GenerateDocumentationFile so /// comments reach the document. Describe responses with typed results or ProducesResponseType, add <example> values to DTO properties, and tag endpoints by resource. Add a Bearer security scheme and requirement so Swagger UI shows Authorize and sends the token. Map the document and the UI only inside if (app.Environment.IsDevelopment()).",
+      "howAr": "سجّل الـ generator (AddSwaggerGen، أو AddOpenApi في القوالب الأحدث)، وشغّل GenerateDocumentationFile عشان الـ /// comments توصل للملف. وصف الردود بالـ typed results أو بـ ProducesResponseType، وضيف قيم <example> على خصائص الـ DTOs، وحط tag لكل مورد. ضيف security scheme من نوع Bearer ومعاه requirement، عشان الـ Swagger UI يظهر زرار Authorize ويبعت التوكن. واعمل map للملف والـ UI جوه if (app.Environment.IsDevelopment()) بس.",
+      "exampleEn": "Run samples/minimal-api with dotnet run and open /swagger: call POST /api/auth/token, paste the token into Authorize, and POST /minimal/products returns 201 instead of 401. Start it with ASPNETCORE_ENVIRONMENT=Production and /swagger returns 404.",
+      "exampleAr": "شغّل samples/minimal-api بـ dotnet run وافتح /swagger. اطلب POST /api/auth/token، وحط التوكن في Authorize، وهتلاقي POST /minimal/products رجّع 201 بدل 401. ولو شغّلته بـ ASPNETCORE_ENVIRONMENT=Production هتلاقي /swagger بيرجّع 404.",
+      "practiceEn": "Document your products API: XML comments on every endpoint, an <example> on every DTO property, one tag per resource, the Bearer scheme with a working Authorize button, and Swagger only in Development.",
+      "practiceAr": "وثّق الـ API بتاع المنتجات: XML comments على كل endpoint، و<example> على كل خاصية في الـ DTOs، وtag لكل مورد، والـ Bearer scheme بزرار Authorize شغال، والـ Swagger في الـ Development بس.",
+      "challengeEn": "Write a test that loads swagger.json and fails if any operation has no summary, no tag or no documented 4xx response, then run it in CI so undocumented endpoints cannot be merged.",
+      "challengeAr": "اكتب test بيحمّل swagger.json ويفشل لو أي operation مفيهاش summary أو tag أو رد 4xx موثّق، وشغّله في الـ CI عشان محدش يقدر يدمج endpoint من غير توثيق.",
+      "objectivesEn": [
+        "Explain the difference between OpenAPI (the document) and Swagger UI (the page)",
+        "Add OpenAPI generation and Swagger UI to an ASP.NET Core API",
+        "Feed XML comments and <example> values into the document",
+        "Describe JWT bearer auth so the Authorize button sends the token",
+        "Group endpoints with tags and describe every response code",
+        "Keep Swagger UI and the document off in production"
+      ],
+      "objectivesAr": [
+        "تشرح الفرق بين الـ OpenAPI (الملف) والـ Swagger UI (الصفحة)",
+        "تضيف توليد الـ OpenAPI والـ Swagger UI لـ API في ASP.NET Core",
+        "توصّل الـ XML comments وقيم <example> للملف",
+        "توصف الـ JWT bearer عشان زرار Authorize يبعت التوكن",
+        "تجمع الـ endpoints بالـ tags وتوصف كل status code ممكن يرجع",
+        "تقفل الـ Swagger UI والملف في الـ production"
+      ],
+      "prerequisites": ["api-minimal-apis"]
+    },
+    {
       "slug": "api-dependency-injection",
       "skill": "AspNetCore", "priority": "Core", "minutes": 45,
       "titleEn": "Dependency injection",

@@ -177,6 +177,32 @@
     ]
   },
   {
+    "key": "api-lab-minimal-endpoints",
+    "type": "Challenge",
+    "topic": "api-minimal-apis",
+    "difficulty": "Intermediate",
+    "minutes": 35,
+    "titleEn": "Minimal endpoints: groups, filters and typed results",
+    "titleAr": "الـ Minimal endpoints: مجموعات وfilters وtyped results",
+    "problemEn": "MiniApi.cs is a small stand-in for ASP.NET Core minimal APIs that runs in the browser (MapGroup, MapGet, MapPost, MapPut, MapDelete, AddEndpointFilter, TypedResults and Results<T1, T2>). In ProductApi.cs, map the products API in one group \"/api/products\" with a logging filter, read each parameter from where it lives (route, body, services), return typed results, and add a validation filter to POST and PUT: Name needs 2+ characters and Price must be above 0, otherwise 400 with errors per field and the handler never runs.",
+    "problemAr": "الملف MiniApi.cs نسخة صغيرة من الـ minimal APIs بتاعة ASP.NET Core بتشتغل في المتصفح، وفيها MapGroup وMapGet وMapPost وMapPut وMapDelete وAddEndpointFilter وTypedResults وResults<T1, T2>. في ProductApi.cs اعمل الـ API بتاع المنتجات في مجموعة واحدة \"/api/products\" عليها logging filter، واقرا كل parameter من مكانه: المسار أو الـ body أو الخدمات، ورجّع typed results. وضيف validation filter على POST وPUT: الـ Name لازم يبقى حرفين أو أكتر، والـ Price أكبر من صفر، وإلا يرجع 400 فيها الأخطاء لكل خانة والـ handler ميشتغلش.",
+    "expectedEn": "GET /api/products/1 returns 200 with the keyboard, /99 and /abc return 404, a valid POST returns 201 with Location /api/products/3, a bad body returns 400 with errors for Name and Price, PUT and DELETE return 204 then 404, and the log reads \"GET /api/products/1 -> 200\".",
+    "expectedAr": "الطلب GET /api/products/1 يرجّع 200 ومعاه الكيبورد، و/99 و/abc يرجّعوا 404، والـ POST السليم يرجّع 201 والـ Location بتاعه /api/products/3، والـ body الغلط يرجّع 400 فيها أخطاء لـ Name وPrice، والـ PUT والـ DELETE يرجّعوا 204 وبعدين 404، والـ log يبقى فيه \"GET /api/products/1 -> 200\".",
+    "hintsEn": [
+      "var group = app.MapGroup(\"/api/products\").AddEndpointFilter(LogRequest); then group.MapGet(\"/{id:int}\", ctx => Get(ctx.RouteInt(\"id\"), ctx.Store));",
+      "In the validation filter, build a Dictionary<string, string[]> and return TypedResults.ValidationProblem(errors) when it has entries; otherwise return next().",
+      "The logging filter calls next() first, then adds the line using result.StatusCode."
+    ],
+    "hintsAr": [
+      "var group = app.MapGroup(\"/api/products\").AddEndpointFilter(LogRequest); وبعدها group.MapGet(\"/{id:int}\", ctx => Get(ctx.RouteInt(\"id\"), ctx.Store));",
+      "في الـ validation filter اعمل Dictionary<string, string[]>، ولو فيه أخطاء رجّع TypedResults.ValidationProblem(errors)، وإلا رجّع next().",
+      "الـ logging filter بينادي next() الأول، وبعدين يضيف السطر باستخدام result.StatusCode."
+    ],
+    "solutionEn": "One group carries the prefix and the logging filter, so every endpoint is logged, including requests the validation filter stops. Each handler gets its id from the route, its body from the request and the store from the context, and returns TypedResults inside a Results<...> type, so a forgotten case would not compile. The validation filter returns ValidationProblem without calling next, which is why nothing is saved for a bad body. In ASP.NET Core the same code is app.MapGroup(...).AddEndpointFilter<LoggingFilter>() and IEndpointFilter classes; see samples/minimal-api.",
+    "solutionAr": "مجموعة واحدة شايلة بداية العنوان والـ logging filter، فكل endpoint بيتسجّل، حتى الطلبات اللي الـ validation filter وقّفها. وكل handler بياخد الـ id من المسار، والـ body من الطلب، والـ store من الـ context، وبيرجّع TypedResults جوه نوع Results<...>، فلو نسيت حالة الكود مش هيعمل compile. والـ validation filter بيرجّع ValidationProblem من غير ما ينادي next، وعشان كده مفيش حاجة بتتحفظ لو الـ body غلط. وفي ASP.NET Core نفس الكود بيبقى app.MapGroup(...).AddEndpointFilter<LoggingFilter>() وclasses بتعمل IEndpointFilter، وتلاقيه في samples/minimal-api.",
+    "runner": "CSharp"
+  },
+  {
     "key": "api-lab-problem-details",
     "type": "Practical",
     "topic": "api-error-handling",
@@ -522,6 +548,29 @@
     ],
     "solutionEn": "GET /api/books?search=&page=&pageSize= (200), GET /api/books/{id} (200/404), POST /api/books (201 + Location), PUT /api/books/{id} (204), DELETE /api/books/{id} (204), GET /api/members/{id}/loans (200), POST /api/members/{id}/loans { bookId } (201, or 409 when the book is already on loan), PATCH /api/loans/{id} { returnedAt } (204). Keeping loans as a resource preserves the history instead of deleting it.",
     "solutionAr": "GET /api/books?search=&page=&pageSize= (200)، وGET /api/books/{id} (200 أو 404)، وPOST /api/books (201 مع Location)، وPUT /api/books/{id} (204)، وDELETE /api/books/{id} (204)، وGET /api/members/{id}/loans (200)، وPOST /api/members/{id}/loans مع { bookId } (201، أو 409 إذا كان الكتاب معارًا بالفعل)، وPATCH /api/loans/{id} مع { returnedAt } (204). وإبقاء الإعارات كمورد يحفظ السجل بدلًا من حذفه."
+  },
+  {
+    "key": "con-openapi-swagger",
+    "type": "Conceptual",
+    "topic": "api-openapi-swagger",
+    "difficulty": "Intermediate",
+    "minutes": 20,
+    "titleEn": "Review a Swagger setup",
+    "titleAr": "راجع إعدادات Swagger",
+    "problemEn": "A teammate opens this pull request:\n\nbuilder.Services.AddSwaggerGen(o =>\n{\n    o.AddSecurityDefinition(\"Bearer\", new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = \"bearer\" });\n});\n...\napp.UseSwagger();\napp.UseSwaggerUI();\napp.MapGroup(\"/orders\").MapPost(\"/\", (CreateOrder o, OrderService s) => Results.Ok(s.Create(o)));\n\nThey say: \"The Authorize button is there but every call is 401, my /// comments don't show, the orders endpoint is under the project name, and the client team didn't know it can return 400.\" Explain the cause of each problem, what you would change, and one more thing in this code that must not reach production.",
+    "problemAr": "زميلك فتح الـ pull request ده:\n\nbuilder.Services.AddSwaggerGen(o =>\n{\n    o.AddSecurityDefinition(\"Bearer\", new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = \"bearer\" });\n});\n...\napp.UseSwagger();\napp.UseSwaggerUI();\napp.MapGroup(\"/orders\").MapPost(\"/\", (CreateOrder o, OrderService s) => Results.Ok(s.Create(o)));\n\nوبيقول: \"زرار Authorize موجود بس كل الطلبات بترجّع 401، والـ /// comments بتاعتي مش ظاهرة، والـ endpoint بتاع الـ orders ظاهر تحت اسم المشروع، وفريق العميل مكانش يعرف إنه ممكن يرجّع 400.\" اشرح سبب كل مشكلة، وهتغيّر إيه، وحاجة كمان في الكود ده لازم متوصلش للـ production.",
+    "expectedEn": "Four causes with fixes (missing security requirement, GenerateDocumentationFile and IncludeXmlComments, WithTags on the group, typed results or Produces for 201/400/401) plus Swagger mapped outside an IsDevelopment check.",
+    "expectedAr": "أربع أسباب ومعاهم الحل: الـ security requirement ناقص، والـ GenerateDocumentationFile والـ IncludeXmlComments، والـ WithTags على المجموعة، والـ typed results أو Produces لـ 201 و400 و401. ومعاهم إن الـ Swagger معمول له map برة شرط IsDevelopment.",
+    "hintsEn": [
+      "A security definition describes the scheme; something else tells Swagger UI to send it.",
+      "Lambdas can't carry XML comments, and Results.Ok returns IResult."
+    ],
+    "hintsAr": [
+      "الـ security definition بيوصف الـ scheme بس، وفيه حاجة تانية هي اللي بتقول للـ Swagger UI يبعته.",
+      "الـ lambdas مينفعش تشيل XML comments، والـ Results.Ok بيرجّع IResult."
+    ],
+    "solutionEn": "401: the definition makes the button appear, but without AddSecurityRequirement referencing \"Bearer\" no request carries the Authorization header. Comments: turn on GenerateDocumentationFile in the .csproj and call IncludeXmlComments; the lambda can't hold comments, so move it to a named method or use WithSummary. Tag: minimal endpoints default to the project name, so call .WithTags(\"Orders\") on the group. 400: Results.Ok returns IResult, so the document knows nothing; return Results<Created<OrderDto>, ValidationProblem> with TypedResults (201 is also more correct than 200 for a create), add a validation filter, and add .ProducesProblem(401) with RequireAuthorization. Production: UseSwagger and UseSwaggerUI run in every environment; wrap them in if (app.Environment.IsDevelopment()) and add a test that /swagger is 404 in Production.",
+    "solutionAr": "الـ 401: الـ definition بيظهر الزرار، لكن من غير AddSecurityRequirement بيشاور على \"Bearer\" مفيش طلب بيتبعت ومعاه الـ Authorization header. الـ comments: شغّل GenerateDocumentationFile في الـ .csproj ونادي IncludeXmlComments، والـ lambda مينفعش تشيل comments، فانقلها لـ method ليها اسم أو استخدم WithSummary. الـ tag: الـ minimal endpoints بتاخد اسم المشروع لو مفيش tag، فنادي .WithTags(\"Orders\") على المجموعة. الـ 400: الـ Results.Ok بيرجّع IResult فالملف مش عارف حاجة، فرجّع Results<Created<OrderDto>, ValidationProblem> بـ TypedResults، و201 أصح من 200 في الإضافة، وضيف validation filter، وضيف .ProducesProblem(401) مع RequireAuthorization. الـ production: الـ UseSwagger والـ UseSwaggerUI شغالين في كل البيئات، فحطهم جوه if (app.Environment.IsDevelopment()) وضيف test بيتأكد إن /swagger بيرجّع 404 في الـ Production."
   },
   {
     "key": "con-signals-vs-observables",

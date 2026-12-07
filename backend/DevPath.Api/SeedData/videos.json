@@ -1412,6 +1412,64 @@
       "description": "Understanding Endpoints Routing | Part 5 | ASP.NET Core شرح يعني ايه البرمجة الشيئية Object-Oriented Programming"
     }
   ],
+  "api-minimal-apis": [
+    {
+      "videoId": "AGd2HAtEzh8",
+      "title": "Build Modern APIs in Minutes: .NET 10 Minimal API Tutorial",
+      "channel": "Code Exact",
+      "language": "en"
+    },
+    {
+      "videoId": "5tIM6tzUH3I",
+      "title": ".NET 7 Minimal API Route Groups Are INSANE!",
+      "channel": "Codewrinkles",
+      "language": "en"
+    },
+    {
+      "videoId": "2XXHVEc4Fw8",
+      "title": "Endpoint Filters in Minimal APIs (.NET 9)",
+      "channel": "Bug & Fix",
+      "language": "en"
+    },
+    {
+      "videoId": "hubDMfLJbi8",
+      "title": "STOP Returning IResult in Your .NET Minimal APIs!",
+      "channel": "Codewrinkles",
+      "language": "en"
+    },
+    {
+      "videoId": "UBYsbb4i0tk",
+      "title": "Auto Fluent Validation with Minimal APIs .NET 6 | Arabic Video | aspnet core arabic",
+      "channel": "Ebrahim Alkadim",
+      "language": "ar"
+    }
+  ],
+  "api-openapi-swagger": [
+    {
+      "videoId": "mk8m9w7tIgg",
+      "title": "ASP.NET Core Swagger UI Setup Tutorial | .NET 10",
+      "channel": "Ripon Datta",
+      "language": "en"
+    },
+    {
+      "videoId": "y-xxfvhEqEU",
+      "title": "How to Pass JWT Bearer Token in Swagger UI",
+      "channel": "Csharp Space",
+      "language": "en"
+    },
+    {
+      "videoId": "3LY84WmRhLQ",
+      "title": "How to Implement Swagger in .NET Core API? Grouping, Filters & More",
+      "channel": "LEARNING PARTNER",
+      "language": "en"
+    },
+    {
+      "videoId": "_V3_ShmvA7c",
+      "title": "How To Document Asp Net Core Web API شرح بالعربي",
+      "channel": "Coding-Future",
+      "language": "ar"
+    }
+  ],
   "api-dependency-injection": [
     {
       "videoId": "0ChyyqutCSM",
