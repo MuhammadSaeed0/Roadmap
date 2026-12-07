@@ -225,7 +225,7 @@ public class TrackTests(TrackTests.Factory factory) : IClassFixture<TrackTests.F
         await Json(await learner.PutAsJsonAsync("/api/tracks/active", new { slug = DotNet }));
         var phase = (await Json(await learner.GetAsync("/api/roadmap")))["phases"]![0]!;
         foreach (var t in phase["topics"]!.AsArray())
-            (await learner.PutAsJsonAsync($"/api/topics/{t!["id"]}/progress", new { status = "Completed", knowledge = "AlreadyKnow", confidence = 4 })).EnsureSuccessStatusCode();
+            await factory.SetTopicProgressAsync(learner, t!["id"]!.GetValue<int>());
         var code = (await Json(await learner.PostAsJsonAsync("/api/certificates", new { phaseId = phase["id"]!.GetValue<int>() })))["code"]!.GetValue<string>();
         var verified = await Json(await factory.CreateClient().GetAsync($"/api/certificates/{code}"));
         Assert.Equal(".NET full-stack developer", verified["trackTitleEn"]!.GetValue<string>());

@@ -2273,5 +2273,75 @@
     "shortEn": "A floating Compose for XR element attached to a panel's edge, often used for toolbars and navigation.",
     "shortAr": "عنصر عائم في Compose for XR مرتبط بحافة لوحة، ويُستخدم غالبًا لأشرطة الأدوات والتنقل.",
     "topicSlug": "and-spec-xr"
+  },
+  {
+    "term": "enum",
+    "arabic": "النوع التعدادي (enum)",
+    "shortEn": "A type whose value is one of a fixed list of named constants, backed by an integer.",
+    "shortAr": "نوع قيمته واحدة من قايمة ثابتة من الثوابت اللي ليها أسامي، ووراها رقم.",
+    "topicSlug": "cs-enums"
+  },
+  {
+    "term": "enum flags",
+    "arabic": "علامات الـ enum (Flags)",
+    "shortEn": "An enum marked [Flags] whose members are separate bits, so one value can hold several options.",
+    "shortAr": "enum عليه [Flags] وكل عضو فيه bit لوحده، فقيمة واحدة تقدر تشيل كذا اختيار.",
+    "topicSlug": "cs-enums"
+  },
+  {
+    "term": "atomic write",
+    "arabic": "الكتابة الذرّية",
+    "shortEn": "Writing a new file completely, then swapping it in with one rename, so readers never see half of it.",
+    "shortAr": "كتابة ملف جديد كامل وبعدين تبديله بـ rename واحدة، فاللي بيقرا عمره ما يشوف نصه.",
+    "topicSlug": "cs-file-io"
+  },
+  {
+    "term": "stream",
+    "arabic": "التدفق (Stream)",
+    "shortEn": "A sequence of bytes read or written a piece at a time, such as a file opened with FileStream.",
+    "shortAr": "سلسلة bytes بتتقري أو بتتكتب حتة حتة، زي ملف مفتوح بـ FileStream.",
+    "topicSlug": "cs-file-io"
+  },
+  {
+    "term": "UTC",
+    "arabic": "التوقيت العالمي المنسق (UTC)",
+    "shortEn": "The world reference time with no offset and no daylight saving; store moments in it.",
+    "shortAr": "الوقت المرجعي في العالم من غير فرق ولا توقيت صيفي، وفيه بتتخزن اللحظات.",
+    "topicSlug": "cs-dates-times"
+  },
+  {
+    "term": "DateTimeOffset",
+    "arabic": "التاريخ والوقت مع الفرق (DateTimeOffset)",
+    "shortEn": "A .NET type that stores a date, a time and its offset from UTC, so it names one exact moment.",
+    "shortAr": "نوع في .NET بيخزّن تاريخ ووقت والفرق بينهم وبين الـ UTC، فبيحدد لحظة واحدة بالظبط.",
+    "topicSlug": "cs-dates-times"
+  },
+  {
+    "term": "TimeZoneInfo",
+    "arabic": "معلومات المنطقة الزمنية (TimeZoneInfo)",
+    "shortEn": "The .NET class that knows a time zone's rules and converts moments between zones.",
+    "shortAr": "الـ class في .NET اللي عارفة قواعد المنطقة الزمنية وبتحوّل اللحظات بين المناطق.",
+    "topicSlug": "cs-dates-times"
+  },
+  {
+    "term": "daylight saving time",
+    "arabic": "التوقيت الصيفي",
+    "shortEn": "Moving clocks forward in summer, which skips one local hour in spring and repeats one in autumn.",
+    "shortAr": "تقديم الساعة في الصيف، وده بيخلي ساعة محلية تتنط في الربيع وساعة تتكرر في الخريف.",
+    "topicSlug": "cs-dates-times"
+  },
+  {
+    "term": "JsonSerializerOptions",
+    "arabic": "إعدادات تحويل JSON",
+    "shortEn": "The System.Text.Json settings for names, enums, nulls and converters; create once and reuse.",
+    "shortAr": "إعدادات System.Text.Json للأسامي والـ enums والـ nulls والـ converters، وبتتعمل مرة واحدة وتتستخدم تاني.",
+    "topicSlug": "cs-json"
+  },
+  {
+    "term": "source generation",
+    "arabic": "توليد الكود وقت البناء (Source generation)",
+    "shortEn": "A compiler step that writes code for you at build time, such as JSON serialization code with no reflection.",
+    "shortAr": "خطوة في الكومبايلر بتكتبلك كود وقت الـ build، زي كود تحويل الـ JSON من غير reflection.",
+    "topicSlug": "cs-json"
   }
 ]

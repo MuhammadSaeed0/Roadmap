@@ -277,6 +277,38 @@
       "description": "🎓 من أول سطر كود لحد بناء تطبيقات Production-Ready! تعلم البرمجة مش مجرد إنك تعرف تكتب Code، لكن إنك تفهم ليش بتكتبه، وكيف بيشتغل، وإمتى تستخدمه."
     }
   ],
+  "cs-enums": [
+    {
+      "videoId": "17Ipxqk7P3E",
+      "title": "C# Enums for beginners",
+      "channel": "tutorialsEU - C#",
+      "language": "en"
+    },
+    {
+      "videoId": "1gdGGSeO5ew",
+      "title": "Enum Flags are awesome in C#",
+      "channel": "Nick Chapsas",
+      "language": "en"
+    },
+    {
+      "videoId": "_yUOrzTCpGU",
+      "title": "The Ultimate Beginner's Guide to Flags Enums in CSharp",
+      "channel": "Dev Leader",
+      "language": "en"
+    },
+    {
+      "videoId": "BUsyazLAFlc",
+      "title": "17 Enum In CSharp  (Arabic)",
+      "channel": "Ahmed Samir El Khadrawy",
+      "language": "ar"
+    },
+    {
+      "videoId": "_Kc09OD9H60",
+      "title": "22 -  C# Basics | Enum In C#",
+      "channel": "Spaghetti Code",
+      "language": "ar"
+    }
+  ],
   "cs-exceptions": [
     {
       "videoId": "rofX_tAF7e4",
@@ -325,6 +357,32 @@
       "language": "ar",
       "duration": "17:57",
       "description": "معالجة الاستثناءات ( الأخطاء ) سي شارب C# TRY AND CATCH EXCEPTION   VISUAL STUDIO #080 سي شارب شرح C # بالعربي Arabic السي شارب"
+    }
+  ],
+  "cs-file-io": [
+    {
+      "videoId": "RlwGROw838I",
+      "title": "StreamReader and StreamWriter in C# - File I/O Tutorial",
+      "channel": "Tech Yatra(Nishant Gupta)",
+      "language": "en"
+    },
+    {
+      "videoId": "hv-c4TX7wQU",
+      "title": "16 - File Handling In C# | C# Crash Course For Beginners",
+      "channel": "Code Hub",
+      "language": "en"
+    },
+    {
+      "videoId": "DwXjK9g_ucM",
+      "title": "16 1 Reading and Writing Files in CSharp  (Arabic)",
+      "channel": "Ahmed Samir El Khadrawy",
+      "language": "ar"
+    },
+    {
+      "videoId": "e4-rDDdqArs",
+      "title": "Streams in C#: FileStream, Readers, Writers and Folders | Operating Systems 1, Lab 3 (Arabic)",
+      "channel": "Mahmoud Abas",
+      "language": "ar"
     }
   ],
   "cs-generics": [
@@ -1222,6 +1280,26 @@
       "duration": "5:59"
     }
   ],
+  "cs-dates-times": [
+    {
+      "videoId": "Bxf_HMs7SeQ",
+      "title": "Just store UTC? Handling Time Zones & Daylight Saving",
+      "channel": "CodeOpinion",
+      "language": "en"
+    },
+    {
+      "videoId": "ueG7-tHokiw",
+      "title": "DateTimeOffset vs DateTime in C#: When to Use Each and Why!",
+      "channel": "Israel Quiroz",
+      "language": "en"
+    },
+    {
+      "videoId": "0B6u71YKwdc",
+      "title": "Dates and Times in C# and How to Use Them",
+      "channel": "Height Above Sea Level",
+      "language": "en"
+    }
+  ],
   "cs-modern-features": [
     {
       "videoId": "yIswUU7lKpk",
@@ -1269,6 +1347,26 @@
       "language": "ar",
       "duration": "18:41",
       "description": "C# 11 تحتوي على العديد من المميزات المفيدة لكن اليوم سنتحدث عن اهم 4 مميزات موجودة في سي شارب 11 وسنقوم بتوضحيها بشكل مفصل واضافة الى ذلك سنقوم باعطاء امثلة توضيحية مفيدة."
+    }
+  ],
+  "cs-json": [
+    {
+      "videoId": "4pqHLyhnuUY",
+      "title": "Welcome to System.Text.Json - How to read & write .NET objects as JSON",
+      "channel": "dotnet",
+      "language": "en"
+    },
+    {
+      "videoId": "w6M-Bj-tfv4",
+      "title": "Using JSON IN C#! Serialization & Deserialization made easy!",
+      "channel": "tutorialsEU - C#",
+      "language": "en"
+    },
+    {
+      "videoId": "kj3nPMFTsn0",
+      "title": "Serialization and Deserialization in C# using System.Text.Json | Complete Course",
+      "channel": "Nitish Kaushik",
+      "language": "en"
     }
   ],
   "api-startup": [

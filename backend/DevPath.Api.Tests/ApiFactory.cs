@@ -88,6 +88,27 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return client;
     }
 
+    /// <summary>
+    /// Marks a topic with the given status the way a learner would: a topic gated by its quiz refuses "Completed" with
+    /// 409 until the quiz is passed, so the quiz is answered correctly first and the update is sent again.
+    /// </summary>
+    public async Task SetTopicProgressAsync(HttpClient client, int topicId, string status = "Completed", string knowledge = "AlreadyKnow", int confidence = 4)
+    {
+        Task<HttpResponseMessage> Put() => client.PutAsJsonAsync($"/api/topics/{topicId}/progress", new { status, knowledge, confidence });
+        var response = await Put();
+        if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            using var scope = Services.CreateScope();
+            var answers = await scope.ServiceProvider.GetRequiredService<AppDbContext>().QuizQuestions
+                .Where(q => q.TopicId == topicId).ToDictionaryAsync(q => q.Id, q => q.AnswerIndex);
+            var quiz = System.Text.Json.Nodes.JsonNode.Parse(await client.GetStringAsync($"/api/topics/{topicId}/quiz?level=1"))!;
+            var right = quiz["questions"]!.AsArray().Select(q => q!["id"]!.GetValue<int>()).Select(id => new { questionId = id, choice = answers[id] });
+            (await client.PostAsJsonAsync($"/api/topics/{topicId}/quiz", new { level = 1, answers = right })).EnsureSuccessStatusCode();
+            response = await Put();
+        }
+        response.EnsureSuccessStatusCode();
+    }
+
     /// <summary>A freshly registered account (waiting for email verification), signed in.</summary>
     public async Task<HttpClient> RegisterAsync(string email, string password = Password)
     {

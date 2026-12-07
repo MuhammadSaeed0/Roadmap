@@ -140,6 +140,25 @@
       "prerequisites": ["cs-methods"]
     },
     {
+      "slug": "cs-enums",
+      "skill": "CSharp", "priority": "Core", "minutes": 35, "requiresQuizPass": true,
+      "titleEn": "Enums and flags",
+      "titleAr": "الـ Enums والـ Flags",
+      "summaryEn": "An enum gives names to a fixed set of values: order statuses, roles, payment methods. A [Flags] enum stores several options in one value, like a user's permissions.",
+      "summaryAr": "الـ enum بيدّي أسامي لمجموعة قيم ثابتة: حالات الأوردر، الأدوار، طرق الدفع. والـ enum اللي عليه [Flags] بيشيل أكتر من اختيار في قيمة واحدة، زي صلاحيات المستخدم.",
+      "whyEn": "Magic numbers and strings (status == 3, role == \"admn\") compile fine and break in production. Enums make the compiler check the value. The classic bug is renumbering: an enum stored as an int in the database changes meaning the day someone reorders its members.",
+      "whyAr": "الأرقام والنصوص السحرية (status == 3 أو role == \"admn\") بتعدّي من الكومبايلر وتبوظ في الـ production. الـ enum بيخلي الكومبايلر يراجع القيمة. والغلطة المشهورة هي renumbering: enum متخزن كرقم في الداتابيز معناه بيتغير يوم ما حد يغيّر ترتيب الأعضاء.",
+      "howEn": "Declare the members with explicit numbers when the value is stored or sent. Switch on the enum with a default arm. Parse text with Enum.TryParse plus Enum.IsDefined, because TryParse also accepts any number. For flags use powers of two, combine with |, test with HasFlag or &, and remove with & ~.",
+      "howAr": "اكتب أرقام الأعضاء صريحة لما القيمة بتتخزن أو بتتبعت. اعمل switch على الـ enum ومعاه فرع default. حوّل النص بـ Enum.TryParse ومعاه Enum.IsDefined، لأن TryParse بيقبل أي رقم كمان. وفي الـ flags استخدم قوى الـ 2، واجمع بـ |، واختبر بـ HasFlag أو &، وشيل بـ & ~.",
+      "exampleEn": "OrderStatus { Pending = 0, Paid = 1, Shipped = 2, Delivered = 3 } drives a switch that returns the label shown to the customer, and Permission.Read | Permission.Write is saved as the number 3.",
+      "exampleAr": "OrderStatus { Pending = 0, Paid = 1, Shipped = 2, Delivered = 3 } بيشغّل switch بيرجّع الكلام اللي العميل بيشوفه، وPermission.Read | Permission.Write بيتخزن كرقم 3.",
+      "practiceEn": "Solve the Practice Lab exercise \"Safe enum parsing and permission flags\": reject numbers and unknown names, then grant, revoke and describe flags.",
+      "practiceAr": "حل تمرين معمل التدريب «تحويل آمن للـ enum وصلاحيات بالـ flags»: ارفض الأرقام والأسامي المش معروفة، وبعدين ادّي وشيل واوصف الـ flags.",
+      "challengeEn": "Take an enum that is stored as an int and add a new member in the middle without changing any existing value. Write a test that fails if someone renumbers it.",
+      "challengeAr": "خد enum متخزن كرقم وضيف عضو جديد في النص من غير ما تغيّر أي قيمة موجودة. واكتب test يفشل لو حد غيّر الترقيم.",
+      "prerequisites": ["cs-collections"]
+    },
+    {
       "slug": "cs-exceptions",
       "skill": "CSharp", "priority": "Core", "minutes": 40,
       "titleEn": "Exception handling",
@@ -157,6 +176,25 @@
       "challengeEn": "Find a place in your code where an exception is used for normal control flow and replace it with a TryXxx method or a result value.",
       "challengeAr": "ابحث عن موضع في كودك يُستخدم فيه الاستثناء للتحكم الطبيعي في التدفق، واستبدله بدالة TryXxx أو بقيمة نتيجة.",
       "prerequisites": ["cs-methods"]
+    },
+    {
+      "slug": "cs-file-io",
+      "skill": "CSharp", "priority": "Core", "minutes": 45, "requiresQuizPass": true,
+      "titleEn": "Reading and writing files",
+      "titleAr": "قراءة الملفات وكتابتها",
+      "summaryEn": "File, Path, Directory and streams read and write text on disk: settings, exports, CSV imports and logs. Big files are read line by line, and important files are written safely.",
+      "summaryAr": "الـ File والـ Path والـ Directory والـ streams بيقروا ويكتبوا نصوص على الديسك: الإعدادات، والتصدير، واستيراد CSV، والـ logs. الملفات الكبيرة بتتقري سطر سطر، والملفات المهمة بتتكتب بطريقة آمنة.",
+      "whyEn": "Every backend touches files sooner or later: an import, an export, an upload. A crash in the middle of File.WriteAllText leaves a half-written file, and a missing or locked file throws an exception that takes the request down if nobody expects it.",
+      "whyAr": "أي backend بيلمس ملفات عاجلًا أو آجلًا: استيراد، أو تصدير، أو رفع ملف. ولو البرنامج وقع في نص File.WriteAllText بيفضل half-written file، والملف المش موجود أو المقفول بيرمي exception بيوقع الطلب لو محدش متوقعه.",
+      "howEn": "Build paths with Path.Combine, never with string concatenation. Use File.ReadAllText only for small files and File.ReadLines or a StreamReader for big ones. Wrap streams in using so the file is released. Write important files to a temp file and move it over the real one. Catch the specific IO exceptions you can handle and retry locked files a few times.",
+      "howAr": "ابني المسارات بـ Path.Combine، مش بتجميع النصوص. استخدم File.ReadAllText للملفات الصغيرة بس، وFile.ReadLines أو StreamReader للكبيرة. حط الـ streams جوه using عشان الملف يتساب. اكتب الملفات المهمة في ملف مؤقت وبعدين انقله مكان الملف الحقيقي. والتقط الـ IO exceptions اللي تقدر تتعامل معاها بس، وجرّب تاني كام مرة لو الملف مقفول.",
+      "exampleEn": "An orders.csv export of 2 million rows is streamed line by line with File.ReadLines, and settings.json is saved to settings.json.tmp first, then moved over the old file, so a crash never leaves it half written.",
+      "exampleAr": "ملف orders.csv فيه 2 مليون سطر بيتقري سطر سطر بـ File.ReadLines، وsettings.json بيتحفظ الأول في settings.json.tmp وبعدين بيتنقل مكان القديم، فلو البرنامج وقع الملف عمره ما يبقى نصه مكتوب.",
+      "practiceEn": "Solve the Practice Lab exercise \"A safe file writer\": an atomic write, a line counter that streams, and a retry that only retries IO errors.",
+      "practiceAr": "حل تمرين معمل التدريب «كاتب ملفات آمن»: كتابة atomic، وعدّاد سطور بيقرا بالـ stream، وإعادة محاولة بتعيد أخطاء الـ IO بس.",
+      "challengeEn": "Write an importer that reads a 100 MB CSV with constant memory, skips bad rows, and writes a report of the skipped line numbers next to the file.",
+      "challengeAr": "اكتب importer بيقرا CSV حجمه 100 MB بميموري ثابتة، ويعدّي السطور البايظة، ويكتب تقرير بأرقام السطور اللي اتعدّت جنب الملف.",
+      "prerequisites": ["cs-exceptions"]
     },
     {
       "slug": "cs-generics",
