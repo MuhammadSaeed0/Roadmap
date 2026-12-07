@@ -69,7 +69,9 @@ public record TopicDetailDto(
     IReadOnlyList<string> ObjectivesEn, IReadOnlyList<string> ObjectivesAr, Difficulty? Difficulty,
     IReadOnlyList<TopicDemandDto> Demand,
     /// <summary>Project library projects that practise this topic, easiest first.</summary>
-    IReadOnlyList<GuidedProjectRefDto> GuidedProjects);
+    IReadOnlyList<GuidedProjectRefDto> GuidedProjects,
+    /// <summary>Marking the topic completed needs a passed quiz; QuizPassed says whether the learner has one.</summary>
+    bool RequiresQuizPass = false, bool QuizPassed = false);
 
 /// <summary>Job-market evidence for a topic: in research run Run, Postings of TotalPostings job adverts asked for Technology.</summary>
 public record TopicDemandDto(string Technology, int Postings, int Required, double Share, int TotalPostings, string Run, string PeriodFrom, string PeriodTo);

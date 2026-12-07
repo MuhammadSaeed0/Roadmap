@@ -25,6 +25,7 @@ const PAGE_NAMES: Record<string, string> = {
   discussions: 'nav.discussions', 'discussions/:id': 'admin.usage.pages.discussion', reviews: 'nav.reviews',
   paths: 'nav.paths', 'paths/new': 'admin.usage.pages.pathNew', 'paths/:id/edit': 'admin.usage.pages.pathEdit', 'paths/:id': 'admin.usage.pages.path',
   marketing: 'nav.marketing', admin: 'nav.admin', 'admin/design': 'admin.designStudio', 'admin/design/landing': 'admin.designStudio', unsubscribe: 'unsubscribe.title', 'admin/design/studio': 'admin.designStudio', 'admin/design/report': 'admin.designStudio', 'u/:handle': 'admin.usage.pages.profile', 'c/:code': 'admin.usage.pages.certificate', about: 'legal.aboutTitle', privacy: 'legal.privacyTitle', terms: 'legal.termsTitle', faq: 'footer.faq', jobs: 'footer.jobs', 'market-gap': 'marketGap.title', deploy: 'deploy.title', showcase: 'showcase.title', 'interview-experiences': 'experiences.title', 'interview-experiences/new': 'experiences.newTitle', 'admin/experiences': 'experiences.admin.title',
+  'demo/login-flow/login': 'demoLogin.tabTitle', 'demo/login-flow/projects': 'demoLogin.tabTitle', 'demo/login-flow/reports': 'demoLogin.tabTitle',
   'verify-email': 'verify.title', 'account-status': 'status.title', 'change-password': 'auth.changePassword',
 };
 

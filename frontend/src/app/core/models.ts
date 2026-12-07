@@ -119,6 +119,8 @@ export interface TopicDetail {
   sessions: StudySession[]; totalMinutesStudied: number; noteCount: number; review: ReviewState | null;
   objectivesEn: string[]; objectivesAr: string[]; difficulty: Difficulty | null; demand: TopicDemand[];
   guidedProjects: GuidedProjectRef[];
+  /** Completing needs a passed quiz (75%); quizPassed says whether the learner has one. */
+  requiresQuizPass?: boolean; quizPassed?: boolean;
 }
 
 /** How often a technology taught by a topic appeared in the job postings of the latest market research run. */

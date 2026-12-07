@@ -155,7 +155,8 @@ public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache ca
 
     /// <summary>
     /// Business rules for task status:
-    /// * A locked change request can't be worked on yet.
+    /// * A locked change request can't be worked on yet. Once opened it stays open, even when new
+    ///   tasks lower the project percent below its threshold.
     /// * "Blocked" needs a short reason so you remember what you were waiting for.
     /// * CompletedAt is set when completing and cleared when re-opening.
     /// </summary>
@@ -168,7 +169,7 @@ public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache ca
             ?? throw new NotFoundException("ProjectTask", taskId);
 
         var status = request.Status!.Value;
-        if (task.IsChangeRequest && status != ProjectTaskStatus.NotStarted)
+        if (task.IsChangeRequest && status != ProjectTaskStatus.NotStarted && !WasOpened(task))
         {
             var percent = await ProjectPercentAsync(task.Milestone.ProjectId, ct);
             if (percent < task.UnlockAtPercent)
@@ -238,7 +239,7 @@ public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache ca
             var percent = summaries[p.Id].Percent;
             foreach (var task in p.Milestones.SelectMany(m => m.Tasks)
                          .Where(t => (t.ProgressRows.FirstOrDefault()?.Status ?? ProjectTaskStatus.NotStarted) != ProjectTaskStatus.Completed)
-                         .Where(t => !t.IsChangeRequest || percent >= t.UnlockAtPercent))
+                         .Where(t => IsUnlocked(t, percent)))
             {
                 foreach (var link in task.TopicLinks)
                     needs.TryAdd(link.TopicId, new ProjectNeed(p.Id, p.TitleEn, p.TitleAr));
@@ -259,7 +260,7 @@ public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache ca
         foreach (var (project, summary) in ordered)
         {
             var task = project.Milestones.OrderBy(m => m.Order).SelectMany(m => m.Tasks.OrderBy(t => t.Order))
-                .Where(t => !t.IsChangeRequest || summary.Percent >= t.UnlockAtPercent)
+                .Where(t => IsUnlocked(t, summary.Percent))
                 .FirstOrDefault(t => (t.ProgressRows.FirstOrDefault()?.Status ?? ProjectTaskStatus.NotStarted)
                     is ProjectTaskStatus.NotStarted or ProjectTaskStatus.InProgress);
             if (task is not null) return (task, project);
@@ -299,7 +300,7 @@ public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache ca
             core.Count(t => StatusOf(t) == ProjectTaskStatus.InProgress),
             core.Count(t => StatusOf(t) == ProjectTaskStatus.Blocked),
             percent, status, currentMilestone?.TitleEn, currentMilestone?.TitleAr,
-            crs.Count(t => percent >= t.UnlockAtPercent),
+            crs.Count(t => IsUnlocked(t, percent)),
             crs.Count(t => StatusOf(t) == ProjectTaskStatus.Completed),
             p.PortfolioChecks.Count(c => c.IsDone), checklistTotal);
     }
@@ -319,9 +320,20 @@ public class ProjectService(AppDbContext db, TimeProvider clock, ContentCache ca
         t.Id, t.Key, t.MilestoneId, t.Order, t.TitleEn, t.TitleAr, t.DescriptionEn, t.DescriptionAr,
         SplitLines(t.AcceptanceCriteriaEn), SplitLines(t.AcceptanceCriteriaAr),
         t.EstimatedMinutes, t.Priority, t.IsChangeRequest, t.UnlockAtPercent,
-        IsLocked: t.IsChangeRequest && projectPercent < t.UnlockAtPercent,
+        IsLocked: !IsUnlocked(t, projectPercent),
         t.ProgressRows.FirstOrDefault()?.Status ?? ProjectTaskStatus.NotStarted, t.ProgressRows.FirstOrDefault()?.BlockedReason, t.ProgressRows.FirstOrDefault()?.CompletedAt,
         t.TopicLinks.Where(l => topics.ContainsKey(l.TopicId)).Select(l => topics[l.TopicId]).OrderBy(x => x.Id).ToList());
+
+    /// <summary>
+    /// A change request unlocks at its percent and never locks again once the learner has opened it:
+    /// adding tasks to a project lowers its percent, and that must not take work away.
+    /// </summary>
+    internal static bool IsUnlocked(ProjectTask t, double projectPercent) =>
+        !t.IsChangeRequest || projectPercent >= t.UnlockAtPercent || WasOpened(t);
+
+    /// <summary>The signed-in learner has moved this task off "not started" (ProgressRows holds only their row).</summary>
+    private static bool WasOpened(ProjectTask t) =>
+        (t.ProgressRows.FirstOrDefault()?.Status ?? ProjectTaskStatus.NotStarted) != ProjectTaskStatus.NotStarted;
 
     internal static IReadOnlyList<string> SplitLines(string text) =>
         text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

@@ -209,14 +209,23 @@ public class TopicService(
             topic.Demand.OrderByDescending(d => d.Share).ThenBy(d => d.Technology)
                 .Select(d => new TopicDemandDto(d.Technology, d.Postings, d.Required, d.Share, d.TotalPostings, d.Run, d.PeriodFrom, d.PeriodTo))
                 .ToList(),
-            guided);
+            guided,
+            topic.RequiresQuizPass, topic.RequiresQuizPass && await QuizPassedAsync(topic.Id, ct));
 
         static IReadOnlyList<string> Lines(string text) => text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
+    /// <summary>
+    /// Saves the learner's status for a topic. A topic seeded with requiresQuizPass can only be marked completed
+    /// after its quiz is passed with at least QuizService.PassPercent; skipping it ("I already know this") stays open.
+    /// </summary>
     public async Task<TopicProgressDto> UpdateProgressAsync(int id, UpdateTopicProgressRequest request, CancellationToken ct)
     {
-        if (!await db.Topics.AnyAsync(t => t.Id == id, ct)) throw new NotFoundException("Topic", id);
+        var requiresQuiz = await db.Topics.Where(t => t.Id == id).Select(t => (bool?)t.RequiresQuizPass).SingleOrDefaultAsync(ct)
+            ?? throw new NotFoundException("Topic", id);
+        if (requiresQuiz && request.Status == TopicStatus.Completed && !await QuizPassedAsync(id, ct))
+            throw new BusinessRuleException("quiz_required",
+                $"Pass this topic's quiz with at least {QuizService.PassPercent}% before marking it completed.");
 
         var progress = await db.TopicProgress.SingleOrDefaultAsync(p => p.TopicId == id, ct);
         if (progress is null)
@@ -253,6 +262,10 @@ public class TopicService(
         return new TopicProgressDto(id, progress.Status, progress.Knowledge, progress.Confidence,
             progress.StartedAt, progress.CompletedAt, progress.UpdatedAt);
     }
+
+    /// <summary>Any passed attempt of the signed-in learner (the query filter limits QuizAttempts to them).</summary>
+    private Task<bool> QuizPassedAsync(int topicId, CancellationToken ct) =>
+        db.QuizAttempts.AnyAsync(a => a.TopicId == topicId && a.Total > 0 && a.Score * 100 >= a.Total * QuizService.PassPercent, ct);
 
     private DateOnly Today() => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 

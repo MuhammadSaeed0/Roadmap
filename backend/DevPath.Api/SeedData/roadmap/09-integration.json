@@ -216,6 +216,99 @@
       "prerequisites": ["api-authorization", "ng-routing", "ng-http-client"]
     },
     {
+      "slug": "fs-login-logout",
+      "skill": "FullStack", "priority": "Important", "minutes": 60, "difficulty": "Intermediate", "requiresQuizPass": true,
+      "titleEn": "Login and logout end to end",
+      "titleAr": "تسجيل الدخول والخروج من الأول للآخر",
+      "summaryEn": "Build the whole sign-in round trip: a reactive login form with inline errors, an ASP.NET Core endpoint that returns a short-lived access token and sets a refresh token in an HttpOnly cookie, an AuthService that keeps the access token in memory, and a logout that clears both sides.",
+      "summaryAr": "هتبني رحلة تسجيل الدخول كلها: فورم Reactive فيه رسايل الغلط جنب كل خانة، وendpoint في ASP.NET Core بيرجّع access token عمره قصير وبيحط refresh token في كوكي HttpOnly، وAuthService بيشيل الـ access token في الذاكرة بس، وخروج بيمسح الحاجتين.",
+      "whyEn": "Login is the first feature a reviewer tries in your portfolio and the first one an interviewer asks you to explain. Knowing where the token lives, and why, is what separates a working login from a safe one.",
+      "whyAr": "تسجيل الدخول أول حاجة اللي بيراجع شغلك بيجربها، وأول حاجة في الإنترفيو بيطلبوا منك تشرحها. إنك تعرف التوكن بيتحفظ فين وليه، ده الفرق بين login شغال وlogin آمن.",
+      "howEn": "Use this pattern when the API and the Angular app are on different origins or the API also serves mobile clients; for a same-site app a plain HttpOnly session cookie (the previous topic) is still the simplest safe choice. Keep the access token short (minutes) and only in memory, never in localStorage. Put the refresh token in an HttpOnly, Secure, SameSite cookie scoped to the auth path, so JavaScript can't read it. On logout clear the in-memory state first, then ask the API to revoke the refresh token and delete the cookie.",
+      "howAr": "استخدم الطريقة دي لما الـ API والـ Angular على origins مختلفة، أو لما نفس الـ API بيخدم موبايل كمان. لو الاتنين على نفس الموقع، الكوكي HttpOnly العادية (الموضوع اللي فات) لسه أبسط حل آمن. خلّي الـ access token قصير (دقايق) وفي الذاكرة بس، ومتحطوش في localStorage أبدًا. والـ refresh token يتحط في كوكي HttpOnly وSecure وSameSite على مسار الـ auth بس، عشان الـ JavaScript ميقدرش يقراه. وفي الخروج امسح اللي في الذاكرة الأول، وبعدها اطلب من الـ API يلغي الـ refresh token ويمسح الكوكي.",
+      "exampleEn": "Try it in the demo at /demo/login-flow: sign in with the demo account, watch the request trace, then log out and see the protected page send you back to the login form.",
+      "exampleAr": "جرّبها في الديمو على /demo/login-flow: ادخل بحساب الديمو، وبص على سجل الطلبات، وبعدين اعمل خروج وشوف الصفحة المحمية بترجعك لفورم الدخول.",
+      "practiceEn": "Open /demo/login-flow and sign in, then build the same login page in Project 3, stage 5 (Login and permissions): a reactive form, inline errors, and a submit button that stays disabled while the request is pending.",
+      "practiceAr": "افتح /demo/login-flow وادخل، وبعدين ابني نفس صفحة الدخول في المشروع التالت، المرحلة 5 «تسجيل الدخول والصلاحيات»: فورم Reactive، ورسايل غلط جنب الخانات، وزرار الإرسال يفضل مقفول طول ما الطلب شغال.",
+      "challengeEn": "On your own, without the lesson open: write the C# token and logout endpoints, then prove with the browser DevTools that the access token is not in localStorage, sessionStorage or document.cookie, and that the refresh cookie is gone after logout.",
+      "challengeAr": "لوحدك ومن غير ما تفتح الدرس: اكتب الـ endpoints بتاعة التوكن والخروج في C#، وبعدين أثبت بأدوات المطور في المتصفح إن الـ access token مش موجود في localStorage ولا sessionStorage ولا document.cookie، وإن كوكي الـ refresh اتمسحت بعد الخروج.",
+      "objectivesEn": [
+        "Explain why the access token stays in memory and the refresh token in an HttpOnly cookie",
+        "Build a reactive login form with inline errors and a submit that is disabled while pending",
+        "Write an ASP.NET Core endpoint that issues a short-lived JWT and sets the refresh cookie",
+        "Log out by clearing client state and revoking the refresh cookie on the server"
+      ],
+      "objectivesAr": [
+        "تشرح ليه الـ access token بيفضل في الذاكرة والـ refresh token في كوكي HttpOnly",
+        "تبني فورم دخول Reactive فيه رسايل غلط جنب الخانات وزرار مقفول وقت الطلب",
+        "تكتب endpoint في ASP.NET Core بيطلّع JWT عمره قصير ويحط كوكي الـ refresh",
+        "تعمل خروج يمسح حالة العميل ويلغي كوكي الـ refresh على السيرفر"
+      ],
+      "prerequisites": ["fs-auth-flow", "ng-reactive-forms"]
+    },
+    {
+      "slug": "fs-interceptors-guards",
+      "skill": "FullStack", "priority": "Important", "minutes": 50, "difficulty": "Intermediate", "requiresQuizPass": true,
+      "titleEn": "Interceptors, guards and protected routes",
+      "titleAr": "الـ Interceptors والـ Guards والمسارات المحمية",
+      "summaryEn": "Attach the access token to API calls with one functional interceptor, protect pages with a guard that sends signed-out visitors to login with a returnUrl, and bring them back to the exact page after they sign in.",
+      "summaryAr": "هتضيف الـ access token لطلبات الـ API بـ interceptor واحد، وتحمي الصفحات بـ guard بيودّي اللي مش داخل على صفحة الدخول ومعاه returnUrl، وبعد ما يدخل يرجع لنفس الصفحة بالظبط.",
+      "whyEn": "Without an interceptor every service repeats the same header code and one forgotten call leaks a 401. Without a returnUrl users lose their place every time a session ends, which feels broken.",
+      "whyAr": "من غير interceptor كل service هيكرر نفس كود الـ header، ولو نسيت طلب واحد هيطلع 401. ومن غير returnUrl المستخدم هيتوه من مكانه كل ما الجلسة تخلص، وده بيبان إن الموقع بايظ.",
+      "howEn": "Write an HttpInterceptorFn that adds Authorization: Bearer only to requests for your own API, never to third-party URLs. Write a CanActivateFn that returns true when signed in and otherwise a UrlTree to /login with queryParams { returnUrl: state.url }. After login, navigate to the returnUrl only if it is a path inside your app (it starts with one / and not //), so nobody can use your login page to redirect users to another site. The guard only improves the experience: the API must still reject the request with 401.",
+      "howAr": "اكتب HttpInterceptorFn بيضيف Authorization: Bearer لطلبات الـ API بتاعك بس، ومش لأي URL برّه. واكتب CanActivateFn بيرجّع true لو المستخدم داخل، وإلا يرجّع UrlTree لـ /login ومعاه queryParams { returnUrl: state.url }. وبعد الدخول روح على الـ returnUrl بس لو هو مسار جوه التطبيق (بيبدأ بـ / واحدة مش //)، عشان محدش يستغل صفحة الدخول بتاعتك ويحوّل الناس لموقع تاني. والـ guard بيحسّن التجربة وبس، والـ API لازم برضه يرفض الطلب بـ 401.",
+      "exampleEn": "In the demo, open /demo/login-flow/reports while signed out: the guard sends you to the login page with ?returnUrl=/demo/login-flow/reports, and after signing in you land on Reports again.",
+      "exampleAr": "في الديمو، افتح /demo/login-flow/reports وانت مش داخل: الـ guard هيوديك على صفحة الدخول ومعاك ?returnUrl=/demo/login-flow/reports، وبعد ما تدخل هترجع على صفحة التقارير تاني.",
+      "practiceEn": "In Project 3, stage 5, add a bearer interceptor and an authGuard on the projects routes, then open a protected URL in a new private window and check that you come back to it after login.",
+      "practiceAr": "في المشروع التالت، المرحلة 5، ضيف bearer interceptor وauthGuard على مسارات المشاريع، وبعدين افتح رابط محمي في نافذة خاصة جديدة واتأكد إنك بترجع له بعد الدخول.",
+      "challengeEn": "On your own: write two tests, one proving the interceptor adds the header only to your API URL, and one proving the guard returns a UrlTree with the right returnUrl. Then try /login?returnUrl=//evil.example and show the app ignores it.",
+      "challengeAr": "لوحدك: اكتب اختبارين، واحد يثبت إن الـ interceptor بيضيف الـ header لـ URL الـ API بتاعك بس، والتاني يثبت إن الـ guard بيرجّع UrlTree فيه الـ returnUrl الصح. وبعدين جرّب /login?returnUrl=//evil.example ووضّح إن التطبيق بيتجاهله.",
+      "objectivesEn": [
+        "Write a functional interceptor that adds the bearer token only to your own API",
+        "Protect routes with a CanActivateFn that redirects to login with a returnUrl",
+        "Return the user to a safe returnUrl after login and reject outside links",
+        "Explain why the API must still enforce authorization behind every guard"
+      ],
+      "objectivesAr": [
+        "تكتب interceptor بيضيف الـ bearer token للـ API بتاعك بس",
+        "تحمي المسارات بـ CanActivateFn بيحوّل لصفحة الدخول ومعاه returnUrl",
+        "ترجّع المستخدم لـ returnUrl آمن بعد الدخول وترفض أي رابط برّه",
+        "تشرح ليه الـ API لازم يتحقق من الصلاحيات حتى لو فيه guard"
+      ],
+      "prerequisites": ["fs-login-logout"]
+    },
+    {
+      "slug": "fs-refresh-tokens",
+      "skill": "FullStack", "priority": "Important", "minutes": 60, "difficulty": "Advanced", "requiresQuizPass": true,
+      "titleEn": "Refresh tokens and 401 handling",
+      "titleAr": "الـ Refresh tokens والتعامل مع 401",
+      "summaryEn": "When the short access token expires, the interceptor catches the 401, asks the API for a new token once using the refresh cookie, and retries the original request. If the refresh fails the user is logged out and sent to login with a returnUrl. The server rotates the refresh token on every use.",
+      "summaryAr": "لما الـ access token القصير يخلص، الـ interceptor بيمسك الـ 401، ويطلب من الـ API توكن جديد مرة واحدة بكوكي الـ refresh، ويعيد الطلب الأصلي. ولو الـ refresh فشل، المستخدم بيخرج ويروح على صفحة الدخول ومعاه returnUrl. والسيرفر بيغيّر الـ refresh token في كل مرة يتستخدم فيها.",
+      "whyEn": "Short tokens limit the damage of a leak, but without a refresh step users would be thrown out every few minutes. A refresh that loops, runs several times in parallel or never logs out is a classic production bug.",
+      "whyAr": "التوكن القصير بيقلل الضرر لو اتسرق، بس من غير refresh المستخدم هيتطرد كل كام دقيقة. والـ refresh اللي بيلف في دايرة، أو بيشتغل كذا مرة في نفس الوقت، أو عمره ما بيعمل خروج، ده bug مشهور جدًا في الـ production.",
+      "howEn": "On the server, keep refresh tokens as hashes, give each one an expiry, and replace it with a new one on every refresh (rotation), so a stolen old token stops working. In Angular, catch 401 in the interceptor, skip the auth endpoints themselves, share one refresh call between all requests that fail at the same time, retry each original request once with the new token, and mark the retry so a second 401 doesn't trigger another refresh. If the refresh fails, clear the state and navigate to login with the current URL as returnUrl.",
+      "howAr": "على السيرفر خزّن الـ refresh tokens كـ hash، وادّي لكل واحد تاريخ انتهاء، وبدّله بواحد جديد في كل refresh (rotation)، عشان لو حد سرق القديم ميشتغلش معاه. وفي Angular امسك الـ 401 في الـ interceptor، وسيب طلبات الـ auth نفسها، وخلّي كل الطلبات اللي فشلت في نفس الوقت تستنى refresh واحد مشترك، وأعد كل طلب أصلي مرة واحدة بالتوكن الجديد، وعلّم الإعادة دي عشان لو جه 401 تاني ميعملش refresh تاني. ولو الـ refresh فشل، امسح الحالة وروح على صفحة الدخول ومعاك الـ URL الحالي كـ returnUrl.",
+      "exampleEn": "The demo's access token lives about 30 seconds. Open /demo/login-flow/projects, wait for the countdown, press Reload: the trace shows 401, then refresh 200, then the retried request 200, and no error appears on the page.",
+      "exampleAr": "الـ access token في الديمو عمره حوالي 30 ثانية. افتح /demo/login-flow/projects واستنى العداد يخلص ودوس Reload: السجل هيوريك 401، وبعدين refresh 200، وبعدين الطلب المتعاد 200، ومن غير ما يظهر أي غلط في الصفحة.",
+      "practiceEn": "Watch the refresh happen in /demo/login-flow, then add the same refresh-once handling to Project 3, stage 5, using a fake backend whose token expires after 30 seconds.",
+      "practiceAr": "اتفرج على الـ refresh وهو بيحصل في /demo/login-flow، وبعدين ضيف نفس التعامل (refresh مرة واحدة) في المشروع التالت، المرحلة 5، بـ backend وهمي التوكن بتاعه بيخلص بعد 30 ثانية.",
+      "challengeEn": "On your own: fire three protected requests at the same moment after the token expired and prove with the Network tab that only one refresh call is made. Then delete the refresh cookie and show the app logs out and returns to login with the returnUrl.",
+      "challengeAr": "لوحدك: ابعت تلات طلبات محمية في نفس اللحظة بعد ما التوكن يخلص، وأثبت من تاب Network إن فيه طلب refresh واحد بس. وبعدين امسح كوكي الـ refresh ووضّح إن التطبيق بيعمل خروج ويرجع لصفحة الدخول ومعاه الـ returnUrl.",
+      "objectivesEn": [
+        "Write a refresh endpoint that rotates hashed refresh tokens",
+        "Catch 401 in an interceptor, refresh once and retry the original request",
+        "Share a single refresh call between requests that fail together",
+        "Log the user out cleanly when the refresh fails"
+      ],
+      "objectivesAr": [
+        "تكتب endpoint للـ refresh بيبدّل الـ refresh tokens المخزنة كـ hash",
+        "تمسك الـ 401 في interceptor وتعمل refresh مرة واحدة وتعيد الطلب الأصلي",
+        "تخلّي الطلبات اللي فشلت مع بعض تستنى refresh واحد مشترك",
+        "تعمل خروج نضيف للمستخدم لما الـ refresh يفشل"
+      ],
+      "prerequisites": ["fs-interceptors-guards"]
+    },
+    {
       "slug": "fs-concurrent-updates",
       "skill": "FullStack", "priority": "Important", "minutes": 40,
       "titleEn": "Handling concurrent updates",

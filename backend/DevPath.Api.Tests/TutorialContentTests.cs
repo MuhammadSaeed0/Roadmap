@@ -17,6 +17,8 @@ public partial class TutorialContentTests
         "linq-advanced", "oop-object-modeling", "ng-inputs-outputs", "oop-encapsulation", "cs-lambdas",
         "oop-solid", "oop-composition", "cs-cancellation-tokens", "oop-polymorphism", "cs-delegates",
         "api-validation", "linq-fundamentals", "api-dependency-injection", "ng-routing", "linq-deferred-execution",
+        // The login flow topics (2026-12-07) were written deep from the start.
+        "fs-login-logout", "fs-interceptors-guards", "fs-refresh-tokens",
     ];
 
     private const int MinArabicWords = 250;

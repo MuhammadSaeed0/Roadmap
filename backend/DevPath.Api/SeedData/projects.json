@@ -666,6 +666,51 @@
             "criteriaAr": ["أدلة تحليل الأداء قبل وبعد", "تبقى الكتابة في البحث سريعة الاستجابة"]
           }
         ]
+      },
+      {
+        "key": "p3-m5",
+        "titleEn": "Milestone 5 — Login and permissions",
+        "titleAr": "المرحلة 5 — تسجيل الدخول والصلاحيات",
+        "descriptionEn": "Sign-in, protected pages, silent refresh and logout, against a small fake auth backend so the project stays frontend-only.",
+        "descriptionAr": "تسجيل دخول، وصفحات محمية، وrefresh هادي، وخروج، قدام backend وهمي صغير عشان المشروع يفضل frontend بس.",
+        "tasks": [
+          {
+            "key": "p3-t15", "minutes": 45, "priority": "High", "topics": ["fs-login-logout", "ng-reactive-forms"],
+            "titleEn": "Login page and a fake auth backend",
+            "titleAr": "صفحة الدخول وbackend وهمي للـ auth",
+            "descriptionEn": "Add a fake backend interceptor that answers POST /api/auth/token for one demo user with a 30-second token, and a login page with a reactive form. AuthService keeps the token in memory.",
+            "descriptionAr": "ضيف interceptor يعمل backend وهمي، يرد على POST /api/auth/token لمستخدم ديمو واحد بتوكن عمره 30 ثانية، وصفحة دخول بفورم Reactive. والـ AuthService يحفظ التوكن في الذاكرة.",
+            "criteriaEn": ["Inline errors appear after touch or submit", "Submit is disabled while the request is pending", "Wrong credentials show one message", "The token is not in localStorage"],
+            "criteriaAr": ["رسايل الغلط بتظهر جنب الخانات بعد اللمس أو الإرسال", "زرار الإرسال مقفول طول ما الطلب شغال", "البيانات الغلط بتظهر رسالة واحدة", "التوكن مش موجود في localStorage"]
+          },
+          {
+            "key": "p3-t16", "minutes": 30, "priority": "High", "topics": ["fs-interceptors-guards"],
+            "titleEn": "Bearer interceptor and a guard with returnUrl",
+            "titleAr": "bearer interceptor وguard ومعاه returnUrl",
+            "descriptionEn": "Add the Authorization header to /api calls only, and protect the projects and dashboard routes with an authGuard that sends signed-out users to /login?returnUrl=….",
+            "descriptionAr": "ضيف الـ Authorization header لطلبات /api بس، واحمي مسارات المشاريع ولوحة المعلومات بـ authGuard بيودّي اللي مش داخل على /login?returnUrl=….",
+            "criteriaEn": ["Opening a protected page while signed out returns to it after login", "returnUrl values that don't start with a single / are ignored", "The fake backend answers 401 without the header"],
+            "criteriaAr": ["فتح صفحة محمية وانت مش داخل بيرجّعك لها بعد الدخول", "قيم الـ returnUrl اللي مش بتبدأ بـ / واحدة بتتجاهل", "الـ backend الوهمي بيرد بـ 401 من غير الـ header"]
+          },
+          {
+            "key": "p3-t17", "minutes": 45, "priority": "Medium", "topics": ["fs-refresh-tokens"],
+            "titleEn": "Refresh once on 401 and retry",
+            "titleAr": "refresh مرة واحدة على 401 وإعادة الطلب",
+            "descriptionEn": "The fake backend expires the token after 30 seconds and offers POST /api/auth/refresh, keeping the refresh token on its side like an HttpOnly cookie would. On 401 the interceptor refreshes once, retries, and logs out if the refresh fails.",
+            "descriptionAr": "الـ backend الوهمي بيخلّص التوكن بعد 30 ثانية، وفيه POST /api/auth/refresh، وبيحتفظ بالـ refresh token عنده زي ما الكوكي الـ HttpOnly كانت هتعمل. ولما ييجي 401 الـ interceptor بيعمل refresh مرة واحدة، ويعيد الطلب، ويعمل خروج لو الـ refresh فشل.",
+            "criteriaEn": ["An expired token refreshes with no visible error", "Parallel 401s share one refresh call", "A failed refresh lands on login with returnUrl"],
+            "criteriaAr": ["التوكن اللي خلص بيتجدد من غير أي غلط ظاهر", "الـ 401 اللي بتيجي مع بعض بتستنى refresh واحد", "الـ refresh الفاشل بيوصّلك للدخول ومعاك returnUrl"]
+          },
+          {
+            "key": "p3-t18", "minutes": 30, "priority": "Medium", "topics": ["fs-login-logout", "test-angular-services"],
+            "titleEn": "Logout and auth tests",
+            "titleAr": "الخروج واختبارات الـ auth",
+            "descriptionEn": "Add a logout button that clears AuthService and revokes the fake refresh token, then test the guard and the interceptor.",
+            "descriptionAr": "ضيف زرار خروج بيمسح الـ AuthService ويلغي الـ refresh token الوهمي، وبعدين اختبر الـ guard والـ interceptor.",
+            "criteriaEn": ["After logout a protected page sends you to login", "Tests cover the guard redirect and the refresh retry", "No token appears in the console"],
+            "criteriaAr": ["بعد الخروج أي صفحة محمية بتوديك للدخول", "الاختبارات بتغطي تحويل الـ guard وإعادة الـ refresh", "مفيش توكن بيظهر في الـ console"]
+          }
+        ]
       }
     ]
   },

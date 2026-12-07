@@ -241,6 +241,9 @@
             <button type="button" class="btn btn-primary btn-block" [disabled]="saving()" (click)="update({ status: 'Completed' })">
               <app-icon name="check" [size]="15" /> {{ 'topic.markComplete' | t }}
             </button>
+            @if (t.requiresQuizPass && !t.quizPassed) {
+              <p class="muted small quiz-gate">{{ 'topic.quizGate' | t }}</p>
+            }
             <div class="btn-pair">
               @if (t.status === 'NotStarted') {
                 <button type="button" class="btn btn-secondary btn-sm" [disabled]="saving()" (click)="update({ status: 'InProgress' })">

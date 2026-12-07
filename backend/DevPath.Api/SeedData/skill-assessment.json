@@ -57,6 +57,7 @@
   "topicCategories": {
     "slugs": {
       "api-authentication": "security", "api-authorization": "security", "fs-auth-flow": "security", "fs-cors": "security",
+      "fs-login-logout": "security", "fs-interceptors-guards": "security", "fs-refresh-tokens": "security",
       "sql-injection": "security", "sql-parameterization": "security", "pro-security": "security",
       "oop-solid": "architecture", "oop-object-modeling": "architecture",
       "pro-reading-codebases": "problemSolving", "pro-debugging": "problemSolving", "pro-breaking-down-features": "problemSolving",
