@@ -1338,6 +1338,74 @@
       "channel": "Codevolution"
     }
   ],
+  "p3-t15": [
+    {
+      "videoId": "AoG0cuHQqCI",
+      "title": "Angular and  ASP.NET Core JWT Authentication Part 2 - User Login",
+      "channel": "Quieter Code"
+    },
+    {
+      "videoId": "9IBNIbgMGdM",
+      "title": ".NET 7  💥 - Angular Authentication  with JWT (JSON WEB TOKEN)",
+      "channel": "Mohamad Lawand"
+    },
+    {
+      "videoId": "6DmWN17YTso",
+      "title": "Implementing Login Functionality with JWT Token Authentication | ASP.NET CORE 3.0 | ANGULAR 10 - 1",
+      "channel": "Tech Howdy"
+    }
+  ],
+  "p3-t16": [
+    {
+      "videoId": "xPRr_9BaJv4",
+      "title": "Angular 16 Tutorial - Protect Routes with Auth Guards #19",
+      "channel": "Programming with Umair"
+    },
+    {
+      "videoId": "Kfzcs-d9R7k",
+      "title": "Angular Authentication (Role based Authentication + AUTH Guard + Http Interceptor + Core API) #27",
+      "channel": "Nihira Techiees"
+    },
+    {
+      "videoId": "QfVwb9qUOg0",
+      "title": "How to protect routes with Angular Auth Guards | canActivate guard | Angular | Learn Smart Coding",
+      "channel": "Learn Smart Coding"
+    }
+  ],
+  "p3-t17": [
+    {
+      "videoId": "3IDkzcflvaU",
+      "title": "Angular Authentication part - 2 (Handling refresh token  + Http Interceptor + .NET Core API) #28",
+      "channel": "Nihira Techiees"
+    },
+    {
+      "videoId": "HBemrC8NDZU",
+      "title": "Angular 17 Login Refresh Token using interceptor | Angular Login | Jwt Token",
+      "channel": "LEARNING PARTNER"
+    },
+    {
+      "videoId": "nel5AvW44sc",
+      "title": "How to handle JWT token expiration in Angular 17?",
+      "channel": "AyyazTech"
+    }
+  ],
+  "p3-t18": [
+    {
+      "videoId": "AoG0cuHQqCI",
+      "title": "Angular and  ASP.NET Core JWT Authentication Part 2 - User Login",
+      "channel": "Quieter Code"
+    },
+    {
+      "videoId": "onDirBCVed8",
+      "title": "Angular & .NET - Complete JWT Auth Tutorial (Roles, Refresh Token, Reset Password)",
+      "channel": "Code with Pushpa"
+    },
+    {
+      "videoId": "Kfzcs-d9R7k",
+      "title": "Angular Authentication (Role based Authentication + AUTH Guard + Http Interceptor + Core API) #27",
+      "channel": "Nihira Techiees"
+    }
+  ],
   "p4-t11": [
     {
       "videoId": "xPKikiKv5p0",

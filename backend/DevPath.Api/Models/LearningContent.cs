@@ -85,6 +85,8 @@ public class Topic
     public string ObjectivesAr { get; set; } = "";
     /// <summary>How demanding the topic is; null where the seed doesn't say.</summary>
     public Difficulty? Difficulty { get; set; }
+    /// <summary>Completing the topic needs a passed level-1 quiz (QuizService.PassPercent). Off for older topics.</summary>
+    public bool RequiresQuizPass { get; set; }
     /// <summary>How often employers ask for the technologies this topic teaches (from docs/market-research).</summary>
     public List<TopicDemand> Demand { get; set; } = [];
 }

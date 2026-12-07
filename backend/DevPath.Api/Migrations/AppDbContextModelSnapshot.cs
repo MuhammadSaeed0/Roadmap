@@ -2701,6 +2701,9 @@ namespace DevPath.Api.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<bool>("RequiresQuizPass")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Skill")
                         .IsRequired()
                         .HasMaxLength(32)

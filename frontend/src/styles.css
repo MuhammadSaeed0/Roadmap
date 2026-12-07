@@ -1567,3 +1567,22 @@ fieldset:disabled .quiz-option { cursor: default; }
 @media (pointer: coarse) and (min-width: 961px) {
   .btn, .btn-sm, .segmented button, .chip-btn, .tabs button { min-height: 44px; }
 }
+
+/* The login demo of the Angular lessons (/demo/login-flow). */
+.demo-page { max-width: 760px; margin: 0 auto; padding: 16px 12px 32px; }
+.demo-title { font-size: 1.3rem; margin: 0; }
+.demo-eyebrow { display: flex; align-items: center; gap: 6px; margin: 0; }
+.demo-account code { font-size: 0.85rem; }
+.demo-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.demo-nav a { font-weight: 600; }
+.demo-nav a.active { text-decoration: underline; text-underline-offset: 4px; }
+.demo-who { margin-inline-start: auto; }
+.demo-section-title, .demo-trace-title { font-size: 1.05rem; margin: 0; }
+.demo-form-card { max-width: 420px; }
+.demo-projects { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.demo-projects li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.demo-trace-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.82rem; text-align: left; }
+.demo-trace-list li { overflow-wrap: anywhere; }
+.demo-trace-list li[data-ok='false'] strong { color: var(--danger); }
+.demo-trace-list li[data-ok='true'] strong { color: var(--success); }
+.demo-trace-list li > span.muted { margin-inline-end: 6px; }

@@ -219,6 +219,7 @@ public class DbSeeder(AppDbContext db, ILogger<DbSeeder> logger, IHostEnvironmen
                 t.ObjectivesEn = string.Join('\n', s.ObjectivesEn ?? []);
                 t.ObjectivesAr = string.Join('\n', s.ObjectivesAr ?? []);
                 t.Difficulty = s.Difficulty;
+                t.RequiresQuizPass = s.RequiresQuizPass;
             }
         }
         await db.SaveChangesAsync(ct);

@@ -212,6 +212,196 @@
     ]
   },
   {
+    "key": "fs-login-flow",
+    "type": "FullStack",
+    "topic": "fs-login-logout",
+    "difficulty": "Intermediate",
+    "minutes": 90,
+    "titleEn": "A login page backed by a token endpoint",
+    "titleAr": "صفحة دخول وراها endpoint للتوكن",
+    "problemEn": "Build POST /api/auth/token and POST /api/auth/logout in ASP.NET Core, and an Angular login page with a reactive form. The access token stays in memory; the refresh token is an HttpOnly cookie.",
+    "problemAr": "ابني POST /api/auth/token وPOST /api/auth/logout في ASP.NET Core، وصفحة دخول في Angular بفورم Reactive. الـ access token يفضل في الذاكرة، والـ refresh token يبقى كوكي HttpOnly.",
+    "expectedEn": "A user signs in with valid credentials and sees their name; wrong credentials show one message; logout clears the UI and removes the cookie.",
+    "expectedAr": "المستخدم يدخل بالبيانات الصح ويشوف اسمه، والبيانات الغلط تظهر رسالة واحدة، والخروج يمسح الواجهة ويشيل الكوكي.",
+    "hintsEn": [
+      "Use JsonWebTokenHandler with a key from configuration, never a key in source.",
+      "res.Cookies.Append(\"refresh\", token, new CookieOptions { HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = \"/api/auth\" })",
+      "Keep a pending signal and bind [disabled] on the submit button."
+    ],
+    "hintsAr": [
+      "استخدم JsonWebTokenHandler بمفتاح من الإعدادات، ومتحطش المفتاح في الكود.",
+      "res.Cookies.Append(\"refresh\", token, new CookieOptions { HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = \"/api/auth\" })",
+      "خلّي فيه signal اسمه pending واربطه بـ [disabled] على زرار الإرسال."
+    ],
+    "solutionEn": "The server decides who you are and hands the browser two things: a short token to use and a cookie it can't read. Angular keeps the token in a private field, shows errors per field, and on logout clears itself first and then asks the server to revoke the cookie.",
+    "solutionAr": "السيرفر هو اللي بيحدد انت مين، وبيدّي المتصفح حاجتين: توكن قصير يستخدمه، وكوكي مش قادر يقراها. والـ Angular بيحفظ التوكن في field خاص، ويظهر الأخطاء لكل خانة، وفي الخروج بيمسح نفسه الأول وبعدين يطلب من السيرفر يلغي الكوكي.",
+    "technologies": [
+      "Angular",
+      "TypeScript",
+      "AspNetCore"
+    ],
+    "scenarioEn": "A small team tool needs a real login before it goes to its first users. The API runs on its own origin.",
+    "scenarioAr": "أداة صغيرة لفريق محتاجة login حقيقي قبل ما توصل لأول مستخدمين. والـ API شغال على origin لوحده.",
+    "requirementsEn": [
+      "The token endpoint is rate limited and returns one generic 401 for wrong credentials.",
+      "The refresh token is random, stored as a hash, and never appears in a response body.",
+      "CORS allows credentials only for the app's exact origin.",
+      "The form shows inline errors after touch or submit, and the submit is disabled while pending."
+    ],
+    "requirementsAr": [
+      "الـ token endpoint عليه rate limit، وبيرجّع 401 واحد عام لو البيانات غلط.",
+      "الـ refresh token عشوائي، وبيتخزن كـ hash، وعمره ما بيظهر في body أي رد.",
+      "الـ CORS بيسمح بالـ credentials للـ origin بتاع التطبيق بالظبط بس.",
+      "الفورم بيظهر الأخطاء جنب الخانات بعد اللمس أو الإرسال، وزرار الإرسال مقفول وقت الطلب."
+    ],
+    "acceptanceEn": [
+      "The access token is not in localStorage, sessionStorage or document.cookie.",
+      "A double click on Sign in sends one request.",
+      "After logout the refresh cookie is gone in DevTools.",
+      "No token appears in the console."
+    ],
+    "acceptanceAr": [
+      "الـ access token مش موجود في localStorage ولا sessionStorage ولا document.cookie.",
+      "الدوستين على زرار الدخول بيبعتوا طلب واحد.",
+      "بعد الخروج كوكي الـ refresh مش موجودة في أدوات المطور.",
+      "مفيش توكن بيظهر في الـ console."
+    ],
+    "bonusEn": [
+      "Lock the account for a few minutes after five wrong passwords.",
+      "Show the password with a toggle button."
+    ],
+    "bonusAr": [
+      "اقفل الحساب كام دقيقة بعد خمس محاولات باسورد غلط.",
+      "زرار يظهر الباسورد ويخبيه."
+    ]
+  },
+  {
+    "key": "fs-guarded-routes",
+    "type": "FullStack",
+    "topic": "fs-interceptors-guards",
+    "difficulty": "Intermediate",
+    "minutes": 60,
+    "titleEn": "Guarded routes that remember where you were going",
+    "titleAr": "مسارات محمية بتفتكر انت كنت رايح فين",
+    "problemEn": "Add a bearer interceptor and an authGuard to an Angular app with three protected pages, and protect the matching API endpoints with RequireAuthorization.",
+    "problemAr": "ضيف bearer interceptor وauthGuard لتطبيق Angular فيه تلات صفحات محمية، واحمي الـ endpoints المقابلة في الـ API بـ RequireAuthorization.",
+    "expectedEn": "Opening any protected page while signed out shows login, and after signing in the user lands on that same page with its query string.",
+    "expectedAr": "فتح أي صفحة محمية وانت مش داخل بيظهر صفحة الدخول، وبعد الدخول المستخدم بيرجع لنفس الصفحة ومعاها الـ query string.",
+    "hintsEn": [
+      "router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } })",
+      "Put canActivateChild on a parent route.",
+      "if (!req.url.startsWith(API)) return next(req);"
+    ],
+    "hintsAr": [
+      "router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } })",
+      "حط canActivateChild على route أب.",
+      "if (!req.url.startsWith(API)) return next(req);"
+    ],
+    "solutionEn": "One interceptor owns the header, one guard owns the redirect, and one helper decides which returnUrl is safe. The API does not trust any of it and checks the token on every endpoint.",
+    "solutionAr": "interceptor واحد مسؤول عن الـ header، وguard واحد مسؤول عن التحويل، وhelper واحد بيقرر أنهي returnUrl آمن. والـ API مش بيثق في أي حاجة من دول، وبيتأكد من التوكن في كل endpoint.",
+    "technologies": [
+      "Angular",
+      "TypeScript",
+      "AspNetCore"
+    ],
+    "scenarioEn": "Users of a reporting app bookmark filtered reports and complain that they always land on the home page after signing in.",
+    "scenarioAr": "مستخدمين تطبيق تقارير بيحفظوا تقارير متفلترة في المفضلة، وبيشتكوا إنهم دايمًا بيلاقوا نفسهم في الصفحة الرئيسية بعد الدخول.",
+    "requirementsEn": [
+      "The token is added only to the app's own API.",
+      "The guard returns a UrlTree, never false plus navigate.",
+      "returnUrl is accepted only when it starts with one slash.",
+      "Every protected endpoint returns 401 without a token."
+    ],
+    "requirementsAr": [
+      "التوكن بيتضاف للـ API بتاع التطبيق بس.",
+      "الـ guard بيرجّع UrlTree، ومش false مع navigate.",
+      "الـ returnUrl بيتقبل بس لو بيبدأ بـ / واحدة.",
+      "كل endpoint محمي بيرجّع 401 من غير توكن."
+    ],
+    "acceptanceEn": [
+      "/reports?month=5 while signed out returns to /reports?month=5 after login.",
+      "/login?returnUrl=//evil.example goes to the home page.",
+      "A request to another site carries no Authorization header.",
+      "curl to a protected endpoint without a token gets 401."
+    ],
+    "acceptanceAr": [
+      "/reports?month=5 وانت مش داخل بترجع لـ /reports?month=5 بعد الدخول.",
+      "/login?returnUrl=//evil.example بيروح للصفحة الرئيسية.",
+      "الطلب اللي رايح لموقع تاني مفيهوش Authorization header.",
+      "curl لـ endpoint محمي من غير توكن بياخد 401."
+    ],
+    "bonusEn": [
+      "A role guard that shows a 'no access' page for signed-in users without the role."
+    ],
+    "bonusAr": [
+      "guard للأدوار يظهر صفحة «مفيش صلاحية» للي داخل ومعندوش الدور."
+    ]
+  },
+  {
+    "key": "fs-refresh-retry",
+    "type": "FullStack",
+    "topic": "fs-refresh-tokens",
+    "difficulty": "Advanced",
+    "minutes": 90,
+    "titleEn": "Silent refresh with one retry",
+    "titleAr": "refresh هادي مع إعادة واحدة",
+    "problemEn": "Add POST /api/auth/refresh with rotating, hashed refresh tokens, and extend the Angular interceptor to refresh once on 401, retry the original request, and log out when the refresh fails.",
+    "problemAr": "ضيف POST /api/auth/refresh بـ refresh tokens بتتبدل وبتتخزن كـ hash، وكبّر الـ interceptor في Angular عشان يعمل refresh مرة واحدة لما يجيله 401، ويعيد الطلب الأصلي، ويعمل خروج لو الـ refresh فشل.",
+    "expectedEn": "With a 30-second access token the user keeps working without noticing; after the refresh cookie is deleted the next request ends on the login page with a returnUrl.",
+    "expectedAr": "مع access token عمره 30 ثانية، المستخدم يكمّل شغله من غير ما يحس بحاجة. وبعد ما كوكي الـ refresh تتمسح، أول طلب بعدها بينتهي في صفحة الدخول ومعاه returnUrl.",
+    "hintsEn": [
+      "Keep the running refresh in a field with shareReplay(1) and clear it in finalize.",
+      "const RETRIED = new HttpContextToken<boolean>(() => false);",
+      "Test expiry with a fake TimeProvider on the server instead of waiting."
+    ],
+    "hintsAr": [
+      "خلّي الـ refresh الشغال في field بـ shareReplay(1)، وامسحه في finalize.",
+      "const RETRIED = new HttpContextToken<boolean>(() => false);",
+      "اختبر انتهاء التوكن بـ TimeProvider وهمي على السيرفر بدل ما تستنى."
+    ],
+    "solutionEn": "The server rotates refresh tokens and answers a missing or reused one with 401 and a deleted cookie. The client treats the first 401 as 'try a refresh', shares that refresh, retries once with a mark, and only on a failed refresh clears state and sends the user to login.",
+    "solutionAr": "السيرفر بيبدّل الـ refresh tokens، ولو التوكن مش موجود أو اتستخدم قبل كده بيرد بـ 401 وبيمسح الكوكي. والعميل بيعتبر أول 401 معناها «جرّب refresh»، وبيخلّي الـ refresh ده مشترك، وبيعيد الطلب مرة واحدة ومعاه علامة. ولو الـ refresh فشل بس، ساعتها بيمسح الحالة ويودّي المستخدم للدخول.",
+    "technologies": [
+      "Angular",
+      "TypeScript",
+      "AspNetCore"
+    ],
+    "scenarioEn": "Support tickets say users are thrown out of the app every five minutes while filling long forms.",
+    "scenarioAr": "تذاكر الدعم بتقول إن المستخدمين بيتطردوا من التطبيق كل خمس دقايق وهما بيملوا فورمات طويلة.",
+    "requirementsEn": [
+      "Refresh tokens are hashed, expire, and are replaced on every use.",
+      "The interceptor skips the auth endpoints and retried requests.",
+      "Concurrent 401s share one refresh call.",
+      "A failed refresh clears state and redirects to login with returnUrl."
+    ],
+    "requirementsAr": [
+      "الـ refresh tokens بتتخزن كـ hash، وليها تاريخ انتهاء، وبتتبدل في كل استخدام.",
+      "الـ interceptor بيسيب طلبات الـ auth والطلبات المتعادة.",
+      "الـ 401 اللي بتيجي مع بعض بتستنى refresh واحد مشترك.",
+      "الـ refresh الفاشل بيمسح الحالة ويحوّل للدخول ومعاه returnUrl."
+    ],
+    "acceptanceEn": [
+      "Replaying an old refresh cookie returns 401.",
+      "Three parallel requests after expiry make exactly one refresh call.",
+      "No error message appears when the refresh works.",
+      "A test covers refresh success, refresh failure and the retry mark."
+    ],
+    "acceptanceAr": [
+      "إعادة استخدام كوكي refresh قديمة بترجّع 401.",
+      "تلات طلبات مع بعض بعد الانتهاء بيعملوا طلب refresh واحد بالظبط.",
+      "مفيش رسالة غلط بتظهر لما الـ refresh ينجح.",
+      "فيه اختبار بيغطي نجاح الـ refresh وفشله وعلامة الإعادة."
+    ],
+    "bonusEn": [
+      "Revoke the whole token family when a used refresh token is replayed.",
+      "Show a quiet 'session expired' note on the login page."
+    ],
+    "bonusAr": [
+      "الغي كل عيلة التوكن لو refresh token مستخدم قبل كده رجع تاني.",
+      "اعرض ملحوظة هادية «الجلسة خلصت» في صفحة الدخول."
+    ]
+  },
+  {
     "key": "fs-catalog-paging",
     "type": "FullStack",
     "topic": "fs-pagination",

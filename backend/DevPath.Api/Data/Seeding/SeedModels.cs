@@ -26,7 +26,8 @@ public record TopicSeed(
     string PracticeEn, string PracticeAr,
     string ChallengeEn, string ChallengeAr,
     List<string>? Prerequisites,
-    List<string>? ObjectivesEn = null, List<string>? ObjectivesAr = null, Difficulty? Difficulty = null);
+    List<string>? ObjectivesEn = null, List<string>? ObjectivesAr = null, Difficulty? Difficulty = null,
+    bool RequiresQuizPass = false);
 
 /// <summary>SeedData/market-demand.json: the latest job-market research run, per roadmap topic.</summary>
 public record MarketDemandSeed(
