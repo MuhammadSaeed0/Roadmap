@@ -172,7 +172,9 @@ public enum InterviewCategory
     // The Android roadmap.
     Kotlin,
     Android,
-    Compose
+    Compose,
+    /// <summary>Coding problems answered with several solutions side by side (brute force first, then better ones).</summary>
+    ProblemSolving
 }
 
 public enum InterviewRating
