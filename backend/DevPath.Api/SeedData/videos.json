@@ -4387,6 +4387,90 @@
       "description": "Setting up the Angular 17 environment. Build an App without a standalone This tutorial is conducted in Arabic (بالعربى) to cater to our Arabic-speaking audience. Make sure to turn on subtitles for translations."
     }
   ],
+  "ng-rtl-layout": [
+    {
+      "videoId": "kzvmaVik4mA",
+      "title": "Write better CSS using logical properties",
+      "channel": "Kevin Powell",
+      "language": "en"
+    },
+    {
+      "videoId": "yZ-ue17LNpY",
+      "title": "Create Adaptable Web Layouts Using CSS Logical Properties",
+      "channel": "Optimistic Web",
+      "language": "en"
+    },
+    {
+      "videoId": "VYBeLe7iAcM",
+      "title": "How to create multilingual application in angular (Arabic and English)",
+      "channel": "a anjum",
+      "language": "en"
+    },
+    {
+      "videoId": "S2EYoJAItsM",
+      "title": "[Arabic] HTML & CSS Template Three 2021 - #33 - RTL And The End",
+      "channel": "Elzero Web School",
+      "language": "ar"
+    },
+    {
+      "videoId": "hPGOhM3nUgY",
+      "title": "How to Create Responsive RTL Arabic Landing Page | Episode Two",
+      "channel": "Mobarmg Sa3edy - مبرمج صعيدي",
+      "language": "ar"
+    }
+  ],
+  "ng-transloco-i18n": [
+    {
+      "videoId": "c260Yz7V_Gk",
+      "title": "Internationalize Your Angular Apps in 15 Minutes using Transloco with Dylan Israel",
+      "channel": "Dylan Israel",
+      "language": "en"
+    },
+    {
+      "videoId": "pU0gNgEVM3g",
+      "title": "Angular Localization: Translate App with Transloco | i18n & L10n Best Practices for Angular Devs",
+      "channel": "Lokalise",
+      "language": "en"
+    },
+    {
+      "videoId": "nafVsxcsDgo",
+      "title": "Transloco lazy loading tutorial by RAZALI Ayoub",
+      "channel": "LeafCode",
+      "language": "en"
+    },
+    {
+      "videoId": "MYkYcafJdGw",
+      "title": "Transloco Guide - Installation",
+      "channel": "ngneat",
+      "language": "en"
+    }
+  ],
+  "ng-arabic-typography-numbers": [
+    {
+      "videoId": "_o2OHTwjtts",
+      "title": "International Date & Time Formatting with JavaScript",
+      "channel": "Steve Griffith - Prof3ssorSt3v3",
+      "language": "en"
+    },
+    {
+      "videoId": "-7DFCCoH6Hk",
+      "title": "International Number and Currency Formatting with JS",
+      "channel": "Steve Griffith - Prof3ssorSt3v3",
+      "language": "en"
+    },
+    {
+      "videoId": "-lPTshDcr7o",
+      "title": "Font-Display - Supercharged",
+      "channel": "Chrome for Developers",
+      "language": "en"
+    },
+    {
+      "videoId": "SxKXEtniivo",
+      "title": "[ Css3 In Arabic ] #55 - Font Face",
+      "channel": "Elzero Web School",
+      "language": "ar"
+    }
+  ],
   "fs-connect-angular-api": [
     {
       "videoId": "0ulu-mPmHNw",

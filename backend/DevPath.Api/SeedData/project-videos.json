@@ -1406,6 +1406,74 @@
       "channel": "Nihira Techiees"
     }
   ],
+  "p3-t19": [
+    {
+      "videoId": "kzvmaVik4mA",
+      "title": "Write better CSS using logical properties",
+      "channel": "Kevin Powell"
+    },
+    {
+      "videoId": "VYBeLe7iAcM",
+      "title": "How to create multilingual application in angular (Arabic and English)",
+      "channel": "a anjum"
+    },
+    {
+      "videoId": "S2EYoJAItsM",
+      "title": "[Arabic] HTML & CSS Template Three 2021 - #33 - RTL And The End",
+      "channel": "Elzero Web School"
+    }
+  ],
+  "p3-t20": [
+    {
+      "videoId": "c260Yz7V_Gk",
+      "title": "Internationalize Your Angular Apps in 15 Minutes using Transloco with Dylan Israel",
+      "channel": "Dylan Israel"
+    },
+    {
+      "videoId": "nafVsxcsDgo",
+      "title": "Transloco lazy loading tutorial by RAZALI Ayoub",
+      "channel": "LeafCode"
+    },
+    {
+      "videoId": "eqIVoAiqwZM",
+      "title": "i18n Change Language in Angular using Transloco",
+      "channel": "JS Guru Atul"
+    }
+  ],
+  "p3-t21": [
+    {
+      "videoId": "-lPTshDcr7o",
+      "title": "Font-Display - Supercharged",
+      "channel": "Chrome for Developers"
+    },
+    {
+      "videoId": "_o2OHTwjtts",
+      "title": "International Date & Time Formatting with JavaScript",
+      "channel": "Steve Griffith - Prof3ssorSt3v3"
+    },
+    {
+      "videoId": "SxKXEtniivo",
+      "title": "[ Css3 In Arabic ] #55 - Font Face",
+      "channel": "Elzero Web School"
+    }
+  ],
+  "p3-t22": [
+    {
+      "videoId": "-7DFCCoH6Hk",
+      "title": "International Number and Currency Formatting with JS",
+      "channel": "Steve Griffith - Prof3ssorSt3v3"
+    },
+    {
+      "videoId": "g942amVWre8",
+      "title": "Transloco Guide - Translation API",
+      "channel": "ngneat"
+    },
+    {
+      "videoId": "FzAkleNW0iM",
+      "title": "What the hell is JavaScript's Intl API?",
+      "channel": "Software Developer Diaries"
+    }
+  ],
   "p4-t11": [
     {
       "videoId": "xPKikiKv5p0",

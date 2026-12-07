@@ -328,6 +328,111 @@
       "challengeEn": "Run 'ng build' and compare bundle sizes before and after lazy-loading your feature routes.",
       "challengeAr": "شغّل ng build وقارن أحجام الحزم قبل التحميل الكسول لمسارات الميزات وبعده.",
       "prerequisites": ["ng-routing", "ng-services"]
+    },
+    {
+      "slug": "ng-rtl-layout",
+      "skill": "Angular", "priority": "Important", "minutes": 45, "difficulty": "Intermediate", "requiresQuizPass": true,
+      "titleEn": "Right-to-left layouts",
+      "titleAr": "الواجهة من اليمين للشمال (RTL)",
+      "summaryEn": "Make one Angular layout work in both directions: set lang and dir on <html>, replace left and right with logical CSS (margin-inline-start, padding-inline-end, inset-inline-start, text-align: start), flip only the icons that point somewhere, check scrollbars, tooltips and menus, and isolate English words, numbers and code inside Arabic text with <bdi> and unicode-bidi.",
+      "summaryAr": "خلّي نفس الواجهة في Angular تشتغل في الاتجاهين: حط lang وdir على <html>، وبدّل left وright بالـ CSS المنطقي (margin-inline-start وpadding-inline-end وinset-inline-start وtext-align: start)، واقلب الأيقونات اللي بتشاور على اتجاه بس، وراجع الـ scrollbars والـ tooltips والقوايم، واعزل الكلام الإنجليزي والأرقام والكود جوه النص العربي بـ <bdi> وunicode-bidi.",
+      "whyEn": "Most Arabic-speaking users meet broken layouts every day: arrows that point backwards, padding on the wrong side, phone numbers that read in the wrong order. Companies in Egypt and the Gulf ship Arabic first, so a developer who can deliver a clean RTL screen without a second stylesheet stands out.",
+      "whyAr": "أغلب المستخدمين العرب بيقابلوا واجهات مكسورة كل يوم: أسهم بتشاور لورا، ومسافات في الناحية الغلط، وأرقام تليفونات بتتقري بالمقلوب. والشركات في مصر والخليج بتطلق بالعربي الأول، فالمطوّر اللي يقدر يطلّع شاشة RTL نضيفة من غير ملف CSS تاني بيبان على طول.",
+      "howEn": "Put the direction in one place: the root element gets lang and dir from the language the user chose. Write every new rule with logical properties, and search the old CSS for left, right, margin-left, padding-right and float. Flip directional icons with a class such as .flip-rtl (transform: scaleX(-1) under [dir=rtl]), never icons like a clock or a check mark. Wrap mixed-direction values (names, emails, code, phone numbers) in <bdi> or give them dir=\"ltr\". Finally test every page in both directions at 390px.",
+      "howAr": "حط الاتجاه في مكان واحد: العنصر الأساسي بياخد lang وdir من اللغة اللي المستخدم اختارها. اكتب أي قاعدة جديدة بالخصائص المنطقية، ودوّر في الـ CSS القديم على left وright وmargin-left وpadding-right وfloat. اقلب الأيقونات اللي ليها اتجاه بـ class زي .flip-rtl (يعني transform: scaleX(-1) تحت [dir=rtl])، وما تقلبش أيقونة زي الساعة أو علامة الصح. واعزل القيم اللي اتجاهها مختلف (الأسامي والإيميلات والكود وأرقام التليفونات) جوه <bdi> أو اديها dir=\"ltr\". وفي الآخر جرّب كل صفحة في الاتجاهين على 390 بكسل.",
+      "exampleEn": "Open /demo/login-flow on DevPath and press العربية: <html> gets lang=\"ar\" and dir=\"rtl\", the cards and menus mirror with no second stylesheet, and the request log stays left to right because it is code.",
+      "exampleAr": "افتح /demo/login-flow على DevPath ودوس «العربية»: الـ <html> بياخد lang=\"ar\" وdir=\"rtl\"، والكروت والقوايم بتتقلب من غير ملف CSS تاني، وسجل الطلبات بيفضل من الشمال لليمين لأنه كود.",
+      "practiceEn": "Take your Project 3 dashboard, set dir from the chosen language, convert every physical margin, padding, position and text-align to logical properties, and flip the back and next arrows only.",
+      "practiceAr": "خد لوحة المشروع التالت، وخلّي الـ dir يتحدد من اللغة المختارة، وحوّل كل margin وpadding وposition وtext-align من الخصائص الفعلية للمنطقية، واقلب أسهم «رجوع» و«التالي» بس.",
+      "challengeEn": "Add a test that renders your shell in both directions and fails if any element is wider than the 390px viewport, then fix whatever it finds.",
+      "challengeAr": "ضيف test بيعرض الـ shell في الاتجاهين، ويفشل لو أي عنصر أعرض من شاشة 390 بكسل، وبعدين صلّح اللي يطلع.",
+      "objectivesEn": [
+        "Set lang and dir on the root element from the chosen language",
+        "Replace physical CSS (left, right, margin-left) with logical properties",
+        "Decide which icons to flip in RTL and which to keep",
+        "Check scrollbars, tooltips, menus and carousels in both directions",
+        "Isolate English, numbers and code inside Arabic text with <bdi> and unicode-bidi",
+        "Test a page at 390px in RTL and LTR without horizontal scroll"
+      ],
+      "objectivesAr": [
+        "تحط lang وdir على العنصر الأساسي حسب اللغة المختارة",
+        "تبدّل الـ CSS الفعلي (left وright وmargin-left) بالخصائص المنطقية",
+        "تقرر أنهي أيقونات تتقلب في الـ RTL وأنهي تفضل زي ما هي",
+        "تراجع الـ scrollbars والـ tooltips والقوايم والـ carousels في الاتجاهين",
+        "تعزل الإنجليزي والأرقام والكود جوه النص العربي بـ <bdi> وunicode-bidi",
+        "تجرب صفحة على 390 بكسل في الـ RTL والـ LTR من غير scroll بالعرض"
+      ],
+      "prerequisites": ["ng-app-organization"]
+    },
+    {
+      "slug": "ng-transloco-i18n",
+      "skill": "Angular", "priority": "Important", "minutes": 50, "difficulty": "Intermediate", "requiresQuizPass": true,
+      "titleEn": "Translating the UI with Transloco",
+      "titleAr": "ترجمة الواجهة بـ Transloco",
+      "summaryEn": "Transloco translates an Angular app at run time: messages live in one file per language under stable ids, a loader fetches a language only when it is needed, and switching language re-renders the text without reloading the page or losing form state. You will name keys well, catch missing ones, and keep the choice with ?lang= and a cookie the server can read.",
+      "summaryAr": "الـ Transloco بيترجم تطبيق Angular وهو شغال: الرسايل بتتحط في ملف لكل لغة تحت ids ثابتة، والـ loader بيجيب اللغة بس لما تتطلب، وتغيير اللغة بيعيد رسم النصوص من غير ما الصفحة تعمل reload أو الفورم يضيع. هتتعلم تسمي المفاتيح صح، وتمسك الناقص منها، وتحفظ اختيار المستخدم بـ ?lang= وcookie السيرفر يقدر يقراها.",
+      "whyEn": "Every product that serves Egypt or the Gulf ships in Arabic and English. Hard-coded strings make that impossible later, and a careless setup reloads the page, loses what the user typed, or shows raw keys. Interviewers ask how you would add a second language to an existing app.",
+      "whyAr": "أي منتج بيخدم مصر أو الخليج بيطلع بالعربي والإنجليزي. والنصوص المكتوبة جوه الكود على طول بتخلّي ده مستحيل بعدين، والإعداد المستعجل بيعمل reload للصفحة، أو بيضيّع اللي المستخدم كتبه، أو بيظهر المفاتيح نفسها. وفي الإنترفيو بيسألوك هتضيف لغة تانية لتطبيق موجود إزاي.",
+      "howEn": "Install @jsverse/transloco, give it the available languages and a loader, and move every visible string to en.json and ar.json under ids named by place and purpose (orders.list.empty, not text1). Use the transloco structural directive or pipe in templates and translate() in code. Load each language lazily, switch with setActiveLang, and save the choice where the next visit reads it first: ?lang= in the address, then a cookie, then the browser language. A test compares the key sets of the two files so a missing translation fails the build.",
+      "howAr": "نزّل @jsverse/transloco، واديله اللغات المتاحة والـ loader، وانقل كل نص بيظهر لملفات en.json وar.json تحت ids بتوصف المكان والغرض (orders.list.empty، مش text1). استخدم الـ structural directive أو الـ pipe بتاع transloco في الـ templates، وtranslate() في الكود. حمّل كل لغة lazy، وبدّل بـ setActiveLang، واحفظ الاختيار في المكان اللي الزيارة الجاية بتقراه الأول: ?lang= في العنوان، وبعدها cookie، وبعدها لغة المتصفح. وخلّي فيه test بيقارن مفاتيح الملفين، عشان أي ترجمة ناقصة توقّف الـ build.",
+      "exampleEn": "The DevPath login demo runs Transloco on its own lazy routes: each language is a separate chunk, the switch calls the site's own setLang (which saves the devpath.lang cookie the server reads), and a spec renders every demo page in both languages and fails if a raw key shows.",
+      "exampleAr": "تجربة الدخول على DevPath شغالة بـ Transloco على الـ routes الـ lazy بتاعتها: كل لغة chunk لوحدها، وزرار اللغة بينادي setLang بتاعة الموقع نفسه (اللي بتحفظ الـ cookie اللي اسمها devpath.lang والسيرفر بيقراها)، وفيه spec بيعرض كل صفحة في الديمو باللغتين ويفشل لو ظهر مفتاح من غير ترجمة.",
+      "practiceEn": "Add Transloco to your Project 3 dashboard with en and ar files, move every string out of the templates, add a language switch that keeps the open filters, and save the choice in ?lang= and a cookie.",
+      "practiceAr": "ضيف Transloco للوحة المشروع التالت بملفين en وar، وطلّع كل النصوص من الـ templates، وضيف زرار لغة بيحافظ على الفلاتر المفتوحة، واحفظ الاختيار في ?lang= وفي cookie.",
+      "challengeEn": "Write a script for CI that fails when a key exists in one language only, when the {{placeholders}} of a key differ between the files, or when a template still contains a hard-coded sentence.",
+      "challengeAr": "اكتب script للـ CI يفشل لو مفتاح موجود في لغة واحدة بس، أو لو الـ {{placeholders}} بتاعة مفتاح مختلفة بين الملفين، أو لو template لسه فيه جملة مكتوبة على طول.",
+      "objectivesEn": [
+        "Compare Transloco with Angular's built-in i18n and ngx-translate and justify a choice",
+        "Name message ids by place and purpose and keep them in one file per language",
+        "Translate in templates with the transloco directive or pipe and in code with translate()",
+        "Lazy-load a language and switch without reloading or losing component state",
+        "Persist the choice with ?lang= and a cookie the server can read",
+        "Catch missing keys and mismatched placeholders in a test"
+      ],
+      "objectivesAr": [
+        "تقارن Transloco بالـ i18n اللي جوه Angular وبـ ngx-translate وتبرر اختيارك",
+        "تسمي الـ message ids بالمكان والغرض وتحطها في ملف لكل لغة",
+        "تترجم في الـ templates بالـ directive أو الـ pipe بتاع transloco، وفي الكود بـ translate()",
+        "تحمّل اللغة lazy وتبدّل من غير reload ومن غير ما حالة الـ component تضيع",
+        "تحفظ الاختيار بـ ?lang= وcookie السيرفر يقدر يقراها",
+        "تمسك المفاتيح الناقصة والـ placeholders المختلفة في test"
+      ],
+      "prerequisites": ["ng-rtl-layout", "ng-services"]
+    },
+    {
+      "slug": "ng-arabic-typography-numbers",
+      "skill": "Angular", "priority": "Important", "minutes": 40, "difficulty": "Intermediate", "requiresQuizPass": true,
+      "titleEn": "Arabic typography, numbers and dates",
+      "titleAr": "الخط العربي والأرقام والتواريخ",
+      "summaryEn": "Arabic text needs its own font, a taller line-height and no letter-spacing. Numbers can be Western (123) or Arabic-Indic (١٢٣), and the user should choose. Intl.NumberFormat, Intl.DateTimeFormat and Intl.PluralRules for ar-EG do the formatting, including the six Arabic plural forms: zero, one, two, few, many and other.",
+      "summaryAr": "النص العربي محتاج خط خاص بيه، وline-height أعلى، ومن غير letter-spacing. والأرقام ممكن تبقى غربية (123) أو هندية (١٢٣)، والمستخدم هو اللي يختار. والتنسيق بيعمله Intl.NumberFormat وIntl.DateTimeFormat وIntl.PluralRules مع ar-EG، ومعاهم صيغ الجمع العربي الست: zero وone وtwo وfew وmany وother.",
+      "whyEn": "A screen can be translated and mirrored and still look wrong: letters that break apart, cramped lines, \"3 مهمة\" instead of \"3 مهام\", dates in the wrong order or digits the user did not expect. These details decide whether Arabic users trust the product.",
+      "whyAr": "ممكن الشاشة تبقى مترجمة ومقلوبة صح وبرضه شكلها غلط: حروف مفككة، وسطور لازقة في بعض، و«3 مهمة» بدل «3 مهام»، وتواريخ بترتيب غلط، أو أرقام المستخدم ما كانش متوقعها. والتفاصيل دي هي اللي بتخلّي المستخدم العربي يثق في المنتج أو لأ.",
+      "howEn": "Self-host one Arabic webfont in woff2 with font-display: swap and a unicode-range for Arabic, raise line-height for Arabic text and remove letter-spacing. Format every number and date through one service that calls Intl with the user's language and numberingSystem (latn or arab), and save the digit choice. Pick plural messages with Intl.PluralRules('ar') and give each Arabic message all six forms. Never build a sentence by gluing a number to a word.",
+      "howAr": "استضيف خط عربي واحد على السيرفر بتاعك بصيغة woff2، ومعاه font-display: swap وunicode-range للحروف العربية، وزوّد الـ line-height للنص العربي، وشيل الـ letter-spacing. ونسّق كل رقم وكل تاريخ من خلال service واحدة بتنادي Intl بلغة المستخدم والـ numberingSystem (latn أو arab)، واحفظ اختياره للأرقام. واختار صيغة الجمع بـ Intl.PluralRules('ar')، واكتب لكل رسالة عربي الست صيغ. وأوعى تبني جملة بإنك تلزق رقم جنب كلمة.",
+      "exampleEn": "new Intl.NumberFormat('ar-EG').format(1234.5) gives ١٬٢٣٤٫٥ while new Intl.NumberFormat('ar-EG', { numberingSystem: 'latn' }).format(1234.5) gives 1,234.5. In the DevPath login demo the reports table shows 3 مهام, 11 مهمة and ولا مهمة, and the ١٢٣ switch changes every number and date at once.",
+      "exampleAr": "الكود new Intl.NumberFormat('ar-EG').format(1234.5) بيطلّع ١٬٢٣٤٫٥، أما new Intl.NumberFormat('ar-EG', { numberingSystem: 'latn' }).format(1234.5) فبيطلّع 1,234.5. وفي تجربة الدخول على DevPath جدول التقارير بيعرض «3 مهام» و«11 مهمة» و«ولا مهمة»، وزرار ١٢٣ بيغيّر كل الأرقام والتواريخ مرة واحدة.",
+      "practiceEn": "Add a self-hosted Arabic font to your dashboard, a digits setting (123 or ١٢٣) saved in localStorage, and one format service that every number, date and count on the page goes through.",
+      "practiceAr": "ضيف خط عربي مستضاف عندك للوحة، وإعداد للأرقام (123 أو ١٢٣) محفوظ في localStorage، وservice تنسيق واحدة كل رقم وتاريخ وعدد في الصفحة بيعدي عليها.",
+      "challengeEn": "Write tests that format 0, 1, 2, 3, 11 and 100 tasks in Arabic with both digit styles and fail on any wrong plural form or stray Western digit.",
+      "challengeAr": "اكتب tests بتنسّق 0 و1 و2 و3 و11 و100 مهمة بالعربي بنوعين الأرقام، وتفشل لو صيغة جمع غلط أو رقم غربي ظهر في مكان غلط.",
+      "objectivesEn": [
+        "Self-host an Arabic webfont with font-display: swap and a unicode-range",
+        "Set line-height and letter-spacing that suit Arabic text",
+        "Let the user choose Western or Arabic-Indic digits and remember the choice",
+        "Format numbers, percentages and dates for ar-EG with Intl and numberingSystem",
+        "Pick the right Arabic plural form with Intl.PluralRules",
+        "Avoid building sentences by joining numbers and words"
+      ],
+      "objectivesAr": [
+        "تستضيف خط ويب عربي عندك بـ font-display: swap وunicode-range",
+        "تظبط line-height وletter-spacing يناسبوا النص العربي",
+        "تخلّي المستخدم يختار الأرقام الغربية أو الهندية وتفتكر اختياره",
+        "تنسّق الأرقام والنسب والتواريخ لـ ar-EG بـ Intl وnumberingSystem",
+        "تختار صيغة الجمع العربي الصح بـ Intl.PluralRules",
+        "تبعد عن بناء الجمل بلزق الأرقام جنب الكلام"
+      ],
+      "prerequisites": ["ng-transloco-i18n"]
     }
   ]
 }

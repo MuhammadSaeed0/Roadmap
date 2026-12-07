@@ -711,6 +711,51 @@
             "criteriaAr": ["بعد الخروج أي صفحة محمية بتوديك للدخول", "الاختبارات بتغطي تحويل الـ guard وإعادة الـ refresh", "مفيش توكن بيظهر في الـ console"]
           }
         ]
+      },
+      {
+        "key": "p3-m6",
+        "titleEn": "Milestone 6 — Arabic UI",
+        "titleAr": "المرحلة 6 — الواجهة العربية",
+        "descriptionEn": "Make the dashboard fully bilingual: a right-to-left layout with logical CSS, Transloco with English and Arabic files, an Arabic font, Arabic plural forms and a saved digit choice for numbers and dates.",
+        "descriptionAr": "خلّي لوحة المعلومات بلغتين بالكامل: واجهة من اليمين للشمال بالـ CSS المنطقي، وTransloco بملفات إنجليزي وعربي، وخط عربي، وصيغ الجمع العربي، واختيار محفوظ لشكل الأرقام في الأعداد والتواريخ.",
+        "tasks": [
+          {
+            "key": "p3-t19", "minutes": 45, "priority": "High", "topics": ["ng-rtl-layout"],
+            "titleEn": "Right-to-left layout with logical CSS",
+            "titleAr": "واجهة من اليمين للشمال بالـ CSS المنطقي",
+            "descriptionEn": "Set lang and dir on <html> from the chosen language, convert every physical margin, padding, position and text-align to logical properties, flip only the directional icons, and give email, password and code fields dir=\"ltr\".",
+            "descriptionAr": "حط lang وdir على <html> من اللغة المختارة، وحوّل كل margin وpadding وposition وtext-align للخصائص المنطقية، واقلب الأيقونات اللي ليها اتجاه بس، وادّي خانات الإيميل والباسورد والكود dir=\"ltr\".",
+            "criteriaEn": ["Switching language flips lang and dir on <html>", "No margin-left, padding-right, left: or text-align: left remains in the styles", "No horizontal scroll at 390px in either direction", "The English layout looks exactly as before"],
+            "criteriaAr": ["تغيير اللغة بيقلب الـ lang والـ dir على <html>", "مفيش margin-left أو padding-right أو left: أو text-align: left في الـ styles", "مفيش scroll بالعرض على 390 بكسل في الاتجاهين", "الواجهة الإنجليزي شكلها زي ما كانت بالظبط"]
+          },
+          {
+            "key": "p3-t20", "minutes": 45, "priority": "High", "topics": ["ng-transloco-i18n"],
+            "titleEn": "Transloco with English and Arabic",
+            "titleAr": "Transloco بالإنجليزي والعربي",
+            "descriptionEn": "Add Transloco with en and ar files, move every visible string out of the templates under ids named by place and purpose, load each language lazily, and add a language switch that saves the choice in ?lang= and a cookie.",
+            "descriptionAr": "ضيف Transloco بملفين en وar، وطلّع كل نص بيظهر من الـ templates تحت ids بتوصف المكان والغرض، وحمّل كل لغة وقت الحاجة، وضيف زرار لغة بيحفظ الاختيار في ?lang= وفي cookie.",
+            "criteriaEn": ["Switching keeps open filters and half-filled forms", "The choice survives a reload and a shared ?lang= link", "Each language is downloaded only when it is shown", "No hard-coded sentence is left in the templates"],
+            "criteriaAr": ["التبديل بيحافظ على الفلاتر المفتوحة والفورم اللي اتملا نصه", "الاختيار بيفضل بعد الـ reload ومع لينك فيه ?lang=", "كل لغة بتتحمّل بس لما تتعرض", "مفيش جملة مكتوبة على طول في الـ templates"]
+          },
+          {
+            "key": "p3-t21", "minutes": 40, "priority": "Medium", "topics": ["ng-arabic-typography-numbers"],
+            "titleEn": "Arabic font, numbers and dates",
+            "titleAr": "الخط العربي والأرقام والتواريخ",
+            "descriptionEn": "Self-host an Arabic webfont with font-display: swap, raise the Arabic line-height, and send every number, percentage and date through one format service that uses Intl for ar-EG and a saved digit choice (123 by default, ١٢٣ on request).",
+            "descriptionAr": "استضيف خط ويب عربي عندك بـ font-display: swap، وزوّد الـ line-height للعربي، وخلّي كل رقم ونسبة وتاريخ يعدّي على service تنسيق واحدة بتستخدم Intl لـ ar-EG واختيار محفوظ للأرقام (123 افتراضي، و١٢٣ لو المستخدم طلب).",
+            "criteriaEn": ["The digit switch changes every number and date on the page at once", "The digit choice survives a reload", "Phone numbers and codes stay in Western digits", "Arabic text has no letter-spacing"],
+            "criteriaAr": ["زرار الأرقام بيغيّر كل رقم وتاريخ في الصفحة مرة واحدة", "اختيار الأرقام بيفضل بعد الـ reload", "أرقام التليفونات والأكواد بتفضل بأرقام غربية", "النص العربي مفيهوش letter-spacing"]
+          },
+          {
+            "key": "p3-t22", "minutes": 30, "priority": "Medium", "topics": ["ng-transloco-i18n", "ng-arabic-typography-numbers"],
+            "titleEn": "Arabic plurals and translation tests",
+            "titleAr": "الجمع العربي واختبارات الترجمة",
+            "descriptionEn": "Give every Arabic message with a count its six plural forms and choose them with Intl.PluralRules, then add tests that compare the keys and placeholders of both files and render each page in both languages.",
+            "descriptionAr": "اكتب لكل رسالة عربي فيها عدد الست صيغ جمع بتاعتها، واختار منهم بـ Intl.PluralRules، وبعدين ضيف tests بتقارن مفاتيح الملفين والـ placeholders، وبتعرض كل صفحة باللغتين.",
+            "criteriaEn": ["0, 1, 2, 3, 11 and 100 tasks read correctly in Arabic", "A key in one language only fails the tests", "A page that shows a raw key fails the tests"],
+            "criteriaAr": ["0 و1 و2 و3 و11 و100 مهمة بيتقروا صح بالعربي", "مفتاح موجود في لغة واحدة بس بيوقّع الاختبارات", "صفحة بتعرض مفتاح من غير ترجمة بتوقّع الاختبارات"]
+          }
+        ]
       }
     ]
   },

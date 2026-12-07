@@ -1,0 +1,23 @@
+/* One layout for both directions: logical properties instead of left and right. */
+.card-header {
+  margin-inline-start: 12px;   /* margin-left in English, margin-right in Arabic */
+  padding-inline-end: 8px;
+  text-align: start;
+}
+
+.badge-corner {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+}
+
+/* Only icons that point somewhere are mirrored. */
+[dir='rtl'] .flip-rtl {
+  transform: scaleX(-1);
+}
+
+/* Values that are always left to right inside Arabic text. */
+.ltr-value {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
