@@ -92,14 +92,14 @@ public class PlacementTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var client = await factory.CreateUserClientAsync();
         var quiz = await Json(await client.GetAsync("/api/placement"));
         var ids = quiz["questions"]!.AsArray().Select(q => q!["id"]!.GetValue<int>()).ToList();
-        var outside = await InDb(db => db.QuizQuestions.Where(q => q.Topic.Phase.Order > 8).Select(q => q.Id).FirstAsync());
+        var outside = await InDb(db => db.QuizQuestions.Where(q => q.Topic.Phase.Order > DevPath.Api.Services.PlacementService.LastPhaseOrder).Select(q => q.Id).FirstAsync());
 
         async Task<HttpStatusCode> Post(IEnumerable<int> questionIds) =>
             (await client.PostAsJsonAsync("/api/placement/grade", new { answers = questionIds.Select(id => new { questionId = id, choice = 0 }) })).StatusCode;
 
         Assert.Equal(HttpStatusCode.BadRequest, await Post(ids.Skip(1)));                   // one missing
         Assert.Equal(HttpStatusCode.BadRequest, await Post(ids.Skip(1).Append(ids[1])));     // the same question twice
-        Assert.Equal(HttpStatusCode.BadRequest, await Post(ids.Skip(1).Append(outside)));    // a question from phase 9+
+        Assert.Equal(HttpStatusCode.BadRequest, await Post(ids.Skip(1).Append(outside)));    // a question from after the placement phases
         Assert.Equal(HttpStatusCode.OK, await Post(ids));
     }
 
