@@ -80,9 +80,32 @@ public class EmailTests
     [Fact]
     public void The_api_provider_without_a_key_stops_the_app_at_startup()
     {
-        using var app = new TestApp(new() { ["Email:Provider"] = "Api", ["Email:ApiUrl"] = "https://api.mail.example/send" });
-        var error = Assert.Throws<OptionsValidationException>(() => app.SignedIn());
+        var error = StartupError(new() { ["Email:Provider"] = "Api", ["Email:ApiUrl"] = "https://api.mail.example/send" });
         Assert.Contains("Email:ApiKey", error.Message);
+    }
+
+    // When the app fails to start, WebApplicationFactory sometimes reports ObjectDisposedException instead of the real
+    // error (its deferred host races with the failed startup). Try a fresh app again in that case, so the test checks
+    // the validation and not the race.
+    private static OptionsValidationException StartupError(Dictionary<string, string?> settings)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            using var app = new TestApp(settings);
+            try
+            {
+                app.SignedIn();
+            }
+            catch (OptionsValidationException error)
+            {
+                return error;
+            }
+            catch (ObjectDisposedException) when (attempt < 5)
+            {
+                continue;
+            }
+            throw new Xunit.Sdk.XunitException("The app started although Email:ApiKey is missing.");
+        }
     }
 
     [Fact]
