@@ -133,8 +133,8 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyncLif
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var catalog = await Json(response);
         var phases = catalog["phases"]!.AsArray();
-        // Every published roadmap: .NET (14 phases, 166 topics). The Android roadmap is a draft for the main administrator.
-        Assert.Equal(14, phases.Count);
+        // Every published roadmap: .NET (15 phases, 166 topics). The Android roadmap is a draft for the main administrator.
+        Assert.Equal(15, phases.Count);
         Assert.Equal(166, phases.Sum(p => p!["topics"]!.AsArray().Count));
         Assert.NotEmpty(catalog["paths"]!.AsArray());
         var body = catalog.ToJsonString();
@@ -143,11 +143,11 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyncLif
     }
 
     [Fact]
-    public async Task Roadmap_has_14_phases_and_enums_are_strings()
+    public async Task Roadmap_has_15_phases_and_enums_are_strings()
     {
         var json = await Json(await _client.GetAsync("/api/roadmap"));
         var phases = json["phases"]!.AsArray();
-        Assert.Equal(14, phases.Count);
+        Assert.Equal(15, phases.Count);
         Assert.Equal("NotStarted", phases[0]!["topics"]![1]!["status"]!.GetValue<string>());
     }
 

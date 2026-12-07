@@ -37,10 +37,10 @@ public class SeederTests : IAsyncLifetime
 
         // The published .NET roadmap, and the Android roadmap as a draft that only the main administrator sees (seen
         // here because the seeder's context shows drafts).
-        Assert.Equal(14, await _db.TrackPhases.CountAsync(tp => tp.Track.Slug == "dotnet-fullstack"));
+        Assert.Equal(15, await _db.TrackPhases.CountAsync(tp => tp.Track.Slug == "dotnet-fullstack"));
         Assert.Equal(166, await _db.Topics.CountAsync(t => _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "dotnet-fullstack")));
         Assert.Equal(14, await _db.TrackPhases.CountAsync(tp => tp.Track.Slug == "android-developer"));
-        Assert.Equal(14, await _db.Phases.CountAsync(p => !p.IsDraft));
+        Assert.Equal(15, await _db.Phases.CountAsync(p => !p.IsDraft));
         Assert.Equal(166, await _db.Topics.CountAsync(t => !t.IsDraft));
         Assert.Equal(99, await _db.Topics.CountAsync(t => t.IsDraft && _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "android-developer")));
         // The AI roadmap was removed: none of its phases are left.
@@ -223,6 +223,114 @@ public class SeederTests : IAsyncLifetime
         }
     }
 
+    /// <summary>The roadmap's phases before the December 2026 reorder (Git and testing moved earlier).</summary>
+    private static readonly string[] PhasesBeforeReorder =
+    [
+        "csharp-fundamentals", "object-oriented-programming", "modern-csharp", "aspnet-core", "ef-core", "sql-server-for-dotnet",
+        "typescript", "angular", "full-stack-integration", "testing", "git-github", "professional-skills", "cloud-devops", "full-stack-projects",
+    ];
+
+    private static readonly string[] PhasesAfterReorder =
+    [
+        "csharp-fundamentals", "git-github", "object-oriented-programming", "modern-csharp", "testing-basics", "aspnet-core", "ef-core",
+        "sql-server-for-dotnet", "typescript", "angular", "full-stack-integration", "testing", "professional-skills", "cloud-devops",
+        "full-stack-projects",
+    ];
+
+    private static readonly HashSet<string> TestingBasicsTopics = ["test-unit-csharp", "test-business-logic"];
+
+    [Fact]
+    public async Task Reordering_the_roadmap_keeps_topic_ids_progress_and_the_topics_of_every_roadmap()
+    {
+        // The database before the reorder: the old phase order, the two basic testing topics still in "testing".
+        var oldDir = CopySeedWithout([]);
+        try
+        {
+            static System.Text.Json.Nodes.JsonNode Load(string path) => System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;
+            var roadmapDir = Path.Combine(oldDir, "roadmap");
+            var basicsFile = Directory.GetFiles(roadmapDir).Single(f => (string)Load(f)["slug"]! == "testing-basics");
+            var testingFile = Directory.GetFiles(roadmapDir).Single(f => (string)Load(f)["slug"]! == "testing");
+            var testing = Load(testingFile);
+            var moved = Load(basicsFile)["topics"]!.AsArray().Select(t => t!.DeepClone()).ToList();
+            for (var i = 0; i < moved.Count; i++) testing["topics"]!.AsArray().Insert(i, moved[i]);
+            File.WriteAllText(testingFile, testing.ToJsonString());
+            File.Delete(basicsFile);
+            foreach (var file in Directory.GetFiles(roadmapDir))
+            {
+                var phase = Load(file);
+                var index = Array.IndexOf(PhasesBeforeReorder, (string)phase["slug"]!);
+                if (index < 0) continue;
+                phase["order"] = index + 1;
+                phase.AsObject().Remove("afterFirstJob");
+                File.WriteAllText(file, phase.ToJsonString());
+            }
+            var tracksFile = Path.Combine(oldDir, "tracks.json");
+            var tracksJson = Load(tracksFile);
+            var dotnet = tracksJson.AsArray().Single(t => (string)t!["slug"]! == "dotnet-fullstack")!;
+            dotnet["phases"] = new System.Text.Json.Nodes.JsonArray(PhasesBeforeReorder.Select(p => (System.Text.Json.Nodes.JsonNode?)p).ToArray());
+            File.WriteAllText(tracksFile, tracksJson.ToJsonString());
+            var pathsFile = Path.Combine(oldDir, "learning-paths.json");
+            var paths = Load(pathsFile);
+            foreach (var path in paths.AsArray())
+            {
+                var list = path!["phases"]!.AsArray();
+                foreach (var item in list.Where(p => (string)p! == "testing-basics").ToList()) list.Remove(item);
+            }
+            File.WriteAllText(pathsFile, paths.ToJsonString());
+
+            await Seeder().SeedAsync(oldDir);
+            Assert.False(await _db.Phases.AnyAsync(p => p.Slug == "testing-basics"));
+            var idsBefore = await _db.Topics.ToDictionaryAsync(t => t.Slug, t => t.Id);
+            var phaseIdsBefore = await _db.Phases.ToDictionaryAsync(p => p.Slug, p => p.Id);
+            var dotnetTopicsBefore = await _db.Topics.Where(t => _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "dotnet-fullstack"))
+                .Select(t => t.Id).OrderBy(id => id).ToListAsync();
+            var pathTopicsBefore = await PathTopicCounts();
+
+            // A learner part-way through: some C# topics, one of the testing basics, and a Git topic.
+            _db.Users.Add(new AppUser { Id = "learner", UserName = "learner@example.com", Email = "learner@example.com", FullName = "Learner" });
+            foreach (var slug in new[] { "cs-variables-types", "cs-methods", "test-unit-csharp", "test-api", "git-fundamentals" }.Where(idsBefore.ContainsKey))
+                _db.TopicProgress.Add(new TopicProgress { UserId = "learner", TopicId = idsBefore[slug], Status = TopicStatus.Completed, Confidence = 4, UpdatedAt = DateTime.UtcNow });
+            await _db.SaveChangesAsync();
+            var progressBefore = await ProgressRows();
+            Assert.Equal(5, progressBefore.Count);
+            _db.ChangeTracker.Clear();
+
+            await Seeder().SeedAsync();
+
+            // Every topic keeps its id (so /topics/{id} links still work), every phase that existed keeps its id
+            // (so #phase-<id> links and certificates still work), and only "testing-basics" is new.
+            Assert.Equal(idsBefore, await _db.Topics.ToDictionaryAsync(t => t.Slug, t => t.Id));
+            var phaseIdsAfter = await _db.Phases.ToDictionaryAsync(p => p.Slug, p => p.Id);
+            Assert.All(phaseIdsBefore, p => Assert.Equal(p.Value, phaseIdsAfter[p.Key]));
+            Assert.Equal(["testing-basics"], phaseIdsAfter.Keys.Except(phaseIdsBefore.Keys));
+            // The same 166 topics are in the roadmap and in every learning path, so completion percentages stay the same.
+            Assert.Equal(dotnetTopicsBefore, await _db.Topics.Where(t => _db.TrackPhases.Any(tp => tp.PhaseId == t.PhaseId && tp.Track.Slug == "dotnet-fullstack"))
+                .Select(t => t.Id).OrderBy(id => id).ToListAsync());
+            Assert.Equal(pathTopicsBefore, await PathTopicCounts());
+            Assert.Equal(progressBefore, await ProgressRows());
+
+            // The new numbering, and the two phases that can wait until after the first job.
+            var positions = await _db.TrackPhases.Where(tp => tp.Track.Slug == "dotnet-fullstack")
+                .OrderBy(tp => tp.Position).Select(tp => tp.Phase.Slug).ToListAsync();
+            Assert.Equal(PhasesAfterReorder, positions);
+            Assert.Equal(PhasesAfterReorder, await _db.Phases.Where(p => PhasesAfterReorder.Contains(p.Slug)).OrderBy(p => p.Order).Select(p => p.Slug).ToListAsync());
+            Assert.Equal(["professional-skills", "cloud-devops"], await _db.Phases.Where(p => p.AfterFirstJob).OrderBy(p => p.Order).Select(p => p.Slug).ToListAsync());
+            Assert.Equal(TestingBasicsTopics.Order(), (await _db.Topics.Where(t => t.Phase.Slug == "testing-basics").Select(t => t.Slug).ToListAsync()).Order());
+        }
+        finally
+        {
+            Directory.Delete(oldDir, recursive: true);
+        }
+
+        async Task<List<(string, TopicStatus, int?)>> ProgressRows() => (await _db.TopicProgress.IgnoreQueryFilters()
+            .Select(p => new { p.Topic!.Slug, p.TopicId, p.Status, p.Confidence }).ToListAsync())
+            .OrderBy(p => p.Slug).Select(p => ($"{p.Slug}#{p.TopicId}", p.Status, p.Confidence)).ToList();
+
+        async Task<Dictionary<string, int>> PathTopicCounts() => (await _db.LearningPaths
+            .Select(p => new { p.Slug, Count = _db.Topics.Count(t => p.Phases.Any(pp => pp.PhaseId == t.PhaseId)) }).ToListAsync())
+            .ToDictionary(p => p.Slug, p => p.Count);
+    }
+
     private static string CopySeedWithout(HashSet<string> slugs)
     {
         var source = DbSeeder.DefaultSeedDirectory;
@@ -275,11 +383,13 @@ public class SeederTests : IAsyncLifetime
         Assert.Equal(topics.Count, topics.Select(t => t.Slug.ToLowerInvariant()).Distinct().Count());
         Assert.Equal(topics.Count, topics.Select(t => t.TitleEn.Trim().ToLowerInvariant()).Distinct().Count());
 
-        // The 159 topics that existed before the LinkedIn update keep their slug and their phase.
+        // The 159 topics that existed before the LinkedIn update keep their slug and their phase, except the two
+        // first testing topics, which the December 2026 reorder moved into "Testing the basics".
         var before = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "TestData", "topics-before-linkedin-update.txt"))
             .Where(l => l.Length > 0).Select(l => l.Split(' ')).ToList();
         Assert.Equal(159, before.Count);
-        Assert.All(before, b => Assert.Contains(topics, t => t.Phase == b[0] && t.Slug == b[1]));
+        Assert.All(before, b => Assert.Contains(topics, t => t.Slug == b[1]
+            && t.Phase == (TestingBasicsTopics.Contains(b[1]) ? "testing-basics" : b[0])));
     }
 
     [Fact]
@@ -375,7 +485,7 @@ public class SeederTests : IAsyncLifetime
         var content = SeedContent.Load(DbSeeder.DefaultSeedDirectory, new JsonSerializerOptions { PropertyNameCaseInsensitive = true, Converters = { new JsonStringEnumConverter() } });
         var dotnet = content.Tracks.Single(t => t.Slug == "dotnet-fullstack");
         Assert.True(dotnet.Published);
-        Assert.Equal(content.Phases.Where(p => p.Order <= 14).Select(p => p.Slug), dotnet.Phases);
+        Assert.Equal(content.Phases.Where(p => p.Order <= 15).Select(p => p.Slug), dotnet.Phases);
         Assert.False(content.Tracks.Single(t => t.Slug == "android-developer").Published);
         Assert.Equal(["dotnet-fullstack", "android-developer"], content.Tracks.Select(t => t.Slug));
         Assert.DoesNotContain(content.Phases, p => DbSeeder.RetiredPhaseSlugs.Contains(p.Slug));

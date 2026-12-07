@@ -36,7 +36,7 @@ public class PlacementTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Serves_two_questions_per_phase_for_phases_one_to_eight_without_answers()
+    public async Task Serves_two_questions_per_phase_for_phases_one_to_ten_without_answers()
     {
         var client = await factory.CreateUserClientAsync();
         var response = await client.GetAsync("/api/placement");
@@ -46,11 +46,11 @@ public class PlacementTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var questions = (await Json(response))["questions"]!.AsArray();
         var phases = await PhaseIdsAsync();
-        var expected = Enumerable.Range(1, 8).Select(o => phases[o]).Order().ToList();
+        var expected = Enumerable.Range(1, 10).Select(o => phases[o]).Order().ToList();
         var byPhase = questions.GroupBy(q => q!["phaseId"]!.GetValue<int>()).ToDictionary(g => g.Key, g => g.Count());
         Assert.Equal(expected, byPhase.Keys.Order().ToList());
         Assert.All(byPhase.Values, n => Assert.Equal(2, n));
-        Assert.Equal(16, questions.Select(q => q!["id"]!.GetValue<int>()).Distinct().Count());
+        Assert.Equal(20, questions.Select(q => q!["id"]!.GetValue<int>()).Distinct().Count());
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public class PlacementTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var result = await Json(await client.PostAsJsonAsync("/api/placement/grade", new { answers }));
         var rows = result["phases"]!.AsArray().ToDictionary(p => p!["phaseId"]!.GetValue<int>());
-        Assert.Equal(8, rows.Count);
+        Assert.Equal(10, rows.Count);
         Assert.True(rows[first]!["known"]!.GetValue<bool>());
         Assert.Equal(2, rows[first]!["correct"]!.GetValue<int>());
         Assert.False(rows[second]!["known"]!.GetValue<bool>());
@@ -152,7 +152,7 @@ public class PlacementTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var phases = await PhaseIdsAsync();
         var client = await factory.CreateUserClientAsync();
-        var response = await client.PostAsJsonAsync("/api/placement/apply", new { phaseIds = new[] { phases[1], phases[9] } });
+        var response = await client.PostAsJsonAsync("/api/placement/apply", new { phaseIds = new[] { phases[1], phases[11] } });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/placement/apply", new { phaseIds = Array.Empty<int>() })).StatusCode);
 

@@ -197,8 +197,8 @@ public class SocialPreviewTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("/roadmap", "ar", "14 مرحلة")]
-    [InlineData("/roadmap/?lang=en", "en", "14 phases")]
+    [InlineData("/roadmap", "ar", "15 مرحلة")]
+    [InlineData("/roadmap/?lang=en", "en", "15 phases")]
     public async Task The_public_roadmap_has_its_own_title_and_description(string url, string lang, string expected)
     {
         var (html, _) = await PageAsync(url);
