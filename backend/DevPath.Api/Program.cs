@@ -59,6 +59,29 @@ builder.Services.AddDbContext<AppDbContext>((services, options) =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
+// The login demo of the Angular lessons (/demo/login-flow): its own JWT scheme for /api/demo/* only, never the
+// default, so the site's cookie sign-in is unaffected. ClockSkew is zero so a 30-second token really expires after
+// 30 seconds, and lifetimes are checked against the app's TimeProvider (tests move it forward).
+builder.Services.AddSingleton<DemoAuthKeys>();
+builder.Services.AddSingleton<DemoTokenService>();
+builder.Services.AddAuthentication().AddJwtBearer(DemoAuth.Scheme);
+builder.Services.AddOptions<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>(DemoAuth.Scheme)
+    .Configure<DemoAuthKeys, TimeProvider>((o, keys, clock) =>
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+        {
+            ValidIssuer = DemoAuth.Issuer,
+            ValidAudience = DemoAuth.Audience,
+            IssuerSigningKey = keys.SigningKey,
+            ClockSkew = TimeSpan.Zero,
+            LifetimeValidator = (notBefore, expires, _, _) =>
+            {
+                var now = clock.GetUtcNow().UtcDateTime;
+                return (notBefore is null || notBefore <= now) && expires is not null && expires > now;
+            },
+        };
+    });
 builder.Services.AddIdentityCore<AppUser>(o =>
     {
         o.User.RequireUniqueEmail = true;
@@ -100,7 +123,9 @@ builder.Services.AddAuthorizationBuilder()
         .AddRequirements(new ActiveSessionRequirement(), new ApprovedAccountRequirement()).Build())
     .AddPolicy(Policies.SignedIn, p => p.RequireAuthenticatedUser().AddRequirements(new ActiveSessionRequirement()))
     .AddPolicy(Policies.Admin, p => p.RequireAuthenticatedUser().AddRequirements(new ActiveSessionRequirement(), new AdminRequirement()))
-    .AddPolicy(Policies.Owner, p => p.RequireAuthenticatedUser().AddRequirements(new ActiveSessionRequirement(), new OwnerRequirement()));
+    .AddPolicy(Policies.Owner, p => p.RequireAuthenticatedUser().AddRequirements(new ActiveSessionRequirement(), new OwnerRequirement()))
+    // The login demo: a valid demo token, and nothing about site accounts.
+    .AddPolicy(DemoAuth.Policy, p => p.AddAuthenticationSchemes(DemoAuth.Scheme).RequireAuthenticatedUser());
 builder.Services.AddScoped<IAuthorizationHandler, AccountRequirementsHandler>();
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, ProblemAuthorizationResultHandler>();
 builder.Services.AddScoped<AccountAccess>();
