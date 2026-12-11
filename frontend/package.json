@@ -9,6 +9,7 @@
     "test": "ng test",
     "build:runners": "node scripts/build-runners.mjs",
     "verify:exercises": "node --no-warnings scripts/verify-exercises.mjs",
+    "verify:deeper": "node --no-warnings scripts/verify-deeper.mjs",
     "precompress": "node scripts/precompress.mjs"
   },
   "private": true,

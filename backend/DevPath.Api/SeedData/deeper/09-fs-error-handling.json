@@ -1,0 +1,153 @@
+[
+  {
+    "topic": "fs-error-handling",
+    "scenarioEn": "A library app shows \"Http failure response for /api/loans: 500 Internal Server Error\" whenever a member borrows a book someone else already took. Support cannot find the failure because every error is logged as the same generic line. Worse, one error page printed a SQL connection string. The fix spans the whole stack: the service returns a conflict result, the API maps it to a 409 ProblemDetails, unexpected errors return a generic 500 with a trace id, and the Angular interceptor turns each status into a message the member understands.",
+    "scenarioAr": "أبلكيشن مكتبة بيعرض «Http failure response for /api/loans: 500 Internal Server Error» كل ما عضو يستعير كتاب حد تاني خده. الدعم الفني مش بيلاقي المشكلة لأن كل الأخطاء بتتسجل بنفس السطر العام. والأسوأ إن صفحة error مرة طبعت connection string بتاع الداتابيز. التصليح بيعدّي على كل الطبقات: الـ service بيرجّع result فيه conflict، والـ API بيحوله لـ 409 بصيغة ProblemDetails، والأخطاء غير المتوقعة بترجع 500 عام ومعاه trace id، والـ interceptor في Angular بيحوّل كل status لرسالة العضو يفهمها.",
+    "snippets": [
+      {
+        "titleEn": "One handler maps exceptions to status codes",
+        "titleAr": "handler واحد بيحوّل الـ exceptions لـ status codes",
+        "code": "using System.Diagnostics;\nusing Microsoft.AspNetCore.Builder;\nusing Microsoft.AspNetCore.Diagnostics;\nusing Microsoft.AspNetCore.Http;\nusing Microsoft.AspNetCore.Mvc;\nusing Microsoft.Extensions.DependencyInjection;\n\nvar services = new ServiceCollection();\nservices.AddLogging();\nservices.AddMetrics();\nservices.AddSingleton(new DiagnosticListener(\"app\"));\nservices.AddProblemDetails();\nservices.AddExceptionHandler<AppExceptionHandler>();\nvar sp = services.BuildServiceProvider();\nvar app = new ApplicationBuilder(sp);\napp.UseExceptionHandler();\napp.Run(ctx => ctx.Request.Path.Value switch\n{\n    \"/books/99\" => throw new NotFoundException(\"Book\", 99),\n    \"/loans\" => throw new ConflictException(\"This copy is already on loan.\"),\n    _ => throw new InvalidOperationException(\"Login failed for user 'sa' on db-prod-01\")\n});\nvar pipeline = app.Build();\n\nConsole.WriteLine(await Send(pipeline, sp, \"/books/99\"));\nConsole.WriteLine(await Send(pipeline, sp, \"/loans\"));\n\nasync Task<string> Send(RequestDelegate pipeline, IServiceProvider sp, string path)\n{\n    using var scope = sp.CreateScope();\n    var ctx = new DefaultHttpContext { RequestServices = scope.ServiceProvider, TraceIdentifier = \"req-42\" };\n    ctx.Request.Path = path;\n    ctx.Response.Body = new MemoryStream();\n    await pipeline(ctx);\n    ctx.Response.Body.Position = 0;\n    return $\"{ctx.Response.StatusCode} {await new StreamReader(ctx.Response.Body).ReadToEndAsync()}\";\n}\n\nclass NotFoundException(string what, int id) : Exception($\"{what} {id} was not found.\");\nclass ConflictException(string message) : Exception(message);\n\nclass AppExceptionHandler(IProblemDetailsService problems) : IExceptionHandler\n{\n    public async ValueTask<bool> TryHandleAsync(HttpContext ctx, Exception e, CancellationToken ct)\n    {\n        (int status, string title, string? detail) = e switch\n        {\n            NotFoundException => (404, \"Not found\", e.Message),\n            ConflictException => (409, \"Conflict\", e.Message),\n            _ => (500, \"Something went wrong\", null)      // never send the real message\n        };\n        ctx.Response.StatusCode = status;\n        return await problems.TryWriteAsync(new()\n        {\n            HttpContext = ctx,\n            Exception = e,\n            ProblemDetails = { Status = status, Title = title, Detail = detail, Extensions = { [\"traceId\"] = ctx.TraceIdentifier } }\n        });\n    }\n}",
+        "output": "404 {\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.5\",\"title\":\"Not found\",\"status\":404,\"detail\":\"Book 99 was not found.\",\"traceId\":\"req-42\"}\n409 {\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.10\",\"title\":\"Conflict\",\"status\":409,\"detail\":\"This copy is already on loan.\",\"traceId\":\"req-42\"}",
+        "noteEn": "Controllers throw meaningful exceptions; one IExceptionHandler turns them into ProblemDetails with the right status. No try/catch in every action, and every error has the same JSON shape.",
+        "noteAr": "الـ controllers بترمي exceptions ليها معنى، و IExceptionHandler واحد بيحولها لـ ProblemDetails بالـ status الصح. مفيش try/catch في كل action، وكل الأخطاء ليها نفس شكل الـ JSON."
+      },
+      {
+        "titleEn": "Unknown errors: a trace id, never the message",
+        "titleAr": "الأخطاء المجهولة: trace id، ومش الرسالة أبدًا",
+        "code": "using System.Diagnostics;\nusing Microsoft.AspNetCore.Builder;\nusing Microsoft.AspNetCore.Diagnostics;\nusing Microsoft.AspNetCore.Http;\nusing Microsoft.AspNetCore.Mvc;\nusing Microsoft.Extensions.DependencyInjection;\n\nvar services = new ServiceCollection();\nservices.AddLogging();\nservices.AddMetrics();\nservices.AddSingleton(new DiagnosticListener(\"app\"));\nservices.AddProblemDetails();\nservices.AddExceptionHandler<AppExceptionHandler>();\nvar sp = services.BuildServiceProvider();\nvar app = new ApplicationBuilder(sp);\napp.UseExceptionHandler();\napp.Run(ctx => ctx.Request.Path.Value switch\n{\n    \"/books/99\" => throw new NotFoundException(\"Book\", 99),\n    \"/loans\" => throw new ConflictException(\"This copy is already on loan.\"),\n    _ => throw new InvalidOperationException(\"Login failed for user 'sa' on db-prod-01\")\n});\nvar pipeline = app.Build();\n\nConsole.WriteLine(await Send(pipeline, sp, \"/reports\"));\n\nasync Task<string> Send(RequestDelegate pipeline, IServiceProvider sp, string path)\n{\n    using var scope = sp.CreateScope();\n    var ctx = new DefaultHttpContext { RequestServices = scope.ServiceProvider, TraceIdentifier = \"req-42\" };\n    ctx.Request.Path = path;\n    ctx.Response.Body = new MemoryStream();\n    await pipeline(ctx);\n    ctx.Response.Body.Position = 0;\n    return $\"{ctx.Response.StatusCode} {await new StreamReader(ctx.Response.Body).ReadToEndAsync()}\";\n}\n\nclass NotFoundException(string what, int id) : Exception($\"{what} {id} was not found.\");\nclass ConflictException(string message) : Exception(message);\n\nclass AppExceptionHandler(IProblemDetailsService problems) : IExceptionHandler\n{\n    public async ValueTask<bool> TryHandleAsync(HttpContext ctx, Exception e, CancellationToken ct)\n    {\n        (int status, string title, string? detail) = e switch\n        {\n            NotFoundException => (404, \"Not found\", e.Message),\n            ConflictException => (409, \"Conflict\", e.Message),\n            _ => (500, \"Something went wrong\", null)      // never send the real message\n        };\n        ctx.Response.StatusCode = status;\n        return await problems.TryWriteAsync(new()\n        {\n            HttpContext = ctx,\n            Exception = e,\n            ProblemDetails = { Status = status, Title = title, Detail = detail, Extensions = { [\"traceId\"] = ctx.TraceIdentifier } }\n        });\n    }\n}",
+        "output": "500 {\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.6.1\",\"title\":\"Something went wrong\",\"status\":500,\"traceId\":\"req-42\"}",
+        "noteEn": "The real message mentions a user name and a server. The client gets a generic title and the trace id; the full exception goes to the logs under the same id, so support can still find it.",
+        "noteAr": "الرسالة الحقيقية فيها اسم مستخدم وسيرفر. العميل بياخد عنوان عام ومعاه الـ trace id، والـ exception كامل بيروح للـ logs بنفس الـ id، فالدعم الفني يقدر يلاقيه."
+      },
+      {
+        "titleEn": "The shape of a validation error",
+        "titleAr": "شكل الـ validation error",
+        "code": "using System.Text.Json;\nusing Microsoft.AspNetCore.Mvc;\n\nvar problem = new ValidationProblemDetails(new Dictionary<string, string[]>\n{\n    [\"Title\"] = [\"The Title field is required.\"],\n    [\"DueDate\"] = [\"Due date must be after the loan date.\"]\n})\n{ Status = 400 };\n\nConsole.WriteLine(JsonSerializer.Serialize(problem, new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true }));",
+        "output": "{\n  \"title\": \"One or more validation errors occurred.\",\n  \"status\": 400,\n  \"errors\": {\n    \"Title\": [\n      \"The Title field is required.\"\n    ],\n    \"DueDate\": [\n      \"Due date must be after the loan date.\"\n    ]\n  }\n}",
+        "noteEn": "This is what [ApiController] returns for an invalid model: status 400 and an errors object keyed by field name. The Angular form can map each key to its control.",
+        "noteAr": "ده اللي [ApiController] بيرجّعه لما الـ model يبقى غلط: status 400 و object اسمه errors مفاتيحه أسماء الحقول. الفورم في Angular يقدر يربط كل مفتاح بالـ control بتاعه."
+      },
+      {
+        "titleEn": "Expected failures as results, not exceptions",
+        "titleAr": "الفشل المتوقع كـ result مش exception",
+        "code": "var service = new LoanService();\nforeach (var (book, member) in new[] { (1, \"sara\"), (1, \"omar\"), (2, \"omar\") })\n{\n    var result = service.Borrow(book, member);\n    Console.WriteLine(result.Ok ? $\"201 loan for {member}\" : $\"409 {result.Error}\");\n}\n\nrecord Result(bool Ok, string? Error = null)\n{\n    public static Result Success() => new(true);\n    public static Result Fail(string error) => new(false, error);\n}\n\nclass LoanService\n{\n    private readonly Dictionary<int, string> _onLoan = new();\n    public Result Borrow(int bookId, string member)\n    {\n        if (_onLoan.TryGetValue(bookId, out var who)) return Result.Fail($\"book {bookId} is on loan to {who}\");\n        _onLoan[bookId] = member;\n        return Result.Success();\n    }\n}",
+        "output": "201 loan for sara\n409 book 1 is on loan to sara\n201 loan for omar",
+        "noteEn": "A book already on loan is a normal business outcome, not a crash. Returning a result keeps it out of exception handling and logs, and the controller maps it to 409. Keep exceptions for the unexpected.",
+        "noteAr": "كتاب متعار أصلًا ده نتيجة عادية في الشغل مش crash. لما ترجّع result بتبعده عن الـ exception handling والـ logs، والـ controller بيحوله لـ 409. خلي الـ exceptions للحاجات اللي مش متوقعة."
+      },
+      {
+        "titleEn": "Retry only what can succeed next time",
+        "titleAr": "اعمل retry بس للي ممكن ينجح المرة الجاية",
+        "code": "async Task<string> CallWithRetry(string name, Queue<int> replies)\n{\n    for (var attempt = 1; ; attempt++)\n    {\n        var status = replies.Dequeue();\n        var transient = status is 408 or 429 or >= 500;\n        if (status < 400) return $\"{name}: {status} after {attempt} attempt(s)\";\n        if (!transient || attempt == 3) return $\"{name}: gave up with {status} after {attempt} attempt(s)\";\n        await Task.Delay(10 * attempt);    // backoff: 10ms, 20ms ... (seconds in real code)\n    }\n}\n\nConsole.WriteLine(await CallWithRetry(\"payment gateway\", new([503, 503, 200])));\nConsole.WriteLine(await CallWithRetry(\"bad request\", new([400, 200])));\nConsole.WriteLine(await CallWithRetry(\"still down\", new([503, 503, 503, 200])));",
+        "output": "payment gateway: 200 after 3 attempt(s)\nbad request: gave up with 400 after 1 attempt(s)\nstill down: gave up with 503 after 3 attempt(s)",
+        "noteEn": "A 503 or a timeout may pass on the next try; a 400 never will. Retry transient statuses a few times with growing delays, then stop. In real code, Microsoft.Extensions.Http.Resilience adds this to HttpClient.",
+        "noteAr": "الـ 503 أو الـ timeout ممكن يعدّي في المحاولة الجاية، لكن الـ 400 عمره ما هيعدّي. اعمل retry للـ statuses المؤقتة كام مرة بتأخير بيزيد، وبعدين وقّف. في الكود الحقيقي Microsoft.Extensions.Http.Resilience بيضيف ده لـ HttpClient."
+      },
+      {
+        "titleEn": "Angular: map a 400 to form fields",
+        "titleAr": "Angular: وزّع الـ 400 على حقول الفورم",
+        "code": "type Problem = { status: number; title?: string; errors?: Record<string, string[]> };\n\nfunction fieldErrors(problem: Problem, controls: string[]): Record<string, string> {\n  const result: Record<string, string> = {};\n  for (const [key, messages] of Object.entries(problem.errors ?? {})) {\n    const control = controls.find(c => c.toLowerCase() === key.toLowerCase());\n    result[control ?? '_form'] = messages[0];\n  }\n  return result;\n}\n\nconst problem: Problem = {\n  status: 400,\n  errors: { Title: ['The Title field is required.'], DueDate: ['Due date must be after the loan date.'], '': ['Member is blocked.'] },\n};\nconsole.log(fieldErrors(problem, ['title', 'dueDate']));",
+        "output": "{\n  title: 'The Title field is required.',\n  dueDate: 'Due date must be after the loan date.',\n  _form: 'Member is blocked.'\n}",
+        "noteEn": "Server keys are PascalCase and some errors belong to no field. Match keys case-insensitively and collect the rest under a form-level message, so no error from the server is silently lost.",
+        "noteAr": "مفاتيح السيرفر بتبقى PascalCase، وفيه أخطاء ملهاش حقل. قارن المفاتيح من غير ما تفرق بين الحروف الكبيرة والصغيرة، واجمع الباقي في رسالة على مستوى الفورم، عشان مفيش error من السيرفر يضيع من غير ما حد يشوفه.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "Angular: one decision per status in the interceptor",
+        "titleAr": "Angular: قرار واحد لكل status في الـ interceptor",
+        "code": "type Action = 'redirect-login' | 'offline-banner' | 'toast-with-trace' | 'let-the-form-handle' | 'show-message';\n\nfunction decide(status: number): Action {\n  if (status === 0) return 'offline-banner';            // network down or CORS\n  if (status === 401) return 'redirect-login';\n  if (status === 400 || status === 422) return 'let-the-form-handle';\n  if (status >= 500) return 'toast-with-trace';\n  return 'show-message';                                // 403, 404, 409 ...\n}\n\nfor (const s of [0, 400, 401, 404, 409, 503]) console.log(`${s} -> ${decide(s)}`);",
+        "output": "0 -> offline-banner\n400 -> let-the-form-handle\n401 -> redirect-login\n404 -> show-message\n409 -> show-message\n503 -> toast-with-trace",
+        "noteEn": "An HTTP interceptor sees every failed call. Keeping the decision in a pure function makes it testable: global cases (offline, login, server errors) are handled once, and validation errors are left to the form that sent them.",
+        "noteAr": "الـ HTTP interceptor بيشوف كل نداء فشل. لما القرار يبقى في دالة pure بتقدر تختبره: الحالات العامة (أوفلاين، تسجيل دخول، أخطاء سيرفر) بتتعامل مرة واحدة، وأخطاء الـ validation بتتساب للفورم اللي بعتها.",
+        "language": "typescript"
+      }
+    ],
+    "mistakes": [
+      {
+        "titleEn": "200 with an error inside",
+        "titleAr": "200 وجواه error",
+        "wrong": "[HttpPost]\npublic IActionResult Borrow(LoanDto dto)\n{\n    try { _loans.Borrow(dto); return Ok(new { success = true }); }\n    catch (Exception e) { return Ok(new { success = false, error = e.Message }); }\n}",
+        "right": "[HttpPost]\npublic IActionResult Borrow(LoanDto dto)\n{\n    var result = _loans.Borrow(dto);\n    return result.Ok\n        ? Created($\"/loans/{result.Id}\", result)\n        : Problem(statusCode: 409, title: \"Conflict\", detail: result.Error);\n}",
+        "whyEn": "A 200 with success=false breaks retries, monitoring, caches and every client that checks the status code. Use real status codes and the ProblemDetails shape.",
+        "whyAr": "الـ 200 اللي فيه success=false بيبوّظ الـ retry والمراقبة والـ cache وأي client بيعتمد على الـ status code. استخدم status codes حقيقية وشكل ProblemDetails."
+      },
+      {
+        "titleEn": "Swallowing the exception",
+        "titleAr": "تبلع الـ exception",
+        "wrong": "try\n{\n    await _email.SendReminderAsync(loan);\n}\ncatch { }",
+        "right": "try\n{\n    await _email.SendReminderAsync(loan);\n}\ncatch (SmtpException e)\n{\n    _logger.LogWarning(e, \"Reminder for loan {LoanId} not sent\", loan.Id);\n    await _outbox.RetryLaterAsync(loan.Id);\n}",
+        "whyEn": "An empty catch hides failures forever: reminders stop and nobody knows. Catch only what you can handle, log it with context, and decide what happens next.",
+        "whyAr": "الـ catch الفاضي بيخبي الفشل للأبد: التذكيرات بتقف ومحدش بيعرف. امسك بس اللي تقدر تتعامل معاه، وسجّله بالسياق بتاعه، وقرر هيحصل إيه بعد كده."
+      },
+      {
+        "titleEn": "Showing err.message to the user",
+        "titleAr": "تعرض err.message للمستخدم",
+        "wrong": "this.api.save(book).subscribe({\n  error: err => this.toast.show(err.message),\n});\n// \"Http failure response for /api/books: 500 Internal Server Error\"",
+        "right": "this.api.save(book).subscribe({\n  error: (err: HttpErrorResponse) => this.toast.show(\n    err.status === 0 ? 'You seem to be offline.'\n      : err.error?.detail ?? `Something went wrong (ref ${err.error?.traceId ?? 'n/a'}).`),\n});",
+        "whyEn": "HttpErrorResponse.message is a technical sentence for developers. Show the server detail when it was written for users, a clear fallback otherwise, and the trace id so support can find the log.",
+        "whyAr": "الـ HttpErrorResponse.message جملة تقنية للمطورين. اعرض الـ detail اللي جاي من السيرفر لو كان مكتوب للمستخدم، وإلا رسالة واضحة، ومعاها الـ trace id عشان الدعم يلاقي الـ log.",
+        "language": "typescript"
+      }
+    ],
+    "lab": {
+      "minutes": 30,
+      "titleEn": "Trace one error from the database to the screen",
+      "titleAr": "تتبّع error واحد من الداتابيز للشاشة",
+      "goalEn": "Make one failure travel cleanly through every layer and be findable by its trace id.",
+      "goalAr": "تخلي فشل واحد يعدّي بنضافة على كل الطبقات ويتلاقي بالـ trace id بتاعه.",
+      "stepsEn": [
+        "In the API, add AddProblemDetails, an IExceptionHandler that maps NotFound and Conflict exceptions, and UseExceptionHandler first in the pipeline.",
+        "Make borrowing a book that is already on loan return 409 ProblemDetails with a clear detail.",
+        "Make an unexpected exception return 500 with a generic title and the traceId, and log the full exception with the same id.",
+        "In Angular, add an interceptor that shows an offline banner for status 0, redirects on 401 and toasts 5xx errors with the trace id.",
+        "On the loan form, map a 400 response to field errors and a form-level message.",
+        "Trigger each case once and find the 500 in the server log by the id shown in the toast."
+      ],
+      "stepsAr": [
+        "في الـ API ضيف AddProblemDetails، و IExceptionHandler بيحوّل exceptions الـ NotFound والـ Conflict، و UseExceptionHandler في أول الـ pipeline.",
+        "خلي استعارة كتاب متعار أصلًا ترجّع 409 بصيغة ProblemDetails ومعاها detail واضح.",
+        "خلي الـ exception غير المتوقع يرجّع 500 بعنوان عام ومعاه الـ traceId، وسجّل الـ exception كامل بنفس الـ id.",
+        "في Angular ضيف interceptor بيعرض شريط أوفلاين للـ status 0، ويحوّل على صفحة الدخول مع 401، ويعرض toast لأخطاء 5xx ومعاه الـ trace id.",
+        "في فورم الاستعارة، وزّع رد الـ 400 على أخطاء الحقول ورسالة على مستوى الفورم.",
+        "شغّل كل حالة مرة، ودوّر على الـ 500 في log السيرفر بالـ id اللي ظهر في الـ toast."
+      ],
+      "doneWhenEn": "Each case shows the right message, no stack trace reaches the browser, and the toast id finds the exact log entry.",
+      "doneWhenAr": "كل حالة بتعرض الرسالة الصح، ومفيش stack trace بيوصل للمتصفح، والـ id اللي في الـ toast بيلاقي سطر الـ log بالظبط."
+    },
+    "questions": [
+      {
+        "questionEn": "What is ProblemDetails and why use it?",
+        "questionAr": "يعني إيه ProblemDetails وليه تستخدمه؟",
+        "answerEn": "A standard JSON shape for HTTP errors (RFC 9457) with type, title, status, detail and instance, plus extensions such as errors or traceId. One shape for every error lets the client handle errors generically, and ASP.NET Core produces it with AddProblemDetails.",
+        "answerAr": "شكل JSON قياسي لأخطاء HTTP (RFC 9457) فيه type و title و status و detail و instance، وكمان extensions زي errors أو traceId. شكل واحد لكل الأخطاء بيخلي الـ client يتعامل معاها بطريقة عامة، و ASP.NET Core بيطلعه بـ AddProblemDetails."
+      },
+      {
+        "questionEn": "How do you handle exceptions globally in ASP.NET Core?",
+        "questionAr": "إزاي تتعامل مع الـ exceptions بشكل عام في ASP.NET Core؟",
+        "answerEn": "Register AddProblemDetails and one or more IExceptionHandler implementations, and call UseExceptionHandler first in the pipeline. Each handler maps the exception types it knows to a status and ProblemDetails; anything else becomes a generic 500 with a trace id, and the full exception is logged.",
+        "answerAr": "بسجّل AddProblemDetails وواحد أو أكتر من IExceptionHandler، وبنادي UseExceptionHandler في أول الـ pipeline. كل handler بيحوّل الأنواع اللي يعرفها لـ status و ProblemDetails، وأي حاجة تانية بتبقى 500 عام ومعاه trace id، والـ exception كامل بيتسجل."
+      },
+      {
+        "questionEn": "Exceptions or result objects for business errors?",
+        "questionAr": "exceptions ولا result objects لأخطاء الـ business؟",
+        "answerEn": "Expected outcomes such as \"already on loan\" or \"insufficient balance\" are part of the flow, so a result type keeps them explicit and cheap. Exceptions are for the unexpected: bugs, a lost database connection. Many teams also throw a few domain exceptions and map them centrally, which is fine if it stays consistent.",
+        "answerAr": "النتايج المتوقعة زي «متعار أصلًا» أو «الرصيد مش كفاية» جزء من الـ flow، فالـ result type بيخليها واضحة ورخيصة. الـ exceptions للحاجات غير المتوقعة: bugs أو اتصال داتابيز وقع. فرق كتير كمان بترمي شوية domain exceptions وتحولهم في مكان واحد، وده كويس لو فضل ثابت."
+      },
+      {
+        "questionEn": "What should the user see when the server returns 500?",
+        "questionAr": "المستخدم يشوف إيه لما السيرفر يرجّع 500؟",
+        "answerEn": "A short human message, a way to retry, and a reference (the trace id) for support. Never the exception message or stack trace, which can leak internal details. The same id is in the server log with the full exception.",
+        "answerAr": "رسالة قصيرة مفهومة، وطريقة يعيد بيها المحاولة، ورقم مرجعي (الـ trace id) للدعم. ومش رسالة الـ exception ولا الـ stack trace أبدًا، لأنهم ممكن يكشفوا تفاصيل داخلية. ونفس الـ id موجود في log السيرفر مع الـ exception كامل."
+      },
+      {
+        "questionEn": "Which errors should a client retry?",
+        "questionAr": "أنهي أخطاء الـ client يعمل لها retry؟",
+        "answerEn": "Transient ones: network failures, timeouts (408), throttling (429, honouring Retry-After) and 5xx such as 502, 503 and 504, with exponential backoff and a small limit. Never 4xx validation or auth errors, and only retry writes that are idempotent or carry an idempotency key.",
+        "answerAr": "المؤقتة بس: مشاكل الشبكة، والـ timeouts (408)، والـ throttling (429 مع احترام Retry-After)، والـ 5xx زي 502 و 503 و 504، بتأخير بيزيد وحد صغير. ومش أخطاء 4xx بتاعة الـ validation أو الـ auth أبدًا، والكتابة تتعاد بس لو كانت idempotent أو معاها idempotency key."
+      }
+    ],
+    "spokenEn": "End-to-end error handling means every failure has one clear path from where it happens to what the user sees. On the server, expected business outcomes, like a book already on loan, are results that the controller maps to a proper status such as 409. Unexpected exceptions go to one global handler: AddProblemDetails, an IExceptionHandler, and UseExceptionHandler first in the pipeline. Every error leaves the API in the same ProblemDetails shape, validation errors include a dictionary of field messages, and 500 responses carry a generic title and a trace id, never the real message, while the full exception is logged with that id. On the client, one interceptor handles the global cases: offline, 401, and server errors with the trace id. Forms map 400 responses to their fields. Retry only transient failures with backoff, and never return 200 with an error hidden inside.",
+    "spokenAr": "معالجة الأخطاء من البداية للنهاية معناها إن كل فشل ليه طريق واحد واضح من مكان ما بيحصل لحد اللي المستخدم بيشوفه. على السيرفر، النتايج المتوقعة زي كتاب متعار أصلًا بتبقى result والـ controller بيحولها لـ status صح زي 409. الـ exceptions غير المتوقعة بتروح لـ handler عام واحد: AddProblemDetails و IExceptionHandler و UseExceptionHandler في أول الـ pipeline. كل error بيطلع بنفس شكل ProblemDetails، والـ 500 بيبقى فيه عنوان عام و trace id ومش الرسالة الحقيقية. وعلى الـ client فيه interceptor واحد للحالات العامة، والفورم بيوزّع الـ 400 على الحقول."
+  }
+]

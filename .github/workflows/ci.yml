@@ -73,4 +73,6 @@ jobs:
       - run: npx ng test --watch=false
       - name: Check the Practice Lab exercises (model solutions pass, starters do not)
         run: npm run verify:exercises
+      - name: Check the TypeScript snippets of the deeper layers print the output shown
+        run: npm run verify:deeper
       - run: npx ng build --configuration production

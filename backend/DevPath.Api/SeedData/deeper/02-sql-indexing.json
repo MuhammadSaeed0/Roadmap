@@ -1,0 +1,153 @@
+[
+  {
+    "topic": "sql-indexing",
+    "scenarioEn": "The \"My orders\" page takes four seconds for loyal customers and times out during a sale. The query filters Orders by CustomerId and sorts by CreatedAt, and the table has grown to three million rows. The plan shows a Clustered Index Scan reading every row, then a Sort. The team had added an index on CreatedAt alone, which the optimizer ignores. One composite index on (CustomerId, CreatedAt) with the displayed columns included turns the plan into a single seek, and the page loads in 30 ms.",
+    "scenarioAr": "صفحة «طلباتي» بتاخد 4 ثواني للعملاء القدام، وبتعمل timeout وقت العروض. الـ query بيفلتر Orders بـ CustomerId ويرتب بـ CreatedAt، والجدول وصل 3 مليون صف. الـ plan بيبيّن Clustered Index Scan بيقرا كل الصفوف، وبعده Sort. الفريق كان عامل index على CreatedAt لوحده، والـ optimizer بيتجاهله. index واحد مركّب على (CustomerId, CreatedAt) ومعاه الأعمدة اللي بتتعرض حوّل الـ plan لـ seek واحد، والصفحة بقت تفتح في 30 ملي ثانية.",
+    "snippets": [
+      {
+        "titleEn": "Scan versus seek",
+        "titleAr": "الـ Scan مقابل الـ Seek",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nvar q = \"SELECT Id, Total FROM Orders WHERE CustomerId = 42\";\nPlan(\"no index\", q);\nExec(\"CREATE INDEX IX_Orders_CustomerId ON Orders (CustomerId)\");\nPlan(\"with index\", q);\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "no index: SCAN Orders\nwith index: SEARCH Orders USING INDEX IX_Orders_CustomerId (CustomerId=?)",
+        "noteEn": "SCAN reads all 20,000 rows; SEARCH jumps through the B-tree to the ten rows of customer 42. SQL Server shows the same idea as Clustered Index Scan versus Index Seek.",
+        "noteAr": "الـ SCAN بيقرا الـ 20,000 صف كلهم، والـ SEARCH بينط في الـ B-tree على العشر صفوف بتوع العميل 42. SQL Server بيعرض نفس الفكرة باسم Clustered Index Scan مقابل Index Seek."
+      },
+      {
+        "titleEn": "Column order in a composite index",
+        "titleAr": "ترتيب الأعمدة في الـ composite index",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nExec(\"CREATE INDEX IX_Orders_Status_CreatedAt ON Orders (Status, CreatedAt)\");\nPlan(\"status and date\", \"SELECT Id FROM Orders WHERE Status = 'Pending' AND CreatedAt >= '2026-06-01'\");\nPlan(\"date only\", \"SELECT Id FROM Orders WHERE CreatedAt >= '2026-06-01'\");\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "status and date: SEARCH Orders USING COVERING INDEX IX_Orders_Status_CreatedAt (Status=? AND CreatedAt>?)\ndate only: SCAN Orders USING COVERING INDEX IX_Orders_Status_CreatedAt",
+        "noteEn": "The index is sorted by Status first, then CreatedAt inside each status. A filter on the second column alone cannot seek; put equality columns first and the range column last.",
+        "noteAr": "الـ index مترتب بـ Status الأول، وبعدين CreatedAt جوه كل status. الفلتر على العمود التاني لوحده مايقدرش يعمل seek، فحط أعمدة المساواة الأول وعمود الـ range في الآخر."
+      },
+      {
+        "titleEn": "A covering index never touches the table",
+        "titleAr": "الـ covering index مابيلمسش الجدول",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nExec(\"CREATE INDEX IX_Orders_CustomerId ON Orders (CustomerId)\");\nPlan(\"narrow index\", \"SELECT CustomerId, Total FROM Orders WHERE CustomerId = 42\");\nExec(\"CREATE INDEX IX_Orders_CustomerId_Total ON Orders (CustomerId, Total)\");\nPlan(\"covering index\", \"SELECT CustomerId, Total FROM Orders WHERE CustomerId = 42\");\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "narrow index: SEARCH Orders USING INDEX IX_Orders_CustomerId (CustomerId=?)\ncovering index: SEARCH Orders USING COVERING INDEX IX_Orders_CustomerId_Total (CustomerId=?)",
+        "noteEn": "When every selected column is in the index, the engine answers from the index alone. In SQL Server you get the same with INCLUDE (Total), which removes the Key Lookup from the plan.",
+        "noteAr": "لما كل الأعمدة المطلوبة تبقى في الـ index، المحرك بيجاوب من الـ index لوحده. في SQL Server بتعمل نفس الحاجة بـ INCLUDE (Total)، وده بيشيل الـ Key Lookup من الـ plan."
+      },
+      {
+        "titleEn": "A function on the column hides the index",
+        "titleAr": "دالة على العمود بتخبي الـ index",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nExec(\"CREATE UNIQUE INDEX IX_Customers_Email ON Customers (Email)\");\nPlan(\"lower(Email)\", \"SELECT Id FROM Customers WHERE lower(Email) = 'user7@shop.eg'\");\nPlan(\"Email as stored\", \"SELECT Id FROM Customers WHERE Email = 'user7@shop.eg'\");\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "lower(Email): SCAN Customers USING COVERING INDEX IX_Customers_Email\nEmail as stored: SEARCH Customers USING COVERING INDEX IX_Customers_Email (Email=?)",
+        "noteEn": "The index stores Email, not lower(Email), so wrapping the column forces a scan. Normalise the value when you save it, or index the expression (a computed column in SQL Server).",
+        "noteAr": "الـ index شايل Email مش lower(Email)، فلما تلف العمود بدالة بيضطر يعمل scan. وحّد شكل القيمة وانت بتحفظها، أو اعمل index على الـ expression نفسه (computed column في SQL Server)."
+      },
+      {
+        "titleEn": "Leading wildcard: LIKE cannot seek",
+        "titleAr": "الـ wildcard في الأول: الـ LIKE مايقدرش يعمل seek",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nExec(\"CREATE INDEX IX_Customers_City ON Customers (City COLLATE NOCASE)\");\nPlan(\"starts with\", \"SELECT Id FROM Customers WHERE City LIKE 'Ca%'\");\nPlan(\"contains\", \"SELECT Id FROM Customers WHERE City LIKE '%ir%'\");\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "starts with: SEARCH Customers USING COVERING INDEX IX_Customers_City (City>? AND City<?)\ncontains: SCAN Customers USING COVERING INDEX IX_Customers_City",
+        "noteEn": "A prefix search is a range on the sorted index; \"contains\" has no starting point, so every row is checked. Search boxes that need \"contains\" use full-text search instead.",
+        "noteAr": "البحث بالبداية عبارة عن range على index مترتب، لكن «فيه» ملوش نقطة بداية فبيفحص كل الصفوف. خانات البحث اللي محتاجة «فيه» بتستخدم full-text search."
+      },
+      {
+        "titleEn": "The index also removes the sort",
+        "titleAr": "الـ index كمان بيشيل الـ sort",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nvar q = \"SELECT Id, CreatedAt FROM Orders WHERE CustomerId = 42 ORDER BY CreatedAt DESC LIMIT 5\";\nExec(\"CREATE INDEX IX_Orders_CustomerId ON Orders (CustomerId)\");\nPlan(\"filter index only\", q);\nExec(\"CREATE INDEX IX_Orders_CustomerId_CreatedAt ON Orders (CustomerId, CreatedAt)\");\nPlan(\"filter + sort index\", q);\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "filter index only: SEARCH Orders USING INDEX IX_Orders_CustomerId (CustomerId=?) | USE TEMP B-TREE FOR ORDER BY\nfilter + sort index: SEARCH Orders USING COVERING INDEX IX_Orders_CustomerId_CreatedAt (CustomerId=?)",
+        "noteEn": "With CreatedAt in the index after CustomerId, the rows already come out in date order, so the temporary sort step disappears. \"Latest N per customer\" pages need exactly this index.",
+        "noteAr": "لما CreatedAt يبقى في الـ index بعد CustomerId، الصفوف بتطلع مترتبة بالتاريخ أصلًا، فخطوة الـ sort المؤقتة بتختفي. صفحات «آخر N لكل عميل» محتاجة الـ index ده بالظبط."
+      },
+      {
+        "titleEn": "Indexes cost on every write",
+        "titleAr": "الـ indexes ليها تمن في كل كتابة",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nforeach (var name in new[] { \"IX_A ON Orders (CustomerId)\", \"IX_B ON Orders (Status, CreatedAt)\", \"IX_C ON Orders (CustomerId, Total)\" })\n    Exec(\"CREATE INDEX \" + name);\nusing var c = db.CreateCommand();\nc.CommandText = \"SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'Orders'\";\nConsole.WriteLine($\"indexes on Orders: {c.ExecuteScalar()}\");\nConsole.WriteLine(\"one INSERT now writes the row + 3 index entries = 4 B-tree updates\");\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "indexes on Orders: 3\none INSERT now writes the row + 3 index entries = 4 B-tree updates",
+        "noteEn": "Every index is another sorted copy to keep in step on INSERT, UPDATE and DELETE. Index for the queries you actually run, and drop indexes no plan uses.",
+        "noteAr": "كل index نسخة مترتبة زيادة لازم تتحدث مع كل INSERT و UPDATE و DELETE. اعمل index للـ queries اللي بتشغلها فعلًا، وشيل الـ indexes اللي مفيش plan بيستخدمها."
+      }
+    ],
+    "mistakes": [
+      {
+        "titleEn": "One index per column",
+        "titleAr": "index لكل عمود لوحده",
+        "wrong": "CREATE INDEX IX_Orders_Status ON Orders (Status);\nCREATE INDEX IX_Orders_CreatedAt ON Orders (CreatedAt);\n-- query: WHERE Status = 'Pending' AND CreatedAt >= '2026-06-01'",
+        "right": "CREATE INDEX IX_Orders_Status_CreatedAt\n    ON Orders (Status, CreatedAt);\n-- equality column first, range column last",
+        "whyEn": "The engine usually picks one index per table access, so two single-column indexes leave half the filter to a scan of many rows. One composite index matching the WHERE serves the whole query.",
+        "whyAr": "المحرك غالبًا بيختار index واحد لكل وصول للجدول، فاتنين index كل واحد على عمود بيسيبوا نص الفلتر لـ scan على صفوف كتير. index واحد مركّب على شكل الـ WHERE بيخدم الـ query كله.",
+        "language": "sql"
+      },
+      {
+        "titleEn": "Wrapping the column in a function",
+        "titleAr": "تلف العمود بدالة",
+        "wrong": "SELECT * FROM Orders\nWHERE YEAR(CreatedAt) = 2026;",
+        "right": "SELECT * FROM Orders\nWHERE CreatedAt >= '2026-01-01'\n  AND CreatedAt <  '2027-01-01';",
+        "whyEn": "YEAR(CreatedAt) has to be computed for every row, so the index on CreatedAt cannot seek. Rewrite the condition as a range on the raw column (a \"sargable\" predicate).",
+        "whyAr": "YEAR(CreatedAt) لازم يتحسب لكل صف، فالـ index على CreatedAt مايقدرش يعمل seek. اكتب الشرط كـ range على العمود نفسه، وده اسمه شرط sargable.",
+        "language": "sql"
+      },
+      {
+        "titleEn": "Forgetting the foreign key index",
+        "titleAr": "تنسى index الـ foreign key",
+        "wrong": "CREATE TABLE Orders (\n  Id INT PRIMARY KEY,\n  CustomerId INT REFERENCES Customers(Id)\n);\n-- no index on CustomerId",
+        "right": "CREATE TABLE Orders (\n  Id INT PRIMARY KEY,\n  CustomerId INT REFERENCES Customers(Id)\n);\nCREATE INDEX IX_Orders_CustomerId ON Orders (CustomerId);",
+        "whyEn": "SQL Server does not index foreign keys for you. Every join from Customers to Orders, and every customer delete that checks for orders, scans the whole Orders table. EF Core migrations add this index; hand-written schemas often forget it.",
+        "whyAr": "SQL Server مابيعملش index للـ foreign keys لوحده. كل join من Customers لـ Orders، وكل مسح لعميل بيتأكد من الطلبات، بيعمل scan على Orders كلها. الـ migrations بتاعة EF Core بتضيف الـ index ده، والـ schema المكتوب بالإيد كتير بينساه.",
+        "language": "sql"
+      }
+    ],
+    "lab": {
+      "minutes": 25,
+      "titleEn": "Make a slow page fast with one index",
+      "titleAr": "خلي صفحة بطيئة سريعة بـ index واحد",
+      "goalEn": "Read a plan, design the right composite index, and prove the scan became a seek.",
+      "goalAr": "تقرا plan، وتصمم الـ composite index الصح، وتثبت إن الـ scan بقى seek.",
+      "stepsEn": [
+        "Create an Orders table with 100,000 rows in SQL Server (or SQLite) using a numbers CTE.",
+        "Run the \"my last 10 orders\" query: WHERE CustomerId = @id ORDER BY CreatedAt DESC, with the actual execution plan on.",
+        "Note the operators and the logical reads from SET STATISTICS IO ON.",
+        "Add an index on (CustomerId, CreatedAt) and run the query again.",
+        "Add INCLUDE (Total, Status) so the Key Lookup disappears, and compare logical reads a third time.",
+        "Write down the three read counts and one sentence on why each index helped."
+      ],
+      "stepsAr": [
+        "اعمل جدول Orders فيه 100,000 صف في SQL Server (أو SQLite) باستخدام CTE للأرقام.",
+        "شغّل query «آخر 10 طلبات ليا»: WHERE CustomerId = @id ORDER BY CreatedAt DESC، والـ actual execution plan شغال.",
+        "سجّل الـ operators وعدد الـ logical reads من SET STATISTICS IO ON.",
+        "ضيف index على (CustomerId, CreatedAt) وشغّل الـ query تاني.",
+        "ضيف INCLUDE (Total, Status) عشان الـ Key Lookup يختفي، وقارن الـ logical reads مرة تالتة.",
+        "اكتب أرقام القراءة التلاتة وجملة واحدة ليه كل index ساعد."
+      ],
+      "doneWhenEn": "The final plan is a single Index Seek with no sort and no lookup, and the logical reads dropped by at least 10 times.",
+      "doneWhenAr": "الـ plan الأخير Index Seek واحد من غير sort ولا lookup، والـ logical reads نزلت 10 أضعاف على الأقل."
+    },
+    "questions": [
+      {
+        "questionEn": "What is the difference between a clustered and a non-clustered index?",
+        "questionAr": "إيه الفرق بين clustered و non-clustered index؟",
+        "answerEn": "The clustered index is the table itself, stored in key order, so there is only one. A non-clustered index is a separate sorted structure holding the key columns plus a pointer (the clustered key) back to the row; reading other columns needs a Key Lookup unless they are included.",
+        "answerAr": "الـ clustered index هو الجدول نفسه متخزن بترتيب الـ key، فبيبقى واحد بس. الـ non-clustered index هيكل مترتب لوحده فيه أعمدة الـ key ومعاها مؤشر (الـ clustered key) للصف، ولو محتاج أعمدة تانية بيعمل Key Lookup إلا لو كانت متضافة بـ INCLUDE."
+      },
+      {
+        "questionEn": "How do you choose the column order of a composite index?",
+        "questionAr": "إزاي تختار ترتيب الأعمدة في composite index؟",
+        "answerEn": "Columns compared with equality go first, then the range or sort column, because the index can only seek on a left prefix. Then add the selected columns as INCLUDE to make it covering if the query is hot.",
+        "answerAr": "الأعمدة اللي بتتقارن بالمساواة الأول، وبعدها عمود الـ range أو الـ sort، لأن الـ index بيقدر يعمل seek على البادئة الشمال بس. وبعدين أضيف الأعمدة المطلوبة كـ INCLUDE عشان يبقى covering لو الـ query بيتنادى كتير."
+      },
+      {
+        "questionEn": "What is a covering index?",
+        "questionAr": "يعني إيه covering index؟",
+        "answerEn": "An index that contains every column the query needs, as keys or INCLUDE columns, so the engine never reads the table. It removes Key Lookups, which are the usual cost of a selective but narrow index.",
+        "answerAr": "index فيه كل الأعمدة اللي الـ query محتاجها، كـ keys أو INCLUDE، فالمحرك مابيقراش الجدول خالص. ده بيشيل الـ Key Lookups، وهي التكلفة المعتادة لـ index ضيق."
+      },
+      {
+        "questionEn": "Why might a query not use an index you created?",
+        "questionAr": "ليه ممكن query مايستخدمش index انت عامله؟",
+        "answerEn": "The predicate is not sargable (a function on the column, a leading wildcard, an implicit type conversion), the column order does not match, or the filter returns so many rows that a scan is cheaper. Stale statistics can also mislead the optimizer.",
+        "answerAr": "الشرط مش sargable (دالة على العمود، أو wildcard في الأول، أو تحويل نوع ضمني)، أو ترتيب الأعمدة مش مناسب، أو الفلتر بيرجّع صفوف كتير لدرجة إن الـ scan أرخص. والـ statistics القديمة كمان ممكن تضلل الـ optimizer."
+      },
+      {
+        "questionEn": "What is the cost of adding indexes?",
+        "questionAr": "إيه تمن إضافة indexes؟",
+        "answerEn": "Each index is updated on every insert, update of its columns and delete, takes disk and memory, and adds work for maintenance. Too many slow down writes and fill the buffer pool, so I index real query patterns and remove unused ones using the index usage DMVs.",
+        "answerAr": "كل index بيتحدث مع كل insert، وكل update على أعمدته، وكل delete، وبياخد مساحة وذاكرة وشغل صيانة. الكتير منها بيبطّأ الكتابة ويملا الـ buffer pool، فأنا بعمل index لأنماط الـ queries الحقيقية وأشيل اللي مش مستخدم من خلال الـ DMVs بتاعة استخدام الـ index."
+      }
+    ],
+    "spokenEn": "An index is a sorted copy of some columns with a pointer back to the row, like the index at the back of a book. Without one, the database scans every row; with the right one, it seeks straight to the matching rows. The clustered index is the table itself in key order; non-clustered indexes are extra structures, and reading columns they do not hold costs a key lookup, which INCLUDE columns remove. For a composite index, order matters: equality columns first, then the range or sort column, because the index only helps on a left prefix. Keep predicates sargable: no functions on the column, no leading wildcards, no type mismatches, or the index is ignored. And remember the cost: every index slows inserts, updates and deletes and takes memory, so index the queries you really run, check the plan to confirm a seek, and drop indexes nothing uses.",
+    "spokenAr": "الـ index نسخة مترتبة من شوية أعمدة ومعاها مؤشر للصف، زي الفهرس اللي في آخر الكتاب. من غيره الداتابيز بتعمل scan على كل الصفوف، ومع الـ index الصح بتعمل seek على الصفوف المطلوبة على طول. الـ clustered index هو الجدول نفسه مترتب، والـ non-clustered هياكل زيادة، ولو محتاج أعمدة مش فيها بتدفع key lookup، والـ INCLUDE بيشيله. في الـ composite index الترتيب مهم: أعمدة المساواة الأول وبعدها الـ range أو الـ sort. خلي الشروط sargable من غير دوال على العمود ولا wildcard في الأول. وافتكر إن كل index بيبطّأ الكتابة، فاعمل index للـ queries الحقيقية بس."
+  }
+]

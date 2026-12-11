@@ -1,0 +1,160 @@
+[
+  {
+    "topic": "ng-rxjs",
+    "scenarioEn": "Users of an admin panel report that the order search sometimes shows results for what they typed a second ago, and after a while the browser tab uses 900 MB. Two bugs share one cause: streams nobody managed. The search used mergeMap, so a slow reply for \"an\" landed after the fast reply for \"ang\". The dashboard subscribed to the store in ngOnInit without ever unsubscribing, so every visit added another live subscription. switchMap, takeUntilDestroyed and the async pipe fixed both.",
+    "scenarioAr": "مستخدمين لوحة إدارة بيشتكوا إن بحث الطلبات ساعات بيعرض نتايج لحاجة كتبوها من ثانية، وبعد شوية التاب بياخد 900 ميجا. المشكلتين ليهم سبب واحد: streams محدش بيديرها. البحث كان بـ mergeMap، فرد بطيء لـ «an» وصل بعد الرد السريع لـ «ang». والـ dashboard كان بيعمل subscribe على الـ store في ngOnInit ومن غير ما يلغيه أبدًا، فكل زيارة بتضيف subscription زيادة. الـ switchMap والـ takeUntilDestroyed والـ async pipe صلّحوا الاتنين.",
+    "snippets": [
+      {
+        "titleEn": "Cold by default: every subscribe calls again",
+        "titleAr": "cold افتراضيًا: كل subscribe بينادي تاني",
+        "code": "import { Observable, shareReplay } from 'rxjs';\n\nlet calls = 0;\nconst products$ = new Observable<string[]>(sub => {\n  calls++;\n  sub.next(['keyboard', 'mouse']);\n  sub.complete();\n});\n\nproducts$.subscribe();      // list component\nproducts$.subscribe();      // header badge\nconsole.log(`without sharing: ${calls} HTTP calls`);\n\ncalls = 0;\nconst shared$ = products$.pipe(shareReplay({ bufferSize: 1, refCount: false }));\nshared$.subscribe();\nshared$.subscribe();\nconsole.log(`with shareReplay: ${calls} HTTP call`);",
+        "output": "without sharing: 2 HTTP calls\nwith shareReplay: 1 HTTP call",
+        "noteEn": "HttpClient observables are cold: each subscription (or each async pipe) sends the request again. shareReplay runs it once and replays the last value to later subscribers.",
+        "noteAr": "الـ observables بتاعة HttpClient بتبقى cold: كل subscribe (أو كل async pipe) بيبعت الـ request تاني. الـ shareReplay بيشغّله مرة واحدة ويعيد آخر قيمة للي ييجي بعد كده.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "switchMap drops the stale answer",
+        "titleAr": "الـ switchMap بيرمي الرد القديم",
+        "code": "import { Subject, mergeMap, switchMap } from 'rxjs';\n\nfunction run(name: string, flatten: typeof switchMap) {\n  const typed = new Subject<string>();\n  const replies: Record<string, Subject<string>> = { an: new Subject(), ang: new Subject() };\n  const shown: string[] = [];\n  typed.pipe(flatten(term => replies[term])).subscribe(r => shown.push(r));\n\n  typed.next('an');\n  typed.next('ang');\n  replies['ang'].next('results for \"ang\"');   // fast reply\n  replies['an'].next('results for \"an\"');     // slow, stale reply\n  console.log(`${name}: screen shows ${shown.at(-1)}`);\n}\n\nrun('mergeMap', mergeMap as typeof switchMap);\nrun('switchMap', switchMap);",
+        "output": "mergeMap: screen shows results for \"an\"\nswitchMap: screen shows results for \"ang\"",
+        "noteEn": "Network replies can arrive out of order. mergeMap shows whichever came last, even if it is for an old search term; switchMap unsubscribes from the previous request as soon as a new term arrives.",
+        "noteAr": "الردود ممكن توصل بترتيب مختلف. الـ mergeMap بيعرض آخر رد وصل حتى لو كان لكلمة بحث قديمة، والـ switchMap بيلغي الاشتراك في الـ request القديم أول ما كلمة جديدة توصل.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "A subscription outlives its component",
+        "titleAr": "الـ subscription بيعيش بعد الـ component",
+        "code": "import { Subject, takeUntil } from 'rxjs';\n\nconst prices$ = new Subject<number>();\nconst destroy$ = new Subject<void>();\nconst log: string[] = [];\n\nprices$.subscribe(p => log.push(`leaky got ${p}`));\nprices$.pipe(takeUntil(destroy$)).subscribe(p => log.push(`safe got ${p}`));\n\nprices$.next(100);\ndestroy$.next();          // the component is destroyed (ngOnDestroy)\nprices$.next(120);        // the page is gone, but...\nconsole.log(log.join('\\n'));",
+        "output": "leaky got 100\nsafe got 100\nleaky got 120",
+        "noteEn": "A long-lived source (a store, a websocket, an interval) keeps calling the destroyed component. takeUntil ends the subscription; in Angular, takeUntilDestroyed() or the async pipe do this for you.",
+        "noteAr": "المصدر اللي عايش طول الوقت (store أو websocket أو interval) بيفضل ينادي الـ component اللي اتقفل. الـ takeUntil بينهي الاشتراك، وفي Angular الـ takeUntilDestroyed() أو الـ async pipe بيعملوا ده عنك.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "Where catchError sits decides if search survives",
+        "titleAr": "مكان الـ catchError بيحدد البحث يعيش ولا يموت",
+        "code": "import { Subject, of, throwError, switchMap, catchError } from 'rxjs';\n\nconst api = (term: string) => term === 'bad' ? throwError(() => new Error('500')) : of(`results for ${term}`);\n\nfunction run(name: string, inner: boolean) {\n  const typed = new Subject<string>();\n  const shown: string[] = [];\n  const search$ = inner\n    ? typed.pipe(switchMap(t => api(t).pipe(catchError(() => of('error, try again')))))\n    : typed.pipe(switchMap(t => api(t)), catchError(() => of('error, try again')));\n  search$.subscribe({ next: r => shown.push(r), complete: () => shown.push('(stream completed)') });\n  ['a', 'bad', 'b'].forEach(t => typed.next(t));\n  console.log(`${name}: ${shown.join(' | ')}`);\n}\n\nrun('outer catchError', false);\nrun('inner catchError', true);",
+        "output": "outer catchError: results for a | error, try again | (stream completed)\ninner catchError: results for a | error, try again | results for b",
+        "noteEn": "An error completes the stream it reaches. Caught outside switchMap, the whole search dies after the first failure; caught inside, only that one request is replaced and typing keeps working.",
+        "noteAr": "الـ error بيقفل الـ stream اللي يوصله. لو اتمسك برّه الـ switchMap البحث كله بيموت بعد أول فشل، ولو اتمسك جوه الـ request ده بس هو اللي بيتبدل والكتابة بتفضل شغالة.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "debounceTime on a virtual clock",
+        "titleAr": "الـ debounceTime على ساعة افتراضية",
+        "code": "import { debounceTime } from 'rxjs';\nimport { TestScheduler } from 'rxjs/testing';\n\nconst scheduler = new TestScheduler(() => {});\nscheduler.run(({ cold }) => {\n  // keys at 0ms, 100ms and 200ms, a pause, then one more key at 900ms\n  const typed = cold('a 99ms b 99ms c 699ms d', { a: 'a', b: 'an', c: 'ang', d: 'angular' });\n  typed.pipe(debounceTime(300)).subscribe(term => console.log(`${scheduler.now()}ms: search \"${term}\"`));\n});",
+        "output": "500ms: search \"ang\"\n1200ms: search \"angular\"",
+        "noteEn": "debounceTime waits for 300 ms of silence, so three quick keystrokes become one request. TestScheduler runs timers on a virtual clock, which makes time-based operators testable without waiting.",
+        "noteAr": "الـ debounceTime بيستنى 300 ملي ثانية سكوت، فتلات ضغطات سريعة بيبقوا request واحد. الـ TestScheduler بيشغّل الوقت على ساعة افتراضية، فتقدر تختبر الـ operators اللي بتعتمد على الوقت من غير ما تستنى.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "forkJoin waits, combineLatest follows",
+        "titleAr": "الـ forkJoin بيستنى، والـ combineLatest بيتابع",
+        "code": "import { BehaviorSubject, of, forkJoin, combineLatest } from 'rxjs';\n\nforkJoin({ user: of('Sara'), orders: of(3) })\n  .subscribe(v => console.log(`forkJoin once: ${v.user} has ${v.orders} orders`));\n\nconst filter$ = new BehaviorSubject('all');\nconst page$ = new BehaviorSubject(1);\ncombineLatest([filter$, page$]).subscribe(([f, p]) => console.log(`combineLatest: filter=${f}, page=${p}`));\npage$.next(2);\nfilter$.next('pending');",
+        "output": "forkJoin once: Sara has 3 orders\ncombineLatest: filter=all, page=1\ncombineLatest: filter=all, page=2\ncombineLatest: filter=pending, page=2",
+        "noteEn": "forkJoin emits once, when every source completes, like Promise.all for parallel HTTP calls. combineLatest emits again whenever any source changes, which fits filters and paging state.",
+        "noteAr": "الـ forkJoin بيطلّع مرة واحدة لما كل المصادر تخلص، زي Promise.all للـ HTTP calls المتوازية. الـ combineLatest بيطلّع تاني كل ما أي مصدر يتغير، وده مناسب للفلاتر والـ paging.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "Subject vs BehaviorSubject for shared state",
+        "titleAr": "الـ Subject مقابل الـ BehaviorSubject للحالة المشتركة",
+        "code": "import { Subject, BehaviorSubject } from 'rxjs';\n\nconst plain = new Subject<number>();\nconst cart = new BehaviorSubject<number>(0);\nplain.next(2);\ncart.next(2);\n\nplain.subscribe(n => console.log(`Subject late subscriber: ${n}`));\ncart.subscribe(n => console.log(`BehaviorSubject late subscriber: ${n}`));\nconsole.log(`cart.value right now: ${cart.value}`);",
+        "output": "BehaviorSubject late subscriber: 2\ncart.value right now: 2",
+        "noteEn": "A plain Subject only delivers future values, so a component created later sees nothing. A BehaviorSubject holds the current value and gives it to every new subscriber, which is what a small state service needs.",
+        "noteAr": "الـ Subject العادي بيوصّل القيم الجاية بس، فالـ component اللي يتعمل متأخر مش هيشوف حاجة. الـ BehaviorSubject شايل القيمة الحالية وبيديها لأي subscriber جديد، وده اللي state service صغير محتاجه.",
+        "language": "typescript"
+      }
+    ],
+    "mistakes": [
+      {
+        "titleEn": "Nested subscribe",
+        "titleAr": "subscribe جوه subscribe",
+        "wrong": "this.route.paramMap.subscribe(params => {\n  this.api.getOrder(params.get('id')!).subscribe(order => {\n    this.order = order;\n  });\n});",
+        "right": "this.order$ = this.route.paramMap.pipe(\n  switchMap(params => this.api.getOrder(params.get('id')!))\n);\n// template: @if (order$ | async; as order) { ... }",
+        "whyEn": "Nested subscriptions are never cancelled: a fast id change leaves the old request running and it can overwrite the new order. A flattening operator cancels the old request, and the async pipe unsubscribes on destroy.",
+        "whyAr": "الـ subscriptions المتداخلة عمرها ما بتتلغي: لو الـ id اتغير بسرعة الـ request القديم بيفضل شغال وممكن يكتب على الطلب الجديد. الـ flattening operator بيلغي القديم، والـ async pipe بيلغي الاشتراك لما الـ component يتقفل.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "Subscribing without an end",
+        "titleAr": "subscribe من غير نهاية",
+        "wrong": "ngOnInit() {\n  this.store.cart$.subscribe(c => this.count = c.length);\n}",
+        "right": "private destroyRef = inject(DestroyRef);\n\nngOnInit() {\n  this.store.cart$\n    .pipe(takeUntilDestroyed(this.destroyRef))\n    .subscribe(c => this.count = c.length);\n}",
+        "whyEn": "HTTP calls complete on their own, but store and router streams never do. Every visit to the page adds one more live subscription, and memory and CPU grow over the session.",
+        "whyAr": "الـ HTTP calls بتخلص لوحدها، لكن streams الـ store والـ router عمرها ما بتخلص. كل زيارة للصفحة بتضيف subscription زيادة شغال، والذاكرة والـ CPU بيزيدوا طول الجلسة.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "Manual subscribe to copy into a field",
+        "titleAr": "subscribe بالإيد عشان تنسخ في field",
+        "wrong": "products: Product[] = [];\nngOnInit() {\n  this.api.products().subscribe(p => this.products = p);\n}",
+        "right": "products = toSignal(this.api.products(), { initialValue: [] });\n// or: products$ = this.api.products();  with | async",
+        "whyEn": "Copying into a field means managing the subscription, loading state and change detection yourself. toSignal or the async pipe subscribe and unsubscribe with the component.",
+        "whyAr": "لما تنسخ في field انت مسؤول عن الاشتراك وحالة التحميل والـ change detection بنفسك. الـ toSignal أو الـ async pipe بيعملوا subscribe و unsubscribe مع الـ component.",
+        "language": "typescript"
+      }
+    ],
+    "lab": {
+      "minutes": 25,
+      "titleEn": "Build a search box that cannot lie",
+      "titleAr": "اعمل خانة بحث مابتكدبش",
+      "goalEn": "Wire a search input with debounce, cancellation and error recovery, and test it on a virtual clock.",
+      "goalAr": "توصّل خانة بحث بـ debounce و cancellation و error recovery، وتختبرها على ساعة افتراضية.",
+      "stepsEn": [
+        "Create a SearchService with search(term) that returns an Observable, and a fake implementation whose replies you control.",
+        "In a component, turn the input value changes into a stream with debounceTime(300) and distinctUntilChanged().",
+        "Use switchMap to call search, and put catchError inside it so one failure shows a message without stopping the box.",
+        "Render the results with the async pipe or toSignal, so nothing is subscribed by hand.",
+        "Write a TestScheduler test: three quick terms produce one call, and an out-of-order reply is ignored.",
+        "Add a test where the second search fails and the third one still shows results."
+      ],
+      "stepsAr": [
+        "اعمل SearchService فيه search(term) بيرجّع Observable، و implementation وهمي انت متحكم في ردوده.",
+        "في component، حوّل تغييرات الـ input لـ stream بـ debounceTime(300) و distinctUntilChanged().",
+        "استخدم switchMap عشان تنادي search، وحط catchError جواه عشان فشل واحد يعرض رسالة من غير ما يوقف الخانة.",
+        "اعرض النتايج بالـ async pipe أو toSignal، عشان مفيش subscribe بالإيد.",
+        "اكتب اختبار بالـ TestScheduler: تلات كلمات سريعة بيعملوا نداء واحد، والرد اللي جه متأخر بيتجاهل.",
+        "ضيف اختبار البحث التاني فيه بيفشل والتالت لسه بيعرض نتايج."
+      ],
+      "doneWhenEn": "Both tests pass, the box shows only the latest results, and an error never stops the next search.",
+      "doneWhenAr": "الاختبارين بيعدّوا، والخانة بتعرض آخر نتايج بس، والـ error عمره ما بيوقف البحث اللي بعده."
+    },
+    "questions": [
+      {
+        "questionEn": "switchMap, mergeMap, concatMap, exhaustMap: when do you use each?",
+        "questionAr": "switchMap و mergeMap و concatMap و exhaustMap: تستخدم كل واحد امتى؟",
+        "answerEn": "switchMap cancels the previous inner stream: search and route params. mergeMap runs all in parallel: independent saves. concatMap queues them in order: writes that must not overlap. exhaustMap ignores new ones while busy: a submit button pressed twice.",
+        "answerAr": "الـ switchMap بيلغي اللي قبله: البحث وبارامترات الـ route. الـ mergeMap بيشغّلهم كلهم مع بعض: عمليات حفظ مستقلة. الـ concatMap بيرصهم بالترتيب: كتابات مينفعش تتداخل. والـ exhaustMap بيتجاهل الجديد وهو مشغول: زرار submit اتداس مرتين."
+      },
+      {
+        "questionEn": "What is the difference between a cold and a hot observable?",
+        "questionAr": "إيه الفرق بين cold و hot observable؟",
+        "answerEn": "A cold observable starts its work for each subscriber, like an HTTP call that is sent once per subscribe. A hot one produces values whether or not anyone listens, like a Subject or DOM events, and late subscribers miss earlier values. shareReplay turns a cold source into a shared one.",
+        "answerAr": "الـ cold بيبدأ شغله لكل subscriber، زي HTTP call بيتبعت مرة لكل subscribe. الـ hot بيطلّع قيم سواء فيه حد سامع ولا لأ، زي Subject أو أحداث الـ DOM، واللي يشترك متأخر بيفوته اللي فات. الـ shareReplay بيحوّل المصدر الـ cold لمصدر مشترك."
+      },
+      {
+        "questionEn": "How do you avoid memory leaks with RxJS in Angular?",
+        "questionAr": "إزاي تتجنب الـ memory leaks مع RxJS في Angular؟",
+        "answerEn": "Prefer the async pipe or toSignal, which manage subscriptions. When I must subscribe in code, I use takeUntilDestroyed. HTTP observables complete by themselves, but store, router, form and interval streams do not.",
+        "answerAr": "أفضّل الـ async pipe أو toSignal لأنهم بيديروا الاشتراك. ولو لازم أعمل subscribe في الكود بستخدم takeUntilDestroyed. الـ HTTP observables بتخلص لوحدها، لكن streams الـ store والـ router والفورم والـ interval لأ."
+      },
+      {
+        "questionEn": "Where do you put catchError in a stream?",
+        "questionAr": "بتحط catchError فين في الـ stream؟",
+        "answerEn": "As close as possible to the operation that can fail, usually inside the switchMap. An error completes the stream it reaches, so catching it at the outer level would end the whole search or polling stream after the first failure.",
+        "answerAr": "أقرب حاجة للعملية اللي ممكن تفشل، غالبًا جوه الـ switchMap. الـ error بيقفل الـ stream اللي يوصله، فلو مسكته برّه هيقفل البحث أو الـ polling كله بعد أول فشل."
+      },
+      {
+        "questionEn": "Signals or RxJS: how do you choose in modern Angular?",
+        "questionAr": "signals ولا RxJS: بتختار إزاي في Angular الحديث؟",
+        "answerEn": "Signals for state that the template reads: synchronous values and derived values. RxJS for events over time: HTTP, debouncing, cancellation, websockets and combining async sources. toSignal and toObservable connect the two at the edges.",
+        "answerAr": "الـ signals للحالة اللي الـ template بيقراها: قيم متزامنة وقيم محسوبة منها. والـ RxJS للأحداث على مدار الوقت: HTTP والـ debounce والإلغاء والـ websockets ودمج المصادر الـ async. والـ toSignal و toObservable بيوصلوا الاتنين ببعض على الأطراف."
+      }
+    ],
+    "spokenEn": "RxJS models values that arrive over time as observables, and operators describe what to do with them. Two ideas prevent most bugs. First, observables from HttpClient are cold: each subscription sends the request again, so share the result with shareReplay or the async pipe instead of subscribing twice. Second, every subscription needs an end. HTTP calls complete on their own, but store, router and form streams do not, so use the async pipe, toSignal or takeUntilDestroyed. For search, debounce the input and use switchMap, which cancels the previous request so a slow, stale reply can never overwrite a newer one. Put catchError inside the switchMap, because an error completes the stream it reaches. Choose the flattening operator by intent: switchMap to cancel, concatMap to queue, mergeMap for parallel work, exhaustMap to ignore double submits. And test time-based code with TestScheduler instead of real waiting.",
+    "spokenAr": "الـ RxJS بيمثل القيم اللي بتيجي على مدار الوقت كـ observables، والـ operators بتوصف هتعمل إيه بيها. فكرتين بيمنعوا أغلب المشاكل. الأولى إن observables الـ HttpClient بتبقى cold، كل subscribe بيبعت الـ request تاني، فشارك النتيجة بـ shareReplay أو الـ async pipe. التانية إن كل subscription لازم يبقى ليه نهاية، فاستخدم الـ async pipe أو toSignal أو takeUntilDestroyed. في البحث اعمل debounce واستخدم switchMap عشان يلغي الـ request القديم، وحط catchError جواه. واختار الـ operator حسب الهدف: switchMap للإلغاء، و concatMap للترتيب، و mergeMap للتوازي، و exhaustMap لمنع الضغط مرتين."
+  }
+]
