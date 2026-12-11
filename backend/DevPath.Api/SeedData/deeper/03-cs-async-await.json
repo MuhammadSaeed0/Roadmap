@@ -1,0 +1,142 @@
+[
+  {
+    "topic": "cs-async-await",
+    "scenarioEn": "A checkout API calls three services: stock, pricing and the payment provider. Each takes about 300 ms, and the code awaits them one after another, so every checkout waits almost a second. On sale day the payment provider slows to 5 seconds, requests pile up, and a .Result inside a helper blocks threads until the server stops answering. Awaiting the independent calls together, removing the blocking call, and passing the request's cancellation token fixes both problems.",
+    "scenarioAr": "API للدفع بيكلم 3 services: المخزون والأسعار وبوابة الدفع. كل واحدة بتاخد حوالي 300 ms، والكود بيعمل await ليهم واحد ورا التاني، فكل عملية دفع بتستنى تقريبًا ثانية. يوم العروض بوابة الدفع بقت تاخد 5 ثواني، والـ requests اتراكمت، و .Result في helper مسك الـ threads لحد ما السيرفر بطّل يرد. الحل إن النداءات المستقلة تتعمل مع بعض، ونشيل الـ blocking، ونمرر الـ cancellation token بتاع الـ request.",
+    "snippets": [
+      {
+        "titleEn": "await gives the thread back",
+        "titleAr": "الـ await بيرجّع الـ thread",
+        "code": "var log = new List<string>();\nvar task = LoadAsync(log);\nlog.Add(\"caller keeps going\");\nawait task;\nlog.Add(\"caller after await\");\nConsole.WriteLine(string.Join(\"\\n\", log));\n\nstatic async Task LoadAsync(List<string> log)\n{\n    log.Add(\"load: before await\");\n    await Task.Delay(50);\n    log.Add(\"load: after await\");\n}",
+        "output": "load: before await\ncaller keeps going\nload: after await\ncaller after await",
+        "noteEn": "The method runs synchronously up to its first await, then returns an unfinished Task. The caller continues; the rest of LoadAsync runs when the delay ends.",
+        "noteAr": "الدالة بتشتغل عادي لحد أول await، وبعدين بترجّع Task لسه مخلصش. الـ caller بيكمل، وباقي LoadAsync بيشتغل لما الـ delay يخلص."
+      },
+      {
+        "titleEn": "Sequential awaits add up, WhenAll overlaps",
+        "titleAr": "الـ await ورا بعض بيتجمع، و WhenAll بيشغّلهم مع بعض",
+        "code": "var calls = 0;\nvar running = 0;\nvar peak = 0;\n\nasync Task<int> Fetch(int id)\n{\n    calls++;\n    running++;\n    peak = Math.Max(peak, running);\n    await Task.Delay(100);\n    running--;\n    return id * 10;\n}\n\nvar a = await Fetch(1);\nvar b = await Fetch(2);\nConsole.WriteLine($\"one by one: {a + b}, at most {peak} running\");\n\npeak = 0;\nvar both = await Task.WhenAll(Fetch(3), Fetch(4));\nConsole.WriteLine($\"together: {both.Sum()}, at most {peak} running, {calls} calls\");",
+        "output": "one by one: 30, at most 1 running\ntogether: 70, at most 2 running, 4 calls",
+        "noteEn": "Two independent calls awaited one after the other never overlap. Start both, then await WhenAll, and they run at the same time: the wait is the longest call, not the sum.",
+        "noteAr": "مكالمتين مالهمش علاقة ببعض لو عملتلهم await ورا بعض عمرهم ما هيشتغلوا مع بعض. ابدأ الاتنين وبعدين await على WhenAll، فيشتغلوا في نفس الوقت والانتظار يبقى قد أطول واحدة مش مجموعهم."
+      },
+      {
+        "titleEn": "Exceptions travel through await",
+        "titleAr": "الـ exceptions بتعدي من خلال الـ await",
+        "code": "try\n{\n    await Charge(-5);\n}\ncatch (ArgumentException e)\n{\n    Console.WriteLine($\"caught: {e.Message}\");\n}\n\nvar t = Charge(-1);\ntry { await t; } catch (ArgumentException) { Console.WriteLine($\"the task is faulted: {t.IsFaulted}\"); }\n\nstatic async Task Charge(decimal amount)\n{\n    await Task.Yield();\n    if (amount <= 0) throw new ArgumentException(\"amount must be positive\");\n}",
+        "output": "caught: amount must be positive\nthe task is faulted: True",
+        "noteEn": "An exception inside an async method is stored in the Task and rethrown at the await, so a normal try/catch around the await works.",
+        "noteAr": "الـ exception جوه دالة async بيتخزن في الـ Task ويترمي تاني عند الـ await، فالـ try/catch العادي حوالين الـ await بيشتغل."
+      },
+      {
+        "titleEn": "Cancellation with a token",
+        "titleAr": "الإلغاء بـ CancellationToken",
+        "code": "using var cts = new CancellationTokenSource();\nvar work = SlowReport(cts.Token);\ncts.Cancel();\ntry\n{\n    await work;\n}\ncatch (OperationCanceledException)\n{\n    Console.WriteLine(\"report cancelled, nothing half-written\");\n}\n\nstatic async Task SlowReport(CancellationToken ct)\n{\n    for (var page = 1; page <= 10; page++)\n    {\n        await Task.Delay(200, ct);\n        Console.WriteLine($\"page {page}\");\n    }\n}",
+        "output": "report cancelled, nothing half-written",
+        "noteEn": "Pass the token down to every awaited call. When the user leaves the page, ASP.NET Core cancels RequestAborted and the work stops at the next await.",
+        "noteAr": "مرّر الـ token لكل نداء بتعمله await. لما المستخدم يقفل الصفحة، ASP.NET Core بيلغي RequestAborted والشغل بيقف عند أول await جاي."
+      },
+      {
+        "titleEn": "Limit how many run at once",
+        "titleAr": "حدد كام واحد يشتغل في نفس الوقت",
+        "code": "var gate = new SemaphoreSlim(3);\nvar running = 0;\nvar peak = 0;\n\nasync Task Send(int id)\n{\n    await gate.WaitAsync();\n    try\n    {\n        var now = Interlocked.Increment(ref running);\n        lock (gate) peak = Math.Max(peak, now);\n        await Task.Delay(30);\n        Interlocked.Decrement(ref running);\n    }\n    finally { gate.Release(); }\n}\n\nawait Task.WhenAll(Enumerable.Range(1, 20).Select(Send));\nConsole.WriteLine($\"20 emails sent, never more than {peak} at once\");",
+        "output": "20 emails sent, never more than 3 at once",
+        "noteEn": "WhenAll over 2,000 items starts 2,000 calls at once and can flood an API. A SemaphoreSlim keeps a fixed number in flight.",
+        "noteAr": "WhenAll على 2000 عنصر بيبدأ 2000 نداء مرة واحدة وممكن يغرق الـ API. الـ SemaphoreSlim بيخلي عدد ثابت شغال في نفس الوقت."
+      },
+      {
+        "titleEn": "ValueTask for a result that is usually ready",
+        "titleAr": "ValueTask لنتيجة غالبًا جاهزة",
+        "code": "var cache = new Dictionary<int, string>();\nvar loads = 0;\n\nasync ValueTask<string> GetName(int id)\n{\n    if (cache.TryGetValue(id, out var name)) return name;\n    loads++;\n    await Task.Delay(20);\n    return cache[id] = \"user-\" + id;\n}\n\nforeach (var id in new[] { 1, 2, 1, 1, 2 })\n    Console.Write(await GetName(id) + \" \");\nConsole.WriteLine();\nConsole.WriteLine($\"loads: {loads}\");",
+        "output": "user-1 user-2 user-1 user-1 user-2 \nloads: 2",
+        "noteEn": "When most calls return from a cache, ValueTask avoids allocating a Task for them. Await it once and only once; for anything else, Task is the safe default.",
+        "noteAr": "لما أغلب النداءات بترجع من cache، الـ ValueTask بيوفر إنشاء Task ليهم. اعمله await مرة واحدة بس، وفي أي حالة تانية Task هو الاختيار الآمن."
+      }
+    ],
+    "mistakes": [
+      {
+        "titleEn": "Blocking on async code",
+        "titleAr": "تستنى الكود الـ async بـ .Result",
+        "wrong": "public IActionResult Get(int id)\n{\n    var user = _users.GetAsync(id).Result;\n    return Ok(user);\n}",
+        "right": "public async Task<IActionResult> Get(int id)\n{\n    var user = await _users.GetAsync(id);\n    return Ok(user);\n}",
+        "whyEn": ".Result and .Wait() hold a thread doing nothing; under load the thread pool runs dry and every request slows down. In UI or old ASP.NET contexts it can deadlock. Await all the way up.",
+        "whyAr": ".Result و .Wait() بيمسكوا thread قاعد مستني؛ ومع الضغط الـ thread pool بيخلص وكل الـ requests بتبطّأ، وفي بعض الأماكن ممكن يحصل deadlock. خلي الـ await طالع لفوق لحد الآخر."
+      },
+      {
+        "titleEn": "async void",
+        "titleAr": "async void",
+        "wrong": "public async void SendWelcome(User u)\n{\n    await _mail.SendAsync(u.Email);\n}",
+        "right": "public async Task SendWelcome(User u)\n{\n    await _mail.SendAsync(u.Email);\n}",
+        "whyEn": "Nobody can await an async void method, so its exceptions crash the process and the caller cannot know when it finished. Use async Task; async void is only for event handlers.",
+        "whyAr": "محدش يقدر يعمل await لدالة async void، فالـ exceptions بتاعتها بتوقع البروسيس والـ caller ميعرفش هي خلصت إمتى. استخدم async Task، و async void للـ event handlers بس."
+      },
+      {
+        "titleEn": "Fire and forget inside a request",
+        "titleAr": "تبدأ شغل وتسيبه جوه الـ request",
+        "wrong": "_ = _audit.WriteAsync(order); // not awaited\nreturn Ok();",
+        "right": "await _audit.WriteAsync(order);\nreturn Ok();\n// or hand it to a background queue that owns its own scope",
+        "whyEn": "The request ends while WriteAsync still uses the scoped DbContext, which is then disposed: random ObjectDisposedException and lost audit rows. Await it, or queue it to a hosted service.",
+        "whyAr": "الـ request بيخلص و WriteAsync لسه بيستخدم الـ DbContext الـ scoped اللي بيتعمله dispose: ObjectDisposedException كل شوية وسجلات audit بتضيع. اعمله await أو ابعته لـ hosted service."
+      }
+    ],
+    "lab": {
+      "minutes": 25,
+      "titleEn": "Make a dashboard load its widgets together",
+      "titleAr": "خلّي الداشبورد يحمّل الـ widgets مع بعض",
+      "goalEn": "Turn three sequential calls into concurrent ones, with cancellation and a limit.",
+      "goalAr": "تحوّل 3 نداءات ورا بعض لنداءات بتشتغل مع بعض، مع إلغاء وحد أقصى.",
+      "stepsEn": [
+        "Write three fake services (sales, stock, reviews), each awaiting Task.Delay(300, ct) and returning a number.",
+        "Load them one after the other and print the elapsed time with Stopwatch.",
+        "Start all three, then await Task.WhenAll, and print the time again.",
+        "Make one service throw and check that the exception reaches your try/catch around WhenAll.",
+        "Cancel after 100 ms with a CancellationTokenSource and confirm all three stop.",
+        "Load reviews for 50 products with at most 5 running at once using SemaphoreSlim."
+      ],
+      "stepsAr": [
+        "اكتب 3 services وهمية (مبيعات، مخزون، تقييمات)، كل واحدة بتعمل await لـ Task.Delay(300, ct) وترجّع رقم.",
+        "حمّلهم واحد ورا التاني واطبع الوقت بـ Stopwatch.",
+        "ابدأ التلاتة وبعدين await على Task.WhenAll واطبع الوقت تاني.",
+        "خلي service منهم ترمي exception واتأكد إنه بيوصل للـ try/catch حوالين WhenAll.",
+        "الغي بعد 100 ms بـ CancellationTokenSource واتأكد إن التلاتة وقفوا.",
+        "حمّل تقييمات 50 منتج بحد أقصى 5 في نفس الوقت بـ SemaphoreSlim."
+      ],
+      "doneWhenEn": "The concurrent version takes about one call instead of three, failures and cancellation reach the caller, and the 50 loads never exceed 5 at once.",
+      "doneWhenAr": "النسخة المتوازية بتاخد وقت نداء واحد تقريبًا بدل 3، والأخطاء والإلغاء بيوصلوا للـ caller، والـ 50 تحميل عمرهم ما عدّوا 5 في نفس الوقت."
+    },
+    "questions": [
+      {
+        "questionEn": "Does async make code run on another thread?",
+        "questionAr": "هل الـ async بيشغّل الكود على thread تاني؟",
+        "answerEn": "Not by itself. An async method runs on the calling thread until it awaits something unfinished; then the thread is released. For I/O no thread waits at all; the continuation runs later on a pool thread. Task.Run is what moves CPU work to another thread.",
+        "answerAr": "مش لوحده. الدالة الـ async بتشتغل على نفس الـ thread لحد ما تعمل await لحاجة لسه مخلصتش، وساعتها الـ thread بيتساب. في الـ I/O مفيش thread قاعد مستني خالص، والباقي بيكمل بعدين على thread من الـ pool. اللي بينقل شغل الـ CPU لـ thread تاني هو Task.Run."
+      },
+      {
+        "questionEn": "Why is .Result dangerous in ASP.NET Core?",
+        "questionAr": "ليه .Result خطر في ASP.NET Core؟",
+        "answerEn": "It blocks a thread pool thread for the whole wait. Under load many requests block at once, the pool grows slowly, and latency climbs for everyone: thread pool starvation. Awaiting releases the thread instead.",
+        "answerAr": "بيمسك thread من الـ pool طول فترة الانتظار. ومع الضغط requests كتير بتعمل كده مع بعض، والـ pool بيكبر ببطء، فالـ latency بتزيد على الكل: ده اسمه thread pool starvation. الـ await بيسيب الـ thread بدل كده."
+      },
+      {
+        "questionEn": "How do you run several calls concurrently and handle failures?",
+        "questionAr": "إزاي تشغّل كذا نداء مع بعض وتتعامل مع الأخطاء؟",
+        "answerEn": "Start the tasks first, then await Task.WhenAll. If one fails, the await throws its first exception, and the task returned by WhenAll holds all of them in its Exception property. For many items I limit concurrency with SemaphoreSlim or Parallel.ForEachAsync.",
+        "answerAr": "أبدأ الـ tasks الأول، وبعدين await على Task.WhenAll. لو واحد فشل، الـ await بيرمي أول exception، والـ task اللي WhenAll رجّعها فيها كل الأخطاء في خاصية Exception. ولو العناصر كتير بحدد العدد بـ SemaphoreSlim أو Parallel.ForEachAsync."
+      },
+      {
+        "questionEn": "What is a CancellationToken for in a web API?",
+        "questionAr": "الـ CancellationToken فايدته إيه في web API؟",
+        "answerEn": "It lets work stop when nobody needs the result any more, for example when the client disconnects. ASP.NET Core binds it to HttpContext.RequestAborted; I pass it to EF Core, HttpClient and delays so the database query and outgoing calls are cancelled too.",
+        "answerAr": "بيخلي الشغل يقف لما محدش محتاج النتيجة، زي لما العميل يقطع الاتصال. ASP.NET Core بيربطه بـ HttpContext.RequestAborted، وأنا بمرره لـ EF Core و HttpClient والـ delays عشان الاستعلام والنداءات الخارجية تتلغي هي كمان."
+      },
+      {
+        "questionEn": "When would you use ValueTask instead of Task?",
+        "questionAr": "إمتى تستخدم ValueTask بدل Task؟",
+        "answerEn": "On hot paths where the result is usually available synchronously, like a cache hit, to avoid allocating a Task. It has rules: await it once, never twice or concurrently. Everywhere else Task is simpler and safer.",
+        "answerAr": "في المسارات اللي بتتنادى كتير والنتيجة غالبًا جاهزة على طول، زي الـ cache hit، عشان أوفر إنشاء Task. وليه قواعد: await مرة واحدة بس، ومتعملهوش await مرتين أو في نفس الوقت. في أي مكان تاني Task أسهل وأأمن."
+      }
+    ],
+    "spokenEn": "Async and await let your code wait without holding a thread. When a method awaits something that is not finished, like a database query or an HTTP call, it returns an unfinished task and gives the thread back; the rest of the method runs when the result arrives. That is why one server can handle thousands of requests that are mostly waiting. Three rules keep you out of trouble. Await all the way up: never block with dot Result or dot Wait, because under load that starves the thread pool. Return Task, not async void, so callers can await you and see your exceptions. And pass a cancellation token down, so work stops when the user leaves. To go faster, start independent calls together and await Task.WhenAll, so the wait is the longest call, not the sum. If there are hundreds of calls, limit how many run at once with a semaphore.",
+    "spokenAr": "الـ async والـ await بيخلوا الكود يستنى من غير ما يمسك thread. لما الدالة تعمل await لحاجة لسه مخلصتش، زي استعلام أو نداء HTTP، بترجّع task لسه مخلصش وبتسيب الـ thread، وباقي الدالة بيكمل لما النتيجة توصل. عشان كده سيرفر واحد يقدر يخدم آلاف الـ requests اللي أغلبها مستنية. فيه 3 قواعد: خلي الـ await لحد فوق، ومتستناش بـ Result أو Wait لأن ده بيخلّص الـ thread pool. ورجّع Task مش async void عشان اللي بيناديك يقدر يستنى ويشوف الأخطاء. ومرّر الـ cancellation token. ولو عايز سرعة، ابدأ النداءات المستقلة مع بعض واستنى WhenAll، ولو كتير حدد العدد بـ semaphore."
+  }
+]

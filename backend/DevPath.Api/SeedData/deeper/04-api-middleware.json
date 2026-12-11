@@ -1,0 +1,150 @@
+[
+  {
+    "topic": "api-middleware",
+    "scenarioEn": "A team adds a global error handler so clients always get a clean ProblemDetails body. In testing it works for controller errors. In production, support reports that some failures still return an empty 500 with no correlation id, so nobody can find them in the logs. The handler was registered after the authentication and rate-limit middlewares, so exceptions thrown there never pass through its try/catch. Moving one line to the top of Program.cs fixes both the body and the missing log entries.",
+    "scenarioAr": "فريق ضاف error handler عام عشان العميل ياخد دايمًا body نضيف بصيغة ProblemDetails. في التجربة كان شغال مع أخطاء الـ controllers. على production الدعم الفني لاحظ إن فيه أخطاء لسه بترجع 500 فاضي من غير correlation id، فمحدش بيلاقيها في الـ logs. الـ handler كان متسجل بعد الـ authentication والـ rate limit، فالأخطاء اللي بتحصل هناك عمرها ما بتعدي على الـ try/catch بتاعه. نقل سطر واحد لأول Program.cs صلّح الـ body والـ logs الناقصة مع بعض.",
+    "snippets": [
+      {
+        "titleEn": "The pipeline is an onion",
+        "titleAr": "الـ pipeline زي البصلة",
+        "code": "using Microsoft.AspNetCore.Builder;\nusing Microsoft.AspNetCore.Http;\nusing Microsoft.Extensions.DependencyInjection;\n\nvar sp = new ServiceCollection().BuildServiceProvider();\nvar app = new ApplicationBuilder(sp);\napp.Use(async (ctx, next) => { Console.WriteLine(\"A before\"); await next(ctx); Console.WriteLine(\"A after\"); });\napp.Use(async (ctx, next) => { Console.WriteLine(\"B before\"); await next(ctx); Console.WriteLine(\"B after\"); });\napp.Run(ctx => { Console.WriteLine(\"endpoint\"); return Task.CompletedTask; });\nawait app.Build()(new DefaultHttpContext());",
+        "output": "A before\nB before\nendpoint\nB after\nA after",
+        "noteEn": "Each middleware runs its \"before\" part on the way in and its \"after\" part on the way out, in reverse order. Registration order is execution order.",
+        "noteAr": "كل middleware بيشغّل الجزء اللي قبل next وهو داخل، والجزء اللي بعده وهو خارج بالعكس. ترتيب التسجيل هو ترتيب التنفيذ."
+      },
+      {
+        "titleEn": "Short-circuit: not calling next",
+        "titleAr": "الـ short-circuit: من غير ما تنادي next",
+        "code": "using Microsoft.AspNetCore.Builder;\nusing Microsoft.AspNetCore.Http;\nusing Microsoft.Extensions.DependencyInjection;\n\nvar sp = new ServiceCollection().BuildServiceProvider();\nvar app = new ApplicationBuilder(sp);\napp.Use(async (ctx, next) =>\n{\n    if (!ctx.Request.Path.StartsWithSegments(\"/public\"))\n    {\n        ctx.Response.StatusCode = 401;\n        await ctx.Response.WriteAsync(\"no token\");\n        return;\n    }\n    await next(ctx);\n});\napp.Run(async ctx => await ctx.Response.WriteAsync(\"hello\"));\nvar pipeline = app.Build();\n\nConsole.WriteLine(await Send(pipeline, sp, \"/public/page\"));\nConsole.WriteLine(await Send(pipeline, sp, \"/orders\"));\n\nasync Task<string> Send(RequestDelegate pipeline, IServiceProvider sp, string path, string? header = null)\n{\n    using var scope = sp.CreateScope();\n    var ctx = new DefaultHttpContext { RequestServices = scope.ServiceProvider };\n    ctx.Request.Path = path;\n    if (header != null) ctx.Request.Headers[\"X-Correlation-Id\"] = header;\n    ctx.Response.Body = new MemoryStream();\n    await pipeline(ctx);\n    ctx.Response.Body.Position = 0;\n    var body = await new StreamReader(ctx.Response.Body).ReadToEndAsync();\n    return $\"{ctx.Response.StatusCode} {body}\".TrimEnd();\n}",
+        "output": "200 hello\n401 no token",
+        "noteEn": "A middleware that answers and returns without calling next stops the request there: nothing after it runs. Authentication, rate limits and caches work this way.",
+        "noteAr": "الـ middleware اللي يرد ويرجع من غير ما ينادي next بيوقف الـ request عنده، ومفيش حاجة بعده بتشتغل. الـ authentication والـ rate limit والـ cache بيشتغلوا كده."
+      },
+      {
+        "titleEn": "Error handler first, or it sees nothing",
+        "titleAr": "الـ error handler الأول، وإلا مش هيشوف حاجة",
+        "code": "using Microsoft.AspNetCore.Builder;\nusing Microsoft.AspNetCore.Http;\nusing Microsoft.Extensions.DependencyInjection;\n\nvar sp = new ServiceCollection().BuildServiceProvider();\n\nRequestDelegate Build(bool handlerFirst)\n{\n    var app = new ApplicationBuilder(sp);\n    Func<HttpContext, Func<Task>, Task> handler = async (ctx, next) =>\n    {\n        try { await next(); }\n        catch (Exception e) { ctx.Response.StatusCode = 500; await ctx.Response.WriteAsync($\"handled: {e.Message}\"); }\n    };\n    Func<HttpContext, Func<Task>, Task> boom = (ctx, next) => throw new InvalidOperationException(\"stock service down\");\n    if (handlerFirst) { app.Use(handler); app.Use(boom); } else { app.Use(boom); app.Use(handler); }\n    return app.Build();\n}\n\nConsole.WriteLine(await Send(Build(handlerFirst: true), sp, \"/checkout\"));\ntry { await Send(Build(handlerFirst: false), sp, \"/checkout\"); }\ncatch (Exception e) { Console.WriteLine($\"escaped the pipeline: {e.Message}\"); }\n\nasync Task<string> Send(RequestDelegate pipeline, IServiceProvider sp, string path, string? header = null)\n{\n    using var scope = sp.CreateScope();\n    var ctx = new DefaultHttpContext { RequestServices = scope.ServiceProvider };\n    ctx.Request.Path = path;\n    if (header != null) ctx.Request.Headers[\"X-Correlation-Id\"] = header;\n    ctx.Response.Body = new MemoryStream();\n    await pipeline(ctx);\n    ctx.Response.Body.Position = 0;\n    var body = await new StreamReader(ctx.Response.Body).ReadToEndAsync();\n    return $\"{ctx.Response.StatusCode} {body}\".TrimEnd();\n}",
+        "output": "500 handled: stock service down\nescaped the pipeline: stock service down",
+        "noteEn": "A try/catch middleware only catches what happens after it in the pipeline. That is why UseExceptionHandler is registered first in Program.cs.",
+        "noteAr": "الـ middleware اللي فيه try/catch بيمسك بس اللي بيحصل بعده في الـ pipeline. عشان كده UseExceptionHandler بيتسجل الأول في Program.cs."
+      },
+      {
+        "titleEn": "Branch with Map",
+        "titleAr": "فرّع بـ Map",
+        "code": "using Microsoft.AspNetCore.Builder;\nusing Microsoft.AspNetCore.Http;\nusing Microsoft.Extensions.DependencyInjection;\n\nvar sp = new ServiceCollection().BuildServiceProvider();\nvar app = new ApplicationBuilder(sp);\napp.Map(\"/health\", health => health.Run(async ctx => await ctx.Response.WriteAsync(\"healthy\")));\napp.Use(async (ctx, next) => { await ctx.Response.WriteAsync(\"[logged] \"); await next(ctx); });\napp.Run(async ctx => await ctx.Response.WriteAsync($\"page {ctx.Request.Path}\"));\nvar pipeline = app.Build();\n\nConsole.WriteLine(await Send(pipeline, sp, \"/health\"));\nConsole.WriteLine(await Send(pipeline, sp, \"/products\"));\n\nasync Task<string> Send(RequestDelegate pipeline, IServiceProvider sp, string path, string? header = null)\n{\n    using var scope = sp.CreateScope();\n    var ctx = new DefaultHttpContext { RequestServices = scope.ServiceProvider };\n    ctx.Request.Path = path;\n    if (header != null) ctx.Request.Headers[\"X-Correlation-Id\"] = header;\n    ctx.Response.Body = new MemoryStream();\n    await pipeline(ctx);\n    ctx.Response.Body.Position = 0;\n    var body = await new StreamReader(ctx.Response.Body).ReadToEndAsync();\n    return $\"{ctx.Response.StatusCode} {body}\".TrimEnd();\n}",
+        "output": "200 healthy\n200 [logged] page /products",
+        "noteEn": "Map splits the pipeline by path: the /health branch never reaches the logging middleware. Health checks and static files often sit on their own branch.",
+        "noteAr": "الـ Map بيقسم الـ pipeline حسب الـ path، فالفرع بتاع /health مبيوصلش للـ logging middleware. الـ health checks والملفات الثابتة كتير بتبقى في فرع لوحدها."
+      },
+      {
+        "titleEn": "A middleware class lives once, its InvokeAsync parameters per request",
+        "titleAr": "كلاس الـ middleware بيتعمل مرة، وبارامترات InvokeAsync لكل request",
+        "code": "using Microsoft.AspNetCore.Builder;\nusing Microsoft.AspNetCore.Http;\nusing Microsoft.Extensions.DependencyInjection;\n\nvar services = new ServiceCollection();\nservices.AddScoped<RequestInfo>();\nvar sp = services.BuildServiceProvider();\nvar app = new ApplicationBuilder(sp);\napp.UseMiddleware<CountingMiddleware>();\napp.Run(async ctx => await ctx.Response.WriteAsync(\"ok\"));\nvar pipeline = app.Build();\n\nConsole.WriteLine(await Send(pipeline, sp, \"/a\"));\nConsole.WriteLine(await Send(pipeline, sp, \"/b\"));\n\nasync Task<string> Send(RequestDelegate pipeline, IServiceProvider sp, string path, string? header = null)\n{\n    using var scope = sp.CreateScope();\n    var ctx = new DefaultHttpContext { RequestServices = scope.ServiceProvider };\n    ctx.Request.Path = path;\n    if (header != null) ctx.Request.Headers[\"X-Correlation-Id\"] = header;\n    ctx.Response.Body = new MemoryStream();\n    await pipeline(ctx);\n    ctx.Response.Body.Position = 0;\n    var body = await new StreamReader(ctx.Response.Body).ReadToEndAsync();\n    return $\"{ctx.Response.StatusCode} {body}\".TrimEnd();\n}\n\nclass RequestInfo { static int next; public int Id { get; } = ++next; }\n\nclass CountingMiddleware(RequestDelegate next)\n{\n    private int _seen;\n    public async Task InvokeAsync(HttpContext ctx, RequestInfo info)\n    {\n        _seen++;\n        await ctx.Response.WriteAsync($\"middleware saw {_seen} requests, scoped info {info.Id} \");\n        await next(ctx);\n    }\n}",
+        "output": "200 middleware saw 1 requests, scoped info 1 ok\n200 middleware saw 2 requests, scoped info 2 ok",
+        "noteEn": "The middleware instance is created once, so its fields are shared by all requests (and threads). Scoped services belong in InvokeAsync parameters, which are resolved for each request.",
+        "noteAr": "الـ middleware بيتعمل نسخة واحدة، فالـ fields بتاعته متشاركة بين كل الـ requests والـ threads. الـ services الـ scoped مكانها بارامترات InvokeAsync، ودي بتتجاب لكل request."
+      },
+      {
+        "titleEn": "Correlation id: one middleware, every log line",
+        "titleAr": "الـ correlation id: middleware واحد لكل سطر log",
+        "code": "using Microsoft.AspNetCore.Builder;\nusing Microsoft.AspNetCore.Http;\nusing Microsoft.Extensions.DependencyInjection;\n\nvar sp = new ServiceCollection().BuildServiceProvider();\nvar app = new ApplicationBuilder(sp);\nvar generated = 0;\napp.Use(async (ctx, next) =>\n{\n    var id = ctx.Request.Headers[\"X-Correlation-Id\"].FirstOrDefault() ?? $\"srv-{++generated:D4}\";\n    ctx.Items[\"cid\"] = id;\n    ctx.Response.Headers[\"X-Correlation-Id\"] = id;\n    await next(ctx);\n});\napp.Run(async ctx => await ctx.Response.WriteAsync($\"order saved, cid={ctx.Items[\"cid\"]}\"));\nvar pipeline = app.Build();\n\nConsole.WriteLine(await Send(pipeline, sp, \"/orders\", header: \"abc-123\"));\nConsole.WriteLine(await Send(pipeline, sp, \"/orders\"));\n\nasync Task<string> Send(RequestDelegate pipeline, IServiceProvider sp, string path, string? header = null)\n{\n    using var scope = sp.CreateScope();\n    var ctx = new DefaultHttpContext { RequestServices = scope.ServiceProvider };\n    ctx.Request.Path = path;\n    if (header != null) ctx.Request.Headers[\"X-Correlation-Id\"] = header;\n    ctx.Response.Body = new MemoryStream();\n    await pipeline(ctx);\n    ctx.Response.Body.Position = 0;\n    var body = await new StreamReader(ctx.Response.Body).ReadToEndAsync();\n    return $\"{ctx.Response.StatusCode} {body}\".TrimEnd();\n}",
+        "output": "200 order saved, cid=abc-123\n200 order saved, cid=srv-0001",
+        "noteEn": "The id the client sent is reused; otherwise one is generated. HttpContext.Items carries it to the endpoint and the response header returns it, so a support ticket can be traced through every service.",
+        "noteAr": "لو العميل بعت id بيتستخدم، ولو مبعتش بيتعمل واحد. HttpContext.Items بيوصله للـ endpoint، والـ header بيرجعه في الرد، فتقدر تتتبع أي شكوى في كل service."
+      },
+      {
+        "titleEn": "No endpoint matched: the pipeline end is 404",
+        "titleAr": "مفيش endpoint: آخر الـ pipeline بيرجّع 404",
+        "code": "using Microsoft.AspNetCore.Builder;\nusing Microsoft.AspNetCore.Http;\nusing Microsoft.Extensions.DependencyInjection;\n\nvar sp = new ServiceCollection().BuildServiceProvider();\nvar app = new ApplicationBuilder(sp);\napp.Use(async (ctx, next) =>\n{\n    await next(ctx);\n    Console.WriteLine($\"logged on the way out: {ctx.Request.Path} -> {ctx.Response.StatusCode}\");\n});\napp.Map(\"/api/orders\", b => b.Run(async ctx => await ctx.Response.WriteAsync(\"orders\")));\nvar pipeline = app.Build();\n\nawait Send(pipeline, sp, \"/api/orders\");\nawait Send(pipeline, sp, \"/api/ordrs\");\n\nasync Task<string> Send(RequestDelegate pipeline, IServiceProvider sp, string path, string? header = null)\n{\n    using var scope = sp.CreateScope();\n    var ctx = new DefaultHttpContext { RequestServices = scope.ServiceProvider };\n    ctx.Request.Path = path;\n    if (header != null) ctx.Request.Headers[\"X-Correlation-Id\"] = header;\n    ctx.Response.Body = new MemoryStream();\n    await pipeline(ctx);\n    ctx.Response.Body.Position = 0;\n    var body = await new StreamReader(ctx.Response.Body).ReadToEndAsync();\n    return $\"{ctx.Response.StatusCode} {body}\".TrimEnd();\n}",
+        "output": "logged on the way out: /api/orders -> 200\nlogged on the way out: /api/ordrs -> 404",
+        "noteEn": "When nothing answers, the request falls off the end of the pipeline and gets 404. Code after await next sees the final status code, which is where request logging belongs.",
+        "noteAr": "لما محدش يرد، الـ request بيوقع من آخر الـ pipeline وياخد 404. الكود اللي بعد await next بيشوف الـ status النهائي، وده مكان الـ logging بتاع الـ requests."
+      }
+    ],
+    "mistakes": [
+      {
+        "titleEn": "Authorization before authentication",
+        "titleAr": "الـ Authorization قبل الـ Authentication",
+        "wrong": "app.UseAuthorization();\napp.UseAuthentication();\napp.MapControllers();",
+        "right": "app.UseAuthentication();\napp.UseAuthorization();\napp.MapControllers();",
+        "whyEn": "Authorization checks the user that authentication sets. In the wrong order, every [Authorize] endpoint sees an anonymous user and returns 401, even with a valid token.",
+        "whyAr": "الـ Authorization بيفحص المستخدم اللي الـ Authentication بيحدده. لو الترتيب غلط، كل endpoint عليه [Authorize] هيشوف مستخدم مجهول ويرجّع 401 حتى لو الـ token سليم."
+      },
+      {
+        "titleEn": "Writing the response and then calling next",
+        "titleAr": "تكتب الرد وبعدين تنادي next",
+        "wrong": "app.Use(async (ctx, next) =>\n{\n    await ctx.Response.WriteAsync(\"maintenance soon\\n\");\n    await next(ctx); // endpoint sets headers: too late\n});",
+        "right": "app.Use(async (ctx, next) =>\n{\n    ctx.Response.Headers[\"X-Notice\"] = \"maintenance soon\";\n    await next(ctx);\n});",
+        "whyEn": "Once the body starts, headers and status are sent. Later middleware that sets a status or header throws \"response has already started\". Either answer and stop, or add headers and pass on.",
+        "whyAr": "أول ما الـ body يبدأ، الـ headers والـ status بيتبعتوا. أي middleware بعدها يغيّر status أو header هيرمي «response has already started». يا ترد وتقف، يا تضيف headers وتعدّي."
+      },
+      {
+        "titleEn": "Scoped service in a middleware constructor",
+        "titleAr": "service scoped في constructor الـ middleware",
+        "wrong": "public class AuditMiddleware(RequestDelegate next, ShopDb db)\n{\n    public async Task InvokeAsync(HttpContext ctx)\n    {\n        db.Audit.Add(new(ctx.Request.Path));\n        await db.SaveChangesAsync();\n        await next(ctx);\n    }\n}",
+        "right": "public class AuditMiddleware(RequestDelegate next)\n{\n    public async Task InvokeAsync(HttpContext ctx, ShopDb db)\n    {\n        db.Audit.Add(new(ctx.Request.Path));\n        await db.SaveChangesAsync();\n        await next(ctx);\n    }\n}",
+        "whyEn": "A conventional middleware is built once for the whole app, so a DbContext in its constructor is shared by every request. Ask for it in InvokeAsync instead.",
+        "whyAr": "الـ middleware العادي بيتعمل مرة واحدة للأبلكيشن كله، فالـ DbContext اللي في الـ constructor بيتشارك بين كل الـ requests. اطلبه في InvokeAsync بدل كده."
+      }
+    ],
+    "lab": {
+      "minutes": 25,
+      "titleEn": "Build a request log and an error handler",
+      "titleAr": "اعمل request log و error handler",
+      "goalEn": "Write two middlewares, place them correctly, and prove the order matters.",
+      "goalAr": "تكتب اتنين middleware، وتحطهم في المكان الصح، وتثبت إن الترتيب فارق.",
+      "stepsEn": [
+        "In a new web API, add a middleware that measures each request with a Stopwatch and logs path, status and milliseconds after next.",
+        "Add an endpoint /boom that throws an exception, and call it with curl or the .http file.",
+        "Write an error middleware with try/catch that returns 500 with a ProblemDetails JSON body.",
+        "Register the error middleware after the endpoints mapping and see the exception escape; then move it first.",
+        "Add an X-Correlation-Id header: reuse the incoming one or generate one, and include it in the log line.",
+        "Write a WebApplicationFactory test that calls /boom and asserts 500 and the correlation header."
+      ],
+      "stepsAr": [
+        "في web API جديد، ضيف middleware بيقيس كل request بـ Stopwatch ويسجل الـ path والـ status والملي ثانية بعد next.",
+        "ضيف endpoint اسمه /boom بيرمي exception، ونادي عليه بـ curl أو ملف .http.",
+        "اكتب error middleware فيه try/catch بيرجّع 500 ومعاه body بصيغة ProblemDetails JSON.",
+        "سجّل الـ error middleware بعد الـ endpoints وشوف الـ exception بيهرب، وبعدين انقله للأول.",
+        "ضيف header اسمه X-Correlation-Id: استخدم اللي جاي أو اعمل واحد جديد، وحطه في سطر الـ log.",
+        "اكتب اختبار WebApplicationFactory بينادي /boom ويتأكد من 500 ومن الـ correlation header."
+      ],
+      "doneWhenEn": "Every request logs one line with its correlation id, /boom returns a ProblemDetails 500, and the test passes.",
+      "doneWhenAr": "كل request بيسجل سطر واحد فيه الـ correlation id، و /boom بيرجّع 500 بصيغة ProblemDetails، والاختبار بيعدّي."
+    },
+    "questions": [
+      {
+        "questionEn": "What is middleware, and why does its order matter?",
+        "questionAr": "يعني إيه middleware، وليه الترتيب مهم؟",
+        "answerEn": "A middleware is a step in the request pipeline that can act before and after the next step, or stop the request. They run in registration order on the way in and reverse order on the way out, so exception handling goes first, then HTTPS, static files, routing, authentication, authorization and endpoints.",
+        "answerAr": "الـ middleware خطوة في الـ pipeline بتقدر تشتغل قبل الخطوة اللي بعدها وبعدها، أو توقف الـ request. بيشتغلوا بترتيب التسجيل وهما داخلين وبالعكس وهما خارجين، فالـ exception handling الأول، وبعدها HTTPS والملفات الثابتة والـ routing والـ authentication والـ authorization والـ endpoints."
+      },
+      {
+        "questionEn": "What is the difference between Use, Run and Map?",
+        "questionAr": "إيه الفرق بين Use و Run و Map؟",
+        "answerEn": "Use adds a middleware that receives next and may call it. Run adds a terminal step with no next. Map branches the pipeline on a path prefix, so the branch has its own middleware list.",
+        "answerAr": "الـ Use بيضيف middleware بياخد next ويقدر ينادي عليه. الـ Run بيضيف خطوة أخيرة ملهاش next. والـ Map بيفرّع الـ pipeline حسب بداية الـ path، فالفرع ليه قايمة middleware خاصة بيه."
+      },
+      {
+        "questionEn": "How do you use a scoped service such as a DbContext in a middleware?",
+        "questionAr": "إزاي تستخدم service scoped زي DbContext في middleware؟",
+        "answerEn": "Conventional middleware is a singleton, so I take the DbContext as a parameter of InvokeAsync, which is resolved per request. Alternatively I implement IMiddleware and register the middleware itself as scoped.",
+        "answerAr": "الـ middleware العادي بيبقى singleton، فبآخد الـ DbContext كبارامتر في InvokeAsync، وده بيتجاب لكل request. أو أعمل implement لـ IMiddleware وأسجّل الـ middleware نفسه كـ scoped."
+      },
+      {
+        "questionEn": "Middleware or action filter: how do you choose?",
+        "questionAr": "middleware ولا action filter: تختار إزاي؟",
+        "answerEn": "Middleware sees every request, including static files and endpoints that do not exist, and knows nothing about MVC. A filter runs only for controller actions and can see the action, its arguments and model state. Cross-cutting HTTP concerns go in middleware; action-specific ones in filters.",
+        "answerAr": "الـ middleware بيشوف كل request، حتى الملفات الثابتة والـ endpoints اللي مش موجودة، ومايعرفش حاجة عن MVC. الـ filter بيشتغل بس على actions الـ controllers ويقدر يشوف الـ action والبارامترات والـ model state. الحاجات العامة في HTTP مكانها الـ middleware، والخاصة بالـ action مكانها الـ filters."
+      },
+      {
+        "questionEn": "Why must the exception handler be registered first?",
+        "questionAr": "ليه الـ exception handler لازم يتسجل الأول؟",
+        "answerEn": "It wraps the rest of the pipeline in a try/catch, and it can only catch exceptions thrown by the steps after it. Registered later, errors from earlier middleware escape and the client gets an empty 500 or a broken connection.",
+        "answerAr": "لأنه بيلف باقي الـ pipeline في try/catch، وبيقدر يمسك بس الأخطاء اللي بتحصل في الخطوات اللي بعده. لو اتسجل متأخر، الأخطاء من الـ middleware اللي قبله بتهرب والعميل ياخد 500 فاضي أو الاتصال يقطع."
+      }
+    ],
+    "spokenEn": "Middleware is the chain every HTTP request passes through in ASP.NET Core. Each step gets the context and a next delegate. It can do work before calling next, work after it, or answer and stop without calling next at all, which is how authentication, caching and rate limiting short-circuit a request. Order is everything: steps run in registration order on the way in and in reverse on the way out. So the exception handler goes first, because a try catch only sees what happens after it, then routing, authentication before authorization, and the endpoints last. Map branches the pipeline by path, and code after await next sees the final status code, which is where request logging belongs. One trap: a middleware class is created once, so never put a scoped service like the DbContext in its constructor; take it as a parameter of InvokeAsync, which is resolved per request.",
+    "spokenAr": "الـ middleware هو السلسلة اللي كل request بيعدي عليها في ASP.NET Core. كل خطوة بتاخد الـ context و next. تقدر تشتغل قبل ما تنادي next، أو بعده، أو ترد وتقف من غير ما تناديه، وكده الـ authentication والـ cache والـ rate limit بيوقفوا الـ request. الترتيب هو كل حاجة: الخطوات بتشتغل بترتيب التسجيل وهي داخلة وبالعكس وهي خارجة. فالـ exception handler الأول، لأن الـ try catch بيشوف بس اللي بعده، وبعدها الـ routing، والـ authentication قبل الـ authorization، والـ endpoints في الآخر. وخلي بالك: كلاس الـ middleware بيتعمل مرة واحدة، فمتحطش DbContext في الـ constructor، خده بارامتر في InvokeAsync."
+  }
+]
