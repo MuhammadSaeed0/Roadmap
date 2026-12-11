@@ -38,3 +38,15 @@ public class PracticeSubmission : IUserOwned
     public required string Files { get; set; }
     public DateTime CreatedAt { get; set; }
 }
+
+/// <summary>
+/// The optional «Deeper layer» of a topic: a collapsed section under its lessons with a production scenario, more
+/// snippets, common mistakes, a lab, interview answers and a spoken explanation. Seeded from SeedData/deeper; the whole
+/// section is one JSON document because it is always read and shown together.
+/// </summary>
+public class TopicDeepLayer
+{
+    public int TopicId { get; set; }
+    public Topic Topic { get; set; } = null!;
+    public required string ContentJson { get; set; }
+}

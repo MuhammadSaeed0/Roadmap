@@ -47,6 +47,13 @@
     }
   </nav>
 
+  @if (hours().total.total > 0) {
+    <div class="card rm-hours">
+      <app-phase-hours [hours]="hours().total" label="phaseHours.allTotal" />
+      <p class="muted small rm-hours-note">{{ 'phaseHours.note' | t }}</p>
+    </div>
+  }
+
   <ol class="timeline" role="list" data-tour="roadmap-phases">
     @for (phase of shown(roadmap.phases); track phase.id) {
       @let current = phase.id === roadmap.currentPhaseId;
@@ -71,6 +78,7 @@
             <span class="phase-title">{{ phase | loc: 'title' }}</span>
             <span class="phase-desc">{{ phase | loc: 'description' }}</span>
             @if (phase.afterFirstJob) { <span class="phase-later muted small">{{ 'roadmap.afterFirstJobHint' | t }}</span> }
+            @if (hours().byId.get(phase.id); as h) { <app-phase-hours [hours]="h" /> }
           </span>
           <span class="phase-stats">
             @if (phase.topicCount > 0) {

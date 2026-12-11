@@ -29,6 +29,7 @@
 .pr-eyebrow { line-height: 1.2; }
 .pr-phase-title { margin: 0; font-size: 1.02rem; line-height: 1.35; overflow-wrap: anywhere; }
 .pr-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.pr-hours { margin-top: 6px; }
 
 .pr-sub { margin: 4px 0 8px; font-size: 0.88rem; color: var(--muted); font-weight: 600; }
 .pr-topics { margin: 0 0 12px; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 0.93rem; line-height: 1.5; }

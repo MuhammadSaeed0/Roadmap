@@ -14,7 +14,7 @@ const catalog: Catalog = {
       { id: 71, slug: 'a2', titleEn: 'Routing', titleAr: 'التوجيه', estimatedMinutes: 40 },
     ] },
     { id: 1, slug: 'csharp-fundamentals', order: 1, titleEn: 'C# Fundamentals', titleAr: 'أساسيات C#', topics: [
-      { id: 10, slug: 'c1', titleEn: 'Variables and types', titleAr: 'المتغيرات والأنواع', estimatedMinutes: 30 },
+      { id: 10, slug: 'c1', titleEn: 'Variables and types', titleAr: 'المتغيرات والأنواع', estimatedMinutes: 60 },
     ] },
     { id: 14, slug: 'full-stack-projects', order: 14, titleEn: 'Full-Stack Projects', titleAr: 'مشاريع', topics: [] },
     { id: 99, slug: 'kotlin-fundamentals', order: 19, titleEn: 'Kotlin', titleAr: 'Kotlin', topics: [] },
@@ -60,16 +60,17 @@ describe('public roadmap', () => {
     expect(phases[0].tools).toContain('dotnet CLI');
   });
 
-  it('labels phases that can wait until after the first job and computes the total from the topic minutes', async () => {
+  it('labels phases that can wait until after the first job, and the phase hours add up to the total', async () => {
     const later: Catalog = { ...catalog, phases: catalog.phases.map(p => p.id === 7 ? { ...p, afterFirstJob: true } : p) };
     expect(publicPhases(later, tracks).map(p => p.afterFirstJob)).toEqual([false, true, false]);
     const el = await render({ catalog: () => Promise.resolve(later), tracks: () => Promise.resolve(tracks) });
     const phases = [...el.querySelectorAll('.pr-phase')];
     expect(phases[1].querySelector('.badge-later')?.textContent).toContain('After your first job');
     expect(phases[0].querySelector('.badge-later')).toBeNull();
-    // 30 + 50 + 40 minutes = 2 hours in all, from the minutes rather than the rounded phase hours (1 + 2).
-    expect(el.querySelector('.pr-stats')?.textContent).toContain('~2 hours');
-    expect(el.querySelector('.pr-stats')?.textContent).not.toContain('~3 hours');
+    // 60 + 50 + 40 minutes = 2.5 hours, shown as 3; the phases (1 and 1.5) are rounded to 1 + 2 so they add up to it.
+    expect(el.querySelector('.pr-stats')?.textContent).toContain('~3 hours');
+    expect(el.querySelector('.pr-summary app-phase-hours')?.textContent).toContain('Total 3 hours');
+    expect(phases[0].querySelector('app-phase-hours')?.textContent).toContain('Reading 1');
   });
 
   it('falls back to the catalogue order when the roadmaps are unknown', () => {

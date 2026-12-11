@@ -97,6 +97,7 @@ public class DbSeeder(AppDbContext db, ILogger<DbSeeder> logger, IHostEnvironmen
             await SyncProjectTaskVideosAsync(content.TaskVideos, ct);
             await SyncQuizzesAsync(content.Quizzes, topics, ct);
             await SyncTutorialsAsync(content.Tutorials, topics, ct);
+            await SyncDeepLayersAsync(content.DeepLayers, topics, ct);
             await SyncGuidedProjectsAsync(content.GuidedProjects, topics, ct);
             await SyncMarketDemandAsync(content.MarketDemand, topics, ct);
             await SyncSkillTagsAsync(content.SkillTags, topics, ct);
@@ -571,6 +572,26 @@ public class DbSeeder(AppDbContext db, ILogger<DbSeeder> logger, IHostEnvironmen
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>Deeper layers are synchronised by topic; a topic that leaves SeedData/deeper loses its layer.</summary>
+    private async Task SyncDeepLayersAsync(List<DeepLayerSeed> seeds, Dictionary<string, Topic> topics, CancellationToken ct)
+    {
+        var existing = await db.TopicDeepLayers.IgnoreQueryFilters().ToDictionaryAsync(l => l.TopicId, ct);
+        var keep = new HashSet<int>();
+        foreach (var s in seeds)
+        {
+            var topicId = topics[s.Topic].Id;
+            keep.Add(topicId);
+            var json = JsonSerializer.Serialize(s.ToContent(), DeepLayerJson);
+            if (existing.TryGetValue(topicId, out var layer)) layer.ContentJson = json;
+            else db.TopicDeepLayers.Add(new TopicDeepLayer { TopicId = topicId, ContentJson = json });
+        }
+        db.TopicDeepLayers.RemoveRange(existing.Values.Where(l => !keep.Contains(l.TopicId)));
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>How a deeper layer is stored: the API's own (camelCase) shape, so it can be served without remapping.</summary>
+    public static readonly JsonSerializerOptions DeepLayerJson = new(JsonSerializerDefaults.Web);
+
     /// <summary>Project library entries and their steps are synchronised by key; anything that leaves the seed files is removed.</summary>
     private async Task SyncGuidedProjectsAsync(List<GuidedProjectSeed> seeds, Dictionary<string, Topic> topics, CancellationToken ct)
     {
@@ -725,6 +746,7 @@ public class SeedContent
     public Dictionary<string, List<VideoSeed>> TaskVideos { get; private init; } = [];
     public List<QuizSeed> Quizzes { get; private init; } = [];
     public List<TutorialSeed> Tutorials { get; private init; } = [];
+    public List<DeepLayerSeed> DeepLayers { get; private init; } = [];
     public List<GuidedProjectSeed> GuidedProjects { get; private init; } = [];
     public MarketDemandSeed? MarketDemand { get; private init; }
     public List<SkillTagSeed> SkillTags { get; private init; } = [];
@@ -763,6 +785,7 @@ public class SeedContent
                 : [],
             Quizzes = Directory.Exists(Path.Combine(dir, "quizzes")) ? ReadAll<QuizSeed>("quizzes") : [],
             Tutorials = Directory.Exists(Path.Combine(dir, "tutorials")) ? ReadAll<TutorialSeed>("tutorials") : [],
+            DeepLayers = Directory.Exists(Path.Combine(dir, "deeper")) ? ReadAll<DeepLayerSeed>("deeper") : [],
             GuidedProjects = Directory.Exists(Path.Combine(dir, "guided-projects")) ? ReadAll<GuidedProjectSeed>("guided-projects") : [],
             // Optional: written by tools/market-research/analyze.mjs for the latest research run.
             MarketDemand = File.Exists(Path.Combine(dir, "market-demand.json"))
@@ -912,6 +935,22 @@ public class SeedContent
             Ref(t.Topic, $"Tutorial '{t.Topic}'");
             foreach (var l in t.Lessons.Where(l => string.IsNullOrWhiteSpace(l.TitleAr) || string.IsNullOrWhiteSpace(l.BodyEn) || string.IsNullOrWhiteSpace(l.BodyAr)))
                 errors.Add($"Lesson '{l.Key}' needs a title and a body in both languages");
+        }
+        Unique(DeepLayers.Select(d => d.Topic), "deeper layer topic");
+        foreach (var d in DeepLayers)
+        {
+            var where = $"Deeper layer '{d.Topic}'";
+            Ref(d.Topic, where);
+            if (d.Snippets.Count is < 6 or > 10) errors.Add($"{where} needs 6 to 10 snippets");
+            if (d.Mistakes.Count != 3) errors.Add($"{where} needs exactly 3 mistakes");
+            if (d.Questions.Count != 5) errors.Add($"{where} needs exactly 5 interview questions");
+            if (d.Lab.Minutes is < 20 or > 30) errors.Add($"{where} lab must take 20 to 30 minutes");
+            if (d.Lab.StepsEn.Count == 0 || d.Lab.StepsEn.Count != d.Lab.StepsAr.Count) errors.Add($"{where} lab needs the same steps in both languages");
+            string[] texts = [d.ScenarioEn, d.ScenarioAr, d.SpokenEn, d.SpokenAr, d.Lab.TitleEn, d.Lab.TitleAr, d.Lab.GoalEn, d.Lab.GoalAr, d.Lab.DoneWhenEn, d.Lab.DoneWhenAr,
+                .. d.Snippets.SelectMany(s => new[] { s.TitleEn, s.TitleAr, s.Code, s.Output, s.NoteEn, s.NoteAr }),
+                .. d.Mistakes.SelectMany(m => new[] { m.TitleEn, m.TitleAr, m.Wrong, m.Right, m.WhyEn, m.WhyAr }),
+                .. d.Questions.SelectMany(q => new[] { q.QuestionEn, q.QuestionAr, q.AnswerEn, q.AnswerAr })];
+            if (texts.Any(string.IsNullOrWhiteSpace)) errors.Add($"{where} has an empty text");
         }
         Unique(GuidedProjects.Select(p => p.Key), "guided project key");
         Unique(GuidedProjects.SelectMany(p => p.Steps).Select(s => s.Key), "guided project step key");

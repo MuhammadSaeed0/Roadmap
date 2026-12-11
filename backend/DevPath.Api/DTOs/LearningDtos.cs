@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using DevPath.Api.Models;
+using DevPath.Api.Services;
 
 namespace DevPath.Api.DTOs;
 
@@ -27,7 +28,9 @@ public record PhaseDto(
     int Id, string Slug, int Order, string TitleEn, string TitleAr, string DescriptionEn, string DescriptionAr,
     int TopicCount, int DoneCount, double Percent, int RemainingMinutes,
     IReadOnlyList<TopicSummaryDto> Topics, IReadOnlyList<ProjectBriefDto> Projects, IReadOnlyList<GuidedProjectRefDto> GuidedProjects,
-    int Position, IReadOnlyList<string> SharedWith, bool AfterFirstJob = false);
+    int Position, IReadOnlyList<string> SharedWith, bool AfterFirstJob = false,
+    /// <summary>The phase's minutes split into reading, practice, project work and review.</summary>
+    PhaseTimeDto? Time = null);
 
 /// <summary>The learner's roadmap. Phase.Position is its number here; SharedWith names other roadmaps that hold it.</summary>
 public record RoadmapDto(IReadOnlyList<PhaseDto> Phases, int? CurrentPhaseId, string? TrackSlug);
@@ -71,7 +74,9 @@ public record TopicDetailDto(
     /// <summary>Project library projects that practise this topic, easiest first.</summary>
     IReadOnlyList<GuidedProjectRefDto> GuidedProjects,
     /// <summary>Marking the topic completed needs a passed quiz; QuizPassed says whether the learner has one.</summary>
-    bool RequiresQuizPass = false, bool QuizPassed = false);
+    bool RequiresQuizPass = false, bool QuizPassed = false,
+    /// <summary>True when the topic has a «Deeper layer» (GET api/topics/{id}/deeper).</summary>
+    bool HasDeepLayer = false);
 
 /// <summary>Job-market evidence for a topic: in research run Run, Postings of TotalPostings job adverts asked for Technology.</summary>
 public record TopicDemandDto(string Technology, int Postings, int Required, double Share, int TotalPostings, string Run, string PeriodFrom, string PeriodTo);

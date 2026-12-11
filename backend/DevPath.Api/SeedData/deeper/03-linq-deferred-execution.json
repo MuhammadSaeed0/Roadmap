@@ -1,0 +1,150 @@
+[
+  {
+    "topic": "linq-deferred-execution",
+    "scenarioEn": "A report page shows the number of unpaid invoices, their total and the five oldest. The repository returns an IQueryable, and the page calls Count, Sum and Take on it separately: three database queries per visit. Months later another developer wraps the repository's context in a using block, and the page starts throwing ObjectDisposedException, because the query now runs after the context is gone. Both bugs come from the same rule: a LINQ query runs when it is enumerated, not when it is written.",
+    "scenarioAr": "صفحة تقرير بتعرض عدد الفواتير اللي متدفعتش، ومجموعها، وأقدم 5 فيهم. الـ repository بيرجّع IQueryable، والصفحة بتنادي Count و Sum و Take عليه كل واحدة لوحدها: 3 استعلامات في كل زيارة. بعد شهور مبرمج تاني حط الـ context جوه using، والصفحة بدأت ترمي ObjectDisposedException لأن الاستعلام بقى بيشتغل بعد ما الـ context اتقفل. الـ bugين جايين من نفس القاعدة: استعلام LINQ بيشتغل وقت ما تلف عليه، مش وقت ما تكتبه.",
+    "snippets": [
+      {
+        "titleEn": "The query runs when you enumerate it",
+        "titleAr": "الاستعلام بيشتغل لما تلف عليه",
+        "code": "var log = new List<string>();\nvar numbers = new List<int> { 1, 2, 3, 4 };\nvar evens = numbers.Where(n => { log.Add($\"check {n}\"); return n % 2 == 0; });\nlog.Add(\"query defined\");\nforeach (var n in evens) log.Add($\"got {n}\");\nConsole.WriteLine(string.Join(\"\\n\", log));",
+        "output": "query defined\ncheck 1\ncheck 2\ngot 2\ncheck 3\ncheck 4\ngot 4",
+        "noteEn": "Defining the query runs nothing. Each item is checked only when foreach asks for the next one, and results stream out one at a time.",
+        "noteAr": "تعريف الاستعلام مبيشغّلش حاجة. كل عنصر بيتشيك لما الـ foreach يطلب اللي بعده، والنتايج بتطلع واحدة واحدة."
+      },
+      {
+        "titleEn": "The source can change under you",
+        "titleAr": "المصدر ممكن يتغير من وراك",
+        "code": "var cart = new List<decimal> { 100, 250 };\nvar expensive = cart.Where(p => p > 200);\ncart.Add(900);\nConsole.WriteLine($\"expensive items: {expensive.Count()}\");\nvar snapshot = cart.Where(p => p > 200).ToList();\ncart.Add(5000);\nConsole.WriteLine($\"snapshot still: {snapshot.Count}, live query now: {expensive.Count()}\");",
+        "output": "expensive items: 2\nsnapshot still: 2, live query now: 3",
+        "noteEn": "A deferred query sees the list as it is when it runs, not when it was written. ToList freezes the answer at that moment.",
+        "noteAr": "الاستعلام المؤجل بيشوف الليستة زي ما هي وقت التشغيل مش وقت الكتابة. ToList بتثبّت النتيجة في اللحظة دي."
+      },
+      {
+        "titleEn": "Enumerating twice runs twice",
+        "titleAr": "اللف مرتين معناه تشغيل مرتين",
+        "code": "var calls = 0;\nIEnumerable<int> Prices()\n{\n    calls++;\n    yield return 10;\n    yield return 20;\n}\n\nvar prices = Prices().Select(p => p * 2);\nConsole.WriteLine($\"count {prices.Count()}, sum {prices.Sum()}, calls {calls}\");\n\ncalls = 0;\nvar list = Prices().Select(p => p * 2).ToList();\nConsole.WriteLine($\"count {list.Count}, sum {list.Sum()}, calls {calls}\");",
+        "output": "count 2, sum 60, calls 2\ncount 2, sum 60, calls 1",
+        "noteEn": "Count and Sum each enumerate the query, so the source runs twice. Against a database that is two queries; against a file, two reads. Materialise once when you need the result more than once.",
+        "noteAr": "Count و Sum كل واحد بيلف على الاستعلام، فالمصدر بيشتغل مرتين. مع داتابيز يبقى استعلامين، ومع ملف قرايتين. حوّله لليستة مرة واحدة لو هتستخدم النتيجة أكتر من مرة."
+      },
+      {
+        "titleEn": "Errors appear at enumeration, far from the cause",
+        "titleAr": "الأخطاء بتظهر وقت اللف، بعيد عن السبب",
+        "code": "IEnumerable<int> Parse(string[] lines) => lines.Select(int.Parse);\n\nvar parsed = Parse([\"1\", \"2\", \"oops\"]);\nConsole.WriteLine(\"Parse returned without an error\");\ntry\n{\n    foreach (var n in parsed) Console.WriteLine(n);\n}\ncatch (FormatException)\n{\n    Console.WriteLine(\"FormatException only now, inside the loop\");\n}",
+        "output": "Parse returned without an error\n1\n2\nFormatException only now, inside the loop",
+        "noteEn": "The bad line fails when the loop reaches it, not where Parse was called. If the error must be caught near its cause, materialise inside the method.",
+        "noteAr": "السطر الغلط بيفشل لما اللوب يوصله، مش مكان ما ناديت Parse. لو عايز تمسك الغلط جنب سببه، حوّل لليستة جوه الدالة."
+      },
+      {
+        "titleEn": "Lazy is good: Take stops early",
+        "titleAr": "التأجيل ميزة: Take بيوقف بدري",
+        "code": "var checkedCount = 0;\nvar firstThree = Enumerable.Range(1, 1_000_000)\n    .Where(n => { checkedCount++; return n % 7 == 0; })\n    .Take(3)\n    .ToList();\nConsole.WriteLine($\"{string.Join(\", \", firstThree)} after checking {checkedCount} numbers\");",
+        "output": "7, 14, 21 after checking 21 numbers",
+        "noteEn": "Because items flow one at a time, Take(3) stops the pipeline after the third match: 21 checks, not a million.",
+        "noteAr": "عشان العناصر بتعدي واحدة واحدة، Take(3) بيوقف بعد تالت نتيجة: 21 فحص مش مليون."
+      },
+      {
+        "titleEn": "IQueryable defers too, and builds SQL",
+        "titleAr": "IQueryable مؤجل هو كمان وبيبني SQL",
+        "code": "using Microsoft.EntityFrameworkCore;\n\nvar db = new Shop(new DbContextOptionsBuilder<Shop>().UseSqlServer(\"Server=none\").Options);\nIQueryable<Order> query = db.Orders.Where(o => o.Total > 100);\nvar onlyPaid = true;\nif (onlyPaid) query = query.Where(o => o.Paid);\nquery = query.OrderByDescending(o => o.Total).Take(10);\nConsole.WriteLine(query.ToQueryString());\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o) { public DbSet<Order> Orders => Set<Order>(); }\nclass Order { public int Id { get; set; } public int Total { get; set; } public bool Paid { get; set; } }",
+        "output": "DECLARE @p int = 10;\n\nSELECT TOP(@p) [o].[Id], [o].[Paid], [o].[Total]\nFROM [Orders] AS [o]\nWHERE [o].[Total] > 100 AND [o].[Paid] = CAST(1 AS bit)\nORDER BY [o].[Total] DESC",
+        "noteEn": "Each Where on an IQueryable adds to the same SQL statement; nothing reaches the database until ToList, First or a foreach. That is how optional filters stay one query.",
+        "noteAr": "كل Where على IQueryable بتتضاف لنفس جملة الـ SQL، ومفيش حاجة بتوصل للداتابيز قبل ToList أو First أو foreach. كده الفلاتر الاختيارية بتفضل استعلام واحد."
+      },
+      {
+        "titleEn": "A captured variable is read at run time",
+        "titleAr": "المتغير الملتقط بيتقري وقت التشغيل",
+        "code": "var minimum = 10;\nvar scores = new[] { 5, 12, 30 };\nvar passing = scores.Where(s => s >= minimum);\nminimum = 20;\nConsole.WriteLine(string.Join(\", \", passing));",
+        "output": "30",
+        "noteEn": "The lambda keeps the variable, not its value at the time. Changing minimum before enumerating changes the result.",
+        "noteAr": "الـ lambda بتحتفظ بالمتغير نفسه مش بقيمته وقتها. لو غيرت minimum قبل اللف، النتيجة بتتغير."
+      }
+    ],
+    "mistakes": [
+      {
+        "titleEn": "Returning a query over a disposed context",
+        "titleAr": "ترجّع استعلام على context اتقفل",
+        "wrong": "public IEnumerable<Order> Recent()\n{\n    using var db = new ShopDb();\n    return db.Orders.Where(o => o.Date > cutoff);\n}",
+        "right": "public List<Order> Recent()\n{\n    using var db = new ShopDb();\n    return db.Orders.Where(o => o.Date > cutoff).ToList();\n}",
+        "whyEn": "The query runs after the method returned, when the context is already disposed: ObjectDisposedException at the caller. Materialise before the scope ends.",
+        "whyAr": "الاستعلام بيشتغل بعد ما الدالة رجعت والـ context اتعمله dispose: ObjectDisposedException عند الـ caller. حوّله لليستة قبل ما الـ scope يخلص."
+      },
+      {
+        "titleEn": "Enumerating an expensive query several times",
+        "titleAr": "تلف على استعلام غالي كذا مرة",
+        "wrong": "var orders = db.Orders.Where(o => o.Paid);\nif (orders.Any())\n    Console.WriteLine($\"{orders.Count()} orders, {orders.Sum(o => o.Total)} EGP\");",
+        "right": "var orders = db.Orders.Where(o => o.Paid).ToList();\nif (orders.Count > 0)\n    Console.WriteLine($\"{orders.Count} orders, {orders.Sum(o => o.Total)} EGP\");",
+        "whyEn": "Any, Count and Sum are three round trips to the database. Load once, or ask SQL for all the numbers in one projection.",
+        "whyAr": "Any و Count و Sum يبقوا 3 رحلات للداتابيز. حمّل مرة واحدة، أو اطلب كل الأرقام من الـ SQL في projection واحدة."
+      },
+      {
+        "titleEn": "ToList too early",
+        "titleAr": "ToList بدري أوي",
+        "wrong": "var all = db.Products.ToList();\nvar page = all.Where(p => p.Category == cat).Skip(40).Take(20);",
+        "right": "var page = db.Products.Where(p => p.Category == cat)\n    .OrderBy(p => p.Id).Skip(40).Take(20).ToList();",
+        "whyEn": "The opposite mistake: materialising first loads the whole table and filters in memory. Keep the query deferred until the filters and paging are part of it.",
+        "whyAr": "الغلط العكسي: لما تحوّل لليستة الأول بتحمّل الجدول كله وتفلتر في الذاكرة. خلي الاستعلام مؤجل لحد ما الفلترة والـ paging يبقوا جزء منه."
+      }
+    ],
+    "lab": {
+      "minutes": 20,
+      "titleEn": "Find where a pipeline really runs",
+      "titleAr": "اعرف الـ pipeline بيشتغل فين بالظبط",
+      "goalEn": "Trace a LINQ pipeline, find the double enumeration, and decide where to materialise.",
+      "goalAr": "تتتبع LINQ pipeline، وتلاقي اللف المكرر، وتقرر تحوّل لليستة فين.",
+      "stepsEn": [
+        "Write a generator method that yields 10 orders and prints \"read order N\" for each.",
+        "Build a pipeline with Where, Select and OrderBy, and print a line after defining it.",
+        "Call Count() and then foreach, and count the \"read order\" lines: you should see 20.",
+        "Add ToList at the right place and confirm only 10 lines appear.",
+        "Add Take(2) before ToList and explain why fewer orders are read (and why OrderBy changes that).",
+        "Write one sentence for each case: when deferred is helpful, and when you must materialise."
+      ],
+      "stepsAr": [
+        "اكتب دالة generator بتعمل yield لـ 10 طلبات وبتطبع «read order N» لكل واحد.",
+        "ابني pipeline بـ Where و Select و OrderBy، واطبع سطر بعد ما تعرّفه.",
+        "نادي Count() وبعدين foreach، وعِد سطور «read order»: المفروض تلاقي 20.",
+        "حط ToList في المكان الصح واتأكد إن 10 سطور بس بيظهروا.",
+        "ضيف Take(2) قبل ToList واشرح ليه طلبات أقل بتتقري (وليه OrderBy بيغير ده).",
+        "اكتب جملة لكل حالة: إمتى التأجيل مفيد، وإمتى لازم تحوّل لليستة."
+      ],
+      "doneWhenEn": "You can predict how many times the source is read before running the code, and the final version reads it once.",
+      "doneWhenAr": "تقدر تتوقع المصدر هيتقري كام مرة قبل ما تشغل الكود، والنسخة الأخيرة بتقراه مرة واحدة."
+    },
+    "questions": [
+      {
+        "questionEn": "What is deferred execution in LINQ?",
+        "questionAr": "يعني إيه deferred execution في LINQ؟",
+        "answerEn": "Operators like Where and Select return a query object that describes the work; the work runs only when something enumerates it, such as foreach, ToList, Count or First. Each enumeration runs it again against the current state of the source.",
+        "answerAr": "العمليات زي Where و Select بترجّع كائن استعلام بيوصف الشغل، والشغل مبيحصلش غير لما حاجة تلف عليه زي foreach أو ToList أو Count أو First. وكل مرة تلف بيشتغل من جديد على حالة المصدر الحالية."
+      },
+      {
+        "questionEn": "Which operators execute immediately?",
+        "questionAr": "أنهي عمليات بتتنفذ على طول؟",
+        "answerEn": "Anything that returns a single value or a concrete collection: ToList, ToArray, ToDictionary, Count, Sum, Any, First, Single, Max. Operators that return IEnumerable or IQueryable, like Where, Select, OrderBy and Skip, are deferred.",
+        "answerAr": "أي حاجة بترجّع قيمة واحدة أو collection فعلية: ToList و ToArray و ToDictionary و Count و Sum و Any و First و Single و Max. والعمليات اللي بترجّع IEnumerable أو IQueryable زي Where و Select و OrderBy و Skip مؤجلة."
+      },
+      {
+        "questionEn": "What is the difference between IEnumerable and IQueryable here?",
+        "questionAr": "إيه الفرق بين IEnumerable و IQueryable هنا؟",
+        "answerEn": "Both are deferred. IEnumerable runs the lambdas in memory, item by item. IQueryable keeps them as an expression tree that a provider like EF Core translates to SQL, so filters added later become part of one database query.",
+        "answerAr": "الاتنين مؤجلين. الـ IEnumerable بيشغّل الـ lambdas في الذاكرة عنصر عنصر. والـ IQueryable بيحتفظ بيها كـ expression tree والـ provider زي EF Core بيترجمها لـ SQL، فأي فلتر يتضاف بعدين بيبقى جزء من نفس الاستعلام."
+      },
+      {
+        "questionEn": "Why can deferred execution cause bugs?",
+        "questionAr": "ليه الـ deferred execution ممكن يعمل bugs؟",
+        "answerEn": "The query may run later than you think: after the source changed, after a captured variable changed, after the DbContext was disposed, or several times. Exceptions also surface at enumeration, far from the code that built the query.",
+        "answerAr": "لأن الاستعلام ممكن يشتغل متأخر عن اللي متخيله: بعد ما المصدر اتغير، أو متغير ملتقط اتغير، أو الـ DbContext اتقفل، أو يشتغل كذا مرة. والأخطاء كمان بتظهر وقت اللف، بعيد عن الكود اللي بنى الاستعلام."
+      },
+      {
+        "questionEn": "How do you decide where to call ToList?",
+        "questionAr": "بتقرر تنادي ToList فين؟",
+        "answerEn": "As late as possible for databases, so filtering, sorting and paging stay in SQL, but before the data leaves its scope (the DbContext or the file) and before the result is used more than once. Repositories and services return materialised results.",
+        "answerAr": "متأخر على قد ما أقدر مع الداتابيز عشان الفلترة والترتيب والـ paging يفضلوا في الـ SQL، بس قبل ما الداتا تخرج من الـ scope بتاعها (الـ DbContext أو الملف) وقبل ما أستخدم النتيجة أكتر من مرة. والـ repositories والـ services بيرجّعوا نتايج محوّلة لليستة."
+      }
+    ],
+    "spokenEn": "In LINQ, writing a query does not run it. Where, Select and OrderBy only build a recipe; the work happens when something enumerates it, like foreach, ToList, Count or First. That is useful: items flow one at a time, so Take can stop early, and with IQueryable every filter you add becomes part of one SQL statement. But it causes three classic bugs. First, the query sees the data as it is when it runs, so if the list or a captured variable changed, the result changes too. Second, enumerating twice runs it twice, which against a database means two queries. Third, if the query runs after its DbContext is disposed, it throws. So keep database queries deferred while you add filters and paging, then call ToList once, inside the scope that owns the data, before you use the result more than once.",
+    "spokenAr": "في LINQ، كتابة الاستعلام مبتشغّلوش. Where و Select و OrderBy بيبنوا وصفة بس، والشغل بيحصل لما حاجة تلف عليه زي foreach أو ToList أو Count أو First. وده مفيد: العناصر بتعدي واحدة واحدة فـ Take يقدر يوقف بدري، ومع IQueryable كل فلتر بيتضاف لنفس جملة الـ SQL. بس بيعمل 3 أخطاء مشهورة. الأول إن الاستعلام بيشوف الداتا وقت التشغيل، فلو الليستة أو متغير اتغير، النتيجة بتتغير. التاني إن اللف مرتين معناه تشغيل مرتين، يعني استعلامين على الداتابيز. التالت إنه لو اشتغل بعد ما الـ DbContext اتقفل بيرمي error. فخلي الاستعلام مؤجل وانت بتضيف الفلاتر، وبعدين ToList مرة واحدة جوه الـ scope."
+  }
+]

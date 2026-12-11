@@ -843,6 +843,18 @@ export const en = {
       scale: { 0: 'Missing', 1: 'Weak', 2: 'Acceptable', 3: 'Good', 4: 'Excellent' },
     },
   },
+  deeper: {
+    title: 'Deeper layer', hint: 'A production scenario, snippets with their real output, common mistakes, a lab, interview answers and a one-minute explanation.',
+    scenario: 'A production scenario', snippets: 'Snippets with their real output ({n})', snippetsNav: 'Snippets', mistakes: 'Common mistakes: wrong and right',
+    wrong: 'Wrong', right: 'Right', lab: 'Lab', doneWhen: 'You are done when:', questions: 'Interview questions with model answers',
+    spoken: 'Explain it in one minute', spokenHint: 'Read it aloud until you can say it without looking, the way you would in an interview.',
+    failed: 'We could not load the deeper layer.',
+  },
+  phaseHours: {
+    total: '{n|hour|hours}', allTotal: 'Total {n|hour|hours}',
+    reading: 'Reading {n}', practice: 'Practice {n}', project: 'Project {n}', review: 'Review {n}',
+    note: 'Hours come from the topic data: review is 15% of every topic, practice depends on its exercises, and project work counts for topics a main project uses.',
+  },
   tutorial: { title: 'Tutorial', lessons: 'Lessons', example: 'Example', output: 'Output', tryIt: 'Run this example in the editor' },
   challenges: {
     title: 'Challenges', subtitle: 'Exercises that check themselves. Solve them in the editor and earn points',

@@ -1,0 +1,150 @@
+[
+  {
+    "topic": "api-dependency-injection",
+    "scenarioEn": "An API caches product prices in a singleton PriceCache that receives the DbContext in its constructor. It works in testing. In production, after a few hours, errors appear at random: \"A second operation was started on this context instance\" and then ObjectDisposedException. The singleton captured the DbContext of the first request ever made, and now every request shares it across threads. One line of startup validation would have refused to start the app; the fix is a scope per refresh.",
+    "scenarioAr": "API بيعمل cache لأسعار المنتجات في PriceCache وهو singleton بياخد الـ DbContext في الـ constructor. في التجربة كان شغال. على production وبعد كام ساعة بدأت أخطاء عشوائية: «A second operation was started on this context instance» وبعدها ObjectDisposedException. الـ singleton مسك الـ DbContext بتاع أول request خالص، ودلوقتي كل الـ requests بتتشاركه من threads مختلفة. سطر validation واحد وقت البداية كان هيرفض يشغّل الأبلكيشن، والحل scope لكل تحديث.",
+    "snippets": [
+      {
+        "titleEn": "Three lifetimes, side by side",
+        "titleAr": "التلات lifetimes جنب بعض",
+        "code": "using Microsoft.Extensions.DependencyInjection;\n\nvar services = new ServiceCollection();\nservices.AddSingleton<SingletonClock>();\nservices.AddScoped<ScopedCart>();\nservices.AddTransient<TransientId>();\nusing var root = services.BuildServiceProvider();\n\nfor (var request = 1; request <= 2; request++)\n{\n    using var scope = root.CreateScope();\n    var sp = scope.ServiceProvider;\n    Console.WriteLine($\"request {request}: singleton {sp.GetRequiredService<SingletonClock>().Id}, \" +\n        $\"scoped {sp.GetRequiredService<ScopedCart>().Id}={sp.GetRequiredService<ScopedCart>().Id}, \" +\n        $\"transient {sp.GetRequiredService<TransientId>().Id}/{sp.GetRequiredService<TransientId>().Id}\");\n}\n\nabstract class Numbered { static int next; public int Id { get; } = Interlocked.Increment(ref next); }\nclass SingletonClock : Numbered { }\nclass ScopedCart : Numbered { }\nclass TransientId : Numbered { }",
+        "output": "request 1: singleton 1, scoped 2=2, transient 3/4\nrequest 2: singleton 1, scoped 5=5, transient 6/7",
+        "noteEn": "Singleton: one for the app. Scoped: one per request (scope), shared inside it. Transient: a new one every time it is asked for.",
+        "noteAr": "الـ Singleton: واحد للأبلكيشن كله. الـ Scoped: واحد لكل request ومتشارك جواه. الـ Transient: واحد جديد كل مرة تطلبه."
+      },
+      {
+        "titleEn": "The captive dependency bug",
+        "titleAr": "مشكلة الـ captive dependency",
+        "code": "using Microsoft.Extensions.DependencyInjection;\n\nvar services = new ServiceCollection();\nservices.AddScoped<DbSession>();\nservices.AddSingleton<PriceCache>();\nusing var root = services.BuildServiceProvider();\n\nint SessionSeenByCache()\n{\n    using var scope = root.CreateScope();\n    return scope.ServiceProvider.GetRequiredService<PriceCache>().Session.Id;\n}\nConsole.WriteLine($\"request 1 cache uses session {SessionSeenByCache()}\");\nConsole.WriteLine($\"request 2 cache uses session {SessionSeenByCache()}\");\n\nclass DbSession { static int next; public int Id { get; } = ++next; }\nclass PriceCache(DbSession session) { public DbSession Session { get; } = session; }",
+        "output": "request 1 cache uses session 1\nrequest 2 cache uses session 1",
+        "noteEn": "The singleton captured the first request's scoped session and keeps it forever, long after that request ended. In a real app that session is a disposed DbContext.",
+        "noteAr": "الـ singleton مسك الـ session الـ scoped بتاعة أول request وفضل محتفظ بيها للأبد، بعد ما الـ request ده خلص. في أبلكيشن حقيقي الـ session دي بتبقى DbContext اتقفل."
+      },
+      {
+        "titleEn": "Let the container catch it for you",
+        "titleAr": "خلي الـ container يمسكها عنك",
+        "code": "using Microsoft.Extensions.DependencyInjection;\n\nvar services = new ServiceCollection();\nservices.AddScoped<DbSession>();\nservices.AddSingleton<PriceCache>();\ntry\n{\n    services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });\n}\ncatch (AggregateException e)\n{\n    Console.WriteLine(e.InnerException!.Message);\n}\n\nclass DbSession { }\nclass PriceCache(DbSession session) { }",
+        "output": "Error while validating the service descriptor 'ServiceType: PriceCache Lifetime: Singleton ImplementationType: PriceCache': Cannot consume scoped service 'DbSession' from singleton 'PriceCache'.",
+        "noteEn": "With ValidateScopes and ValidateOnBuild (on by default in Development), the app refuses to start instead of failing at 3 a.m. Keep them on in tests too.",
+        "noteAr": "مع ValidateScopes و ValidateOnBuild (شغالين في Development افتراضيًا)، الأبلكيشن بيرفض يبدأ بدل ما يقع الساعة 3 الفجر. خليهم شغالين في الاختبارات كمان."
+      },
+      {
+        "titleEn": "A singleton that needs scoped work: create a scope",
+        "titleAr": "singleton محتاج شغل scoped: اعمل scope",
+        "code": "using Microsoft.Extensions.DependencyInjection;\n\nvar services = new ServiceCollection();\nservices.AddScoped<DbSession>();\nservices.AddSingleton<NightlyJob>();\nusing var root = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });\n\nvar job = root.GetRequiredService<NightlyJob>();\njob.Run();\njob.Run();\n\nclass DbSession : IDisposable\n{\n    static int next;\n    public int Id { get; } = ++next;\n    public void Dispose() => Console.WriteLine($\"session {Id} disposed\");\n}\n\nclass NightlyJob(IServiceScopeFactory scopes)\n{\n    public void Run()\n    {\n        using var scope = scopes.CreateScope();\n        var session = scope.ServiceProvider.GetRequiredService<DbSession>();\n        Console.WriteLine($\"job uses session {session.Id}\");\n    }\n}",
+        "output": "job uses session 1\nsession 1 disposed\njob uses session 2\nsession 2 disposed",
+        "noteEn": "Background services are singletons. Inject IServiceScopeFactory and create a scope per unit of work, so each run gets a fresh DbContext that is disposed at the end.",
+        "noteAr": "الـ background services بتبقى singletons. اعمل inject لـ IServiceScopeFactory واعمل scope لكل شغلانة، فكل مرة تاخد DbContext جديد يتقفل في الآخر."
+      },
+      {
+        "titleEn": "Several implementations of one interface",
+        "titleAr": "أكتر من implementation لنفس الـ interface",
+        "code": "using Microsoft.Extensions.DependencyInjection;\n\nvar services = new ServiceCollection();\nservices.AddSingleton<INotifier, EmailNotifier>();\nservices.AddSingleton<INotifier, SmsNotifier>();\nusing var sp = services.BuildServiceProvider();\n\nConsole.WriteLine($\"single: {sp.GetRequiredService<INotifier>().Name}\");\nConsole.WriteLine($\"all: {string.Join(\", \", sp.GetServices<INotifier>().Select(n => n.Name))}\");\n\ninterface INotifier { string Name { get; } }\nclass EmailNotifier : INotifier { public string Name => \"email\"; }\nclass SmsNotifier : INotifier { public string Name => \"sms\"; }",
+        "output": "single: sms\nall: email, sms",
+        "noteEn": "Asking for one INotifier gives the last registration; asking for IEnumerable<INotifier> gives all of them, in order. That is how you fan out to every channel.",
+        "noteAr": "لما تطلب INotifier واحد بتاخد آخر واحد اتسجل، ولما تطلب IEnumerable<INotifier> بتاخدهم كلهم بالترتيب. كده تبعت لكل القنوات."
+      },
+      {
+        "titleEn": "Keyed services pick one by name",
+        "titleAr": "الـ keyed services بتختار واحد بالاسم",
+        "code": "using Microsoft.Extensions.DependencyInjection;\n\nvar services = new ServiceCollection();\nservices.AddKeyedSingleton<IPayment, CardPayment>(\"card\");\nservices.AddKeyedSingleton<IPayment, WalletPayment>(\"wallet\");\nservices.AddSingleton<Checkout>();\nusing var sp = services.BuildServiceProvider();\n\nConsole.WriteLine(sp.GetRequiredService<Checkout>().Pay(250));\n\ninterface IPayment { string Charge(decimal amount); }\nclass CardPayment : IPayment { public string Charge(decimal a) => $\"card charged {a}\"; }\nclass WalletPayment : IPayment { public string Charge(decimal a) => $\"wallet charged {a}\"; }\nclass Checkout([FromKeyedServices(\"wallet\")] IPayment payment) { public string Pay(decimal a) => payment.Charge(a); }",
+        "output": "wallet charged 250",
+        "noteEn": "Since .NET 8 a registration can carry a key, and a constructor parameter asks for it with FromKeyedServices. No factory class, no string switch inside the service.",
+        "noteAr": "من .NET 8 التسجيل ممكن يبقى ليه key، والـ constructor بيطلبه بـ FromKeyedServices. من غير factory ولا switch على string جوه الـ service."
+      },
+      {
+        "titleEn": "Swap a dependency in a test",
+        "titleAr": "بدّل dependency في اختبار",
+        "code": "using Microsoft.Extensions.DependencyInjection;\n\nusing Microsoft.Extensions.DependencyInjection.Extensions;\n\nvar services = new ServiceCollection();\nservices.AddSingleton<IClock, SystemClock>();\nservices.AddScoped<TrialService>();\n\nservices.RemoveAll<IClock>();\nservices.AddSingleton<IClock>(new FixedClock(new DateOnly(2026, 12, 31)));\n\nusing var sp = services.BuildServiceProvider();\nusing var scope = sp.CreateScope();\nConsole.WriteLine(scope.ServiceProvider.GetRequiredService<TrialService>().Status(new DateOnly(2026, 12, 1)));\n\ninterface IClock { DateOnly Today { get; } }\nclass SystemClock : IClock { public DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow); }\nrecord FixedClock(DateOnly Today) : IClock;\nclass TrialService(IClock clock)\n{\n    public string Status(DateOnly started) => clock.Today.DayNumber - started.DayNumber > 14 ? \"trial expired\" : \"trial active\";\n}",
+        "output": "trial expired",
+        "noteEn": "Because TrialService asks for IClock instead of reading DateTime.Now, a test can replace one registration and control time. This is the same move WebApplicationFactory tests use.",
+        "noteAr": "عشان TrialService بيطلب IClock بدل ما يقرا DateTime.Now، الاختبار يقدر يبدّل تسجيل واحد ويتحكم في الوقت. ودي نفس الحركة اللي بتتعمل في اختبارات WebApplicationFactory."
+      }
+    ],
+    "mistakes": [
+      {
+        "titleEn": "Scoped DbContext inside a singleton",
+        "titleAr": "DbContext الـ scoped جوه singleton",
+        "wrong": "builder.Services.AddSingleton<ReportCache>();\n\npublic class ReportCache(ShopDb db) { /* keeps db forever */ }",
+        "right": "builder.Services.AddSingleton<ReportCache>();\n\npublic class ReportCache(IServiceScopeFactory scopes)\n{\n    public async Task Refresh()\n    {\n        using var scope = scopes.CreateScope();\n        var db = scope.ServiceProvider.GetRequiredService<ShopDb>();\n        // ...\n    }\n}",
+        "whyEn": "A singleton outlives every request, so a DbContext it captures is shared across threads and eventually disposed. Create a scope for each piece of work.",
+        "whyAr": "الـ singleton بيعيش أكتر من أي request، فالـ DbContext اللي بيمسكه بيتشارك بين threads وفي الآخر بيتقفل. اعمل scope لكل شغلانة."
+      },
+      {
+        "titleEn": "Service locator everywhere",
+        "titleAr": "Service locator في كل حتة",
+        "wrong": "public class OrderService(IServiceProvider sp)\n{\n    public void Place(Order o) =>\n        sp.GetRequiredService<IMailer>().Send(o.Email);\n}",
+        "right": "public class OrderService(IMailer mailer)\n{\n    public void Place(Order o) => mailer.Send(o.Email);\n}",
+        "whyEn": "Pulling services from IServiceProvider hides the dependencies: the constructor lies, tests need a container, and missing registrations fail late. Ask for what you need in the constructor.",
+        "whyAr": "لما تسحب الـ services من IServiceProvider بتخبي الـ dependencies: الـ constructor بيكدب، والاختبارات محتاجة container، والتسجيل الناقص بيبان متأخر. اطلب اللي محتاجه في الـ constructor."
+      },
+      {
+        "titleEn": "new inside the class",
+        "titleAr": "new جوه الكلاس",
+        "wrong": "public class InvoiceService\n{\n    private readonly SmtpMailer _mailer = new(\"smtp.example.com\");\n}",
+        "right": "public class InvoiceService(IMailer mailer)\n{\n    // registered once: AddSingleton<IMailer, SmtpMailer>()\n}",
+        "whyEn": "new fixes the concrete class and its settings inside the service, so you cannot swap it in a test or configure it from appsettings. Register it once and inject the interface.",
+        "whyAr": "الـ new بيثبت الكلاس الفعلي وإعداداته جوه الـ service، فمتقدرش تبدله في اختبار أو تظبطه من appsettings. سجّله مرة واحدة واعمل inject للـ interface."
+      }
+    ],
+    "lab": {
+      "minutes": 25,
+      "titleEn": "Find and fix a lifetime bug",
+      "titleAr": "لاقي مشكلة lifetime وصلّحها",
+      "goalEn": "Reproduce a captive dependency, let validation catch it, and fix it two ways.",
+      "goalAr": "تعيد مشكلة captive dependency، وتخلي الـ validation يمسكها، وتصلّحها بطريقتين.",
+      "stepsEn": [
+        "In a console app, register a scoped UnitOfWork that prints its id when created and disposed.",
+        "Register a singleton Notifier that takes UnitOfWork in its constructor, resolve it from two scopes, and see the same id twice.",
+        "Turn on ValidateScopes and ValidateOnBuild and read the error message.",
+        "Fix 1: make Notifier scoped and confirm each scope gets its own UnitOfWork.",
+        "Fix 2: keep Notifier singleton, inject IServiceScopeFactory, and create a scope per call.",
+        "Write down which fix you would choose for a background job and which for a controller helper."
+      ],
+      "stepsAr": [
+        "في console app، سجّل UnitOfWork كـ scoped بيطبع الـ id بتاعه لما يتعمل ولما يتقفل.",
+        "سجّل Notifier كـ singleton بياخد UnitOfWork في الـ constructor، وهاته من scopeين، وشوف نفس الـ id مرتين.",
+        "شغّل ValidateScopes و ValidateOnBuild واقرا رسالة الـ error.",
+        "التصليح الأول: خلي Notifier scoped واتأكد إن كل scope بياخد UnitOfWork خاص بيه.",
+        "التصليح التاني: خلي Notifier singleton، واعمل inject لـ IServiceScopeFactory، واعمل scope لكل نداء.",
+        "اكتب هتختار أنهي تصليح لـ background job، وأنهي لـ helper بيستخدمه controller."
+      ],
+      "doneWhenEn": "Validation reports the bug before the app runs, and after each fix every scope uses and disposes its own UnitOfWork.",
+      "doneWhenAr": "الـ validation بيطلع المشكلة قبل ما الأبلكيشن يشتغل، وبعد كل تصليح كل scope بيستخدم UnitOfWork خاص بيه ويقفله."
+    },
+    "questions": [
+      {
+        "questionEn": "Explain singleton, scoped and transient with a real example of each.",
+        "questionAr": "اشرح singleton و scoped و transient بمثال حقيقي لكل واحد.",
+        "answerEn": "Singleton for stateless or thread-safe shared things: configuration, an HttpClient factory, an in-memory cache. Scoped for per-request state: the DbContext, the current user. Transient for light, stateless helpers that are cheap to create, like a validator or a mapper.",
+        "answerAr": "الـ Singleton للحاجات المشتركة اللي ملهاش حالة أو thread-safe: الإعدادات، و HttpClient factory، و cache في الذاكرة. الـ Scoped لحالة الـ request: الـ DbContext والمستخدم الحالي. والـ Transient للـ helpers الخفيفة اللي ملهاش حالة وسهلة الإنشاء، زي validator أو mapper."
+      },
+      {
+        "questionEn": "What is a captive dependency?",
+        "questionAr": "يعني إيه captive dependency؟",
+        "answerEn": "A longer-lived service holding a shorter-lived one, usually a singleton that receives a scoped service. The scoped object then lives as long as the singleton and is shared between requests. ValidateScopes and ValidateOnBuild detect it at startup.",
+        "answerAr": "service عمرها أطول ماسكة service عمرها أقصر، غالبًا singleton واخد service scoped. فالكائن الـ scoped بيعيش قد الـ singleton وبيتشارك بين الـ requests. ValidateScopes و ValidateOnBuild بيكتشفوها وقت التشغيل."
+      },
+      {
+        "questionEn": "How do you use a DbContext from a BackgroundService?",
+        "questionAr": "إزاي تستخدم DbContext من BackgroundService؟",
+        "answerEn": "BackgroundService is a singleton, so it must not inject the DbContext. I inject IServiceScopeFactory, create a scope for each iteration or message, resolve the DbContext from it, and let the scope dispose it.",
+        "answerAr": "الـ BackgroundService بيبقى singleton، فمينفعش يعمل inject للـ DbContext. بعمل inject لـ IServiceScopeFactory، واعمل scope لكل لفة أو رسالة، وأجيب منه الـ DbContext، وأسيب الـ scope يقفله."
+      },
+      {
+        "questionEn": "Why is constructor injection better than a service locator?",
+        "questionAr": "ليه الـ constructor injection أحسن من الـ service locator؟",
+        "answerEn": "The constructor states every dependency, so the class is honest, easy to test with fakes, and missing registrations are caught at startup. A service locator hides them and turns them into runtime errors deep inside the code.",
+        "answerAr": "الـ constructor بيقول كل الـ dependencies، فالكلاس واضح وسهل تختبره بـ fakes، والتسجيل الناقص بيبان وقت البداية. الـ service locator بيخبيهم ويحولهم لأخطاء وقت التشغيل جوه الكود."
+      },
+      {
+        "questionEn": "How do you register several implementations and choose between them?",
+        "questionAr": "إزاي تسجل كذا implementation وتختار بينهم؟",
+        "answerEn": "Register them all and inject IEnumerable<T> when every one should run, like notification channels. To pick one by name, use keyed services with FromKeyedServices; before .NET 8 a small factory or a strategy dictionary did the same.",
+        "answerAr": "أسجلهم كلهم وأعمل inject لـ IEnumerable<T> لما كلهم لازم يشتغلوا، زي قنوات الإشعارات. ولو عايز واحد بالاسم أستخدم keyed services مع FromKeyedServices، وقبل .NET 8 كان factory صغير أو dictionary بيعمل نفس الحاجة."
+      }
+    ],
+    "spokenEn": "Dependency injection means a class asks for what it needs in its constructor, and the container builds it. You register each service once with a lifetime. Singleton is one instance for the whole app, for shared, thread-safe things like configuration or a cache. Scoped is one per request, which is right for the DbContext and anything holding per-request state. Transient is new every time, for small stateless helpers. The bug to know is the captive dependency: a singleton that receives a scoped service keeps it forever, so a DbContext ends up shared between requests and threads. Turn on scope validation so the app refuses to start when that happens, and when a singleton like a background job needs scoped work, inject the scope factory and create a scope per unit of work. Avoid pulling services from the provider by hand; constructor injection keeps classes honest and easy to test.",
+    "spokenAr": "الـ dependency injection معناه إن الكلاس بيطلب اللي محتاجه في الـ constructor، والـ container هو اللي بيبنيه. بتسجل كل service مرة واحدة ومعاها lifetime. الـ Singleton نسخة واحدة للأبلكيشن كله، للحاجات المشتركة زي الإعدادات أو الـ cache. الـ Scoped واحد لكل request، وده الصح للـ DbContext. والـ Transient جديد كل مرة للـ helpers الصغيرة. المشكلة اللي لازم تعرفها اسمها captive dependency: singleton بياخد service scoped بيمسكها للأبد، فالـ DbContext يتشارك بين الـ requests. شغّل الـ scope validation عشان الأبلكيشن يرفض يبدأ، ولو singleton زي background job محتاج شغل scoped، اعمل inject للـ scope factory واعمل scope لكل شغلانة."
+  }
+]

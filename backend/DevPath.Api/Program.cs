@@ -256,6 +256,8 @@ builder.Services.AddScoped<MarketGapService>();
 builder.Services.AddScoped<InterviewExperienceService>();
 builder.Services.AddScoped<InterviewEnglishService>();
 builder.Services.AddScoped<TopicService>();
+builder.Services.AddScoped<PhaseTimeService>();
+builder.Services.AddScoped<DeepLayerService>();
 builder.Services.AddSingleton<GlossaryService>();
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<StudySessionService>();

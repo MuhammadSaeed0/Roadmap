@@ -2783,6 +2783,20 @@ namespace DevPath.Api.Migrations
                     b.ToTable("Topics");
                 });
 
+            modelBuilder.Entity("DevPath.Api.Models.TopicDeepLayer", b =>
+                {
+                    b.Property<int>("TopicId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("TopicId");
+
+                    b.ToTable("TopicDeepLayers");
+                });
+
             modelBuilder.Entity("DevPath.Api.Models.TopicDemand", b =>
                 {
                     b.Property<int>("Id")
@@ -4111,6 +4125,17 @@ namespace DevPath.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Phase");
+                });
+
+            modelBuilder.Entity("DevPath.Api.Models.TopicDeepLayer", b =>
+                {
+                    b.HasOne("DevPath.Api.Models.Topic", "Topic")
+                        .WithOne()
+                        .HasForeignKey("DevPath.Api.Models.TopicDeepLayer", "TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Topic");
                 });
 
             modelBuilder.Entity("DevPath.Api.Models.TopicDemand", b =>

@@ -1,0 +1,160 @@
+[
+  {
+    "topic": "ng-signals",
+    "scenarioEn": "After moving a checkout page to signals, a team ships a bug: adding a product to the cart leaves the header badge at the old count until the user clicks somewhere. The store pushed new items into the same array, so Object.is saw no change and nothing downstream updated. A second bug followed: an effect copied the cart total into another signal, so the order summary showed the previous total for one frame and once looped. Immutable updates and a computed total removed both bugs and a hundred lines of syncing code.",
+    "scenarioAr": "بعد ما فريق نقل صفحة الدفع للـ signals، نزل bug: إضافة منتج للـ cart بتسيب الرقم اللي في الهيدر قديم لحد ما المستخدم يدوس في أي حتة. الـ store كان بيعمل push في نفس الـ array، فالـ Object.is ماشافش تغيير ومحدش بعده اتحدث. وجه bug تاني: effect كان بينسخ total الـ cart في signal تاني، فملخص الطلب عرض الـ total القديم لحظة، ومرة عمل loop. التحديث الـ immutable و total كـ computed شالوا المشكلتين ومعاهم 100 سطر كود تزامن.",
+    "snippets": [
+      {
+        "titleEn": "computed is lazy and cached",
+        "titleAr": "الـ computed كسول ومتخزن",
+        "code": "import { signal, computed } from '@angular/core';\n\nconst items = signal([{ name: 'keyboard', price: 900 }, { name: 'mouse', price: 300 }]);\nlet runs = 0;\nconst total = computed(() => { runs++; return items().reduce((sum, i) => sum + i.price, 0); });\n\nconsole.log(`created, runs = ${runs}`);\nconsole.log(`total ${total()}, total ${total()}, runs = ${runs}`);\nitems.update(list => [...list, { name: 'cable', price: 50 }]);\nconsole.log(`after update, runs = ${runs}`);\nconsole.log(`total ${total()}, runs = ${runs}`);",
+        "output": "created, runs = 0\ntotal 1200, total 1200, runs = 1\nafter update, runs = 1\ntotal 1250, runs = 2",
+        "noteEn": "A computed does nothing until it is read, then caches the result. A change only marks it stale; the next read recomputes once. Reading it many times in a template is free.",
+        "noteAr": "الـ computed مابيعملش حاجة لحد ما حد يقراه، وبعدين بيخزن النتيجة. التغيير بيعلّم عليه إنه قديم بس، وأول قراية بعدها بتحسبه مرة واحدة. فقرايته كذا مرة في الـ template ببلاش.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "Mutating in place is invisible",
+        "titleAr": "التعديل جوه نفس الـ array مابيتشافش",
+        "code": "import { signal, computed } from '@angular/core';\n\nconst cart = signal<string[]>(['keyboard']);\nconst count = computed(() => cart().length);\nconsole.log(`count ${count()}`);\n\ncart().push('mouse');               // same array reference\nconsole.log(`after push: count ${count()} (array really has ${cart().length})`);\n\ncart.update(list => [...list]);     // new reference\nconsole.log(`after update with a copy: count ${count()}`);",
+        "output": "count 1\nafter push: count 1 (array really has 2)\nafter update with a copy: count 2",
+        "noteEn": "Signals compare values with Object.is. Pushing into the same array never notifies anyone, so computed values and the template stay stale. Always produce a new array or object with set or update.",
+        "noteAr": "الـ signals بتقارن القيم بـ Object.is. لما تعمل push في نفس الـ array محدش بيتبلغ، فالـ computed والـ template بيفضلوا قديمين. دايمًا اعمل array أو object جديد بـ set أو update.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "Dependencies are tracked per run",
+        "titleAr": "الـ dependencies بتتسجل في كل تشغيل",
+        "code": "import { signal, computed } from '@angular/core';\n\nconst showVat = signal(false);\nconst price = signal(100);\nlet runs = 0;\nconst label = computed(() => { runs++; return showVat() ? `${price() * 114 / 100} with VAT` : 'price hidden'; });\n\nconsole.log(`${label()} (runs ${runs})`);\nprice.set(200);\nconsole.log(`${label()} after price change (runs ${runs})`);\nshowVat.set(true);\nconsole.log(`${label()} (runs ${runs})`);\nprice.set(300);\nconsole.log(`${label()} (runs ${runs})`);",
+        "output": "price hidden (runs 1)\nprice hidden after price change (runs 1)\n228 with VAT (runs 2)\n342 with VAT (runs 3)",
+        "noteEn": "A computed depends only on the signals it actually read last time. While VAT is hidden, price is not read, so changing it costs nothing. Once the branch reads price, it becomes a dependency.",
+        "noteAr": "الـ computed بيعتمد بس على الـ signals اللي قراها فعلًا آخر مرة. طول ما الضريبة مخفية الـ price مش بيتقري، فتغييره مابيكلفش حاجة. وأول ما الفرع يقرا price بيبقى dependency.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "A custom equal stops needless updates",
+        "titleAr": "الـ equal المخصص بيوقف تحديثات ملهاش لازمة",
+        "code": "import { signal, computed } from '@angular/core';\n\ntype User = { id: number; name: string; lastSeen: string };\nconst sameUser = (a: User, b: User) => a.id === b.id && a.name === b.name;\n\nconst user = signal<User>({ id: 1, name: 'Sara', lastSeen: '10:00' }, { equal: sameUser });\nlet runs = 0;\nconst header = computed(() => { runs++; return `Hello, ${user().name}`; });\n\nheader();\nuser.set({ id: 1, name: 'Sara', lastSeen: '10:05' });   // polling returns a new object\nheader();\nconsole.log(`after a refresh with the same user: runs = ${runs}`);\nuser.set({ id: 1, name: 'Sara A.', lastSeen: '10:06' });\nconsole.log(`${header()}, runs = ${runs}`);",
+        "output": "after a refresh with the same user: runs = 1\nHello, Sara A., runs = 2",
+        "noteEn": "Polling usually returns a fresh object every time. With an equal function that compares what the UI shows, unchanged data does not ripple through computed signals and the template.",
+        "noteAr": "الـ polling غالبًا بيرجّع object جديد كل مرة. مع دالة equal بتقارن اللي الواجهة بتعرضه بس، الداتا اللي ماتغيرتش مش بتعدّي على الـ computed والـ template.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "linkedSignal: writable, but resets with its source",
+        "titleAr": "الـ linkedSignal: تقدر تكتب فيه، بس بيرجع مع المصدر",
+        "code": "import { signal, linkedSignal } from '@angular/core';\n\nconst shippingOptions = signal(['standard', 'express']);\nconst selected = linkedSignal(() => shippingOptions()[0]);\n\nconsole.log(`default: ${selected()}`);\nselected.set('express');                       // the user picks\nconsole.log(`user picked: ${selected()}`);\nshippingOptions.set(['pickup', 'standard']);   // new address, new options\nconsole.log(`after options change: ${selected()}`);",
+        "output": "default: standard\nuser picked: express\nafter options change: pickup",
+        "noteEn": "linkedSignal holds a value the user can change, like a computed that also accepts set. When its source changes it recomputes, so a choice that no longer exists cannot stay selected.",
+        "noteAr": "الـ linkedSignal شايل قيمة المستخدم يقدر يغيرها، زي computed بيقبل set كمان. لما المصدر يتغير بيتحسب تاني، فاختيار مابقاش موجود مايفضلش مختار.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "untracked reads without depending",
+        "titleAr": "الـ untracked بيقرا من غير ما يعتمد",
+        "code": "import { signal, computed, untracked } from '@angular/core';\n\nconst query = signal('mouse');\nconst currency = signal('EGP');\nlet runs = 0;\nconst title = computed(() => { runs++; return `Results for \"${query()}\" in ${untracked(currency)}`; });\n\nconsole.log(title());\ncurrency.set('USD');\nconsole.log(`${title()} (runs ${runs})`);\nquery.set('cable');\nconsole.log(`${title()} (runs ${runs})`);",
+        "output": "Results for \"mouse\" in EGP\nResults for \"mouse\" in EGP (runs 1)\nResults for \"cable\" in USD (runs 2)",
+        "noteEn": "untracked reads the current value without making it a dependency. Use it for values that should be picked up only when something else changes, such as a setting used in a log line.",
+        "noteAr": "الـ untracked بيقرا القيمة الحالية من غير ما يخليها dependency. استخدمه للقيم اللي المفروض تتاخد بس لما حاجة تانية تتغير، زي إعداد بيتكتب في سطر log.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "Read-only outside, writable inside a store",
+        "titleAr": "للقراية برّه، وللكتابة جوه الـ store",
+        "code": "import { signal, computed } from '@angular/core';\n\nclass CartStore {\n  private readonly items = signal<{ name: string; qty: number }[]>([]);\n  readonly lines = this.items.asReadonly();\n  readonly count = computed(() => this.items().reduce((n, i) => n + i.qty, 0));\n\n  add(name: string) {\n    this.items.update(list => {\n      const found = list.find(i => i.name === name);\n      return found ? list.map(i => i === found ? { ...i, qty: i.qty + 1 } : i) : [...list, { name, qty: 1 }];\n    });\n  }\n}\n\nconst store = new CartStore();\nstore.add('mouse');\nstore.add('mouse');\nstore.add('cable');\nconsole.log(`${store.count()} items: ${store.lines().map(l => `${l.name} x${l.qty}`).join(', ')}`);\nconsole.log(`can components call set? ${'set' in store.lines}`);",
+        "output": "3 items: mouse x2, cable x1\ncan components call set? false",
+        "noteEn": "Keep the writable signal private and expose asReadonly() plus computed values. Every change then goes through a named method, which makes the state easy to follow and to test.",
+        "noteAr": "خلي الـ signal اللي بيتكتب فيه private، واعرض asReadonly() والـ computed بس. كده كل تغيير بيعدي على method ليها اسم، وده بيخلي الحالة سهلة المتابعة والاختبار.",
+        "language": "typescript"
+      }
+    ],
+    "mistakes": [
+      {
+        "titleEn": "effect to copy one signal into another",
+        "titleAr": "effect عشان تنسخ signal في التاني",
+        "wrong": "total = signal(0);\nconstructor() {\n  effect(() => this.total.set(\n    this.items().reduce((s, i) => s + i.price, 0)));\n}",
+        "right": "total = computed(() =>\n  this.items().reduce((s, i) => s + i.price, 0));",
+        "whyEn": "An effect that writes signals runs after rendering, so the template shows an old total for one cycle, and it can loop. Derived state is a computed; effects are for side effects such as logging or localStorage.",
+        "whyAr": "الـ effect اللي بيكتب في signals بيشتغل بعد الرسم، فالـ template بيعرض total قديم لدورة، وممكن يعمل loop. الحالة المحسوبة مكانها computed، والـ effects للحاجات الجانبية زي الـ logging أو localStorage.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "Mutating the value inside update",
+        "titleAr": "تعدّل القيمة جوه update",
+        "wrong": "this.todos.update(list => {\n  list.push(newTodo);\n  return list;\n});",
+        "right": "this.todos.update(list => [...list, newTodo]);",
+        "whyEn": "Returning the same array means Object.is says nothing changed, so no computed or template updates. update must return a new value.",
+        "whyAr": "لما ترجّع نفس الـ array، الـ Object.is بيقول مفيش حاجة اتغيرت، فلا computed ولا template بيتحدث. الـ update لازم يرجّع قيمة جديدة.",
+        "language": "typescript"
+      },
+      {
+        "titleEn": "Exposing the writable signal",
+        "titleAr": "تعرض الـ signal اللي بيتكتب فيه",
+        "wrong": "@Injectable({ providedIn: 'root' })\nexport class CartStore {\n  items = signal<Item[]>([]);\n}\n// any component: store.items.set([])",
+        "right": "@Injectable({ providedIn: 'root' })\nexport class CartStore {\n  private readonly _items = signal<Item[]>([]);\n  readonly items = this._items.asReadonly();\n  add(item: Item) { this._items.update(l => [...l, item]); }\n}",
+        "whyEn": "If every component can call set, nobody knows who emptied the cart. A read-only view plus named methods keeps writes in one place.",
+        "whyAr": "لو كل component يقدر ينادي set، محدش هيعرف مين فضّى الـ cart. الـ read-only view مع methods ليها أسماء بيخلي الكتابة في مكان واحد.",
+        "language": "typescript"
+      }
+    ],
+    "lab": {
+      "minutes": 25,
+      "titleEn": "Turn a component into a signal store",
+      "titleAr": "حوّل component لـ signal store",
+      "goalEn": "Move cart state into a small signal store with derived values and prove updates are immutable.",
+      "goalAr": "تنقل حالة الـ cart لـ signal store صغير فيه قيم محسوبة، وتثبت إن التحديثات immutable.",
+      "stepsEn": [
+        "Create CartStore with a private items signal, asReadonly() lines, and computed count and total.",
+        "Add add(product), remove(id) and changeQty(id, qty) methods that always return new arrays.",
+        "Use the store in two components (header badge and cart page) and read the signals in their templates.",
+        "Add a linkedSignal for the selected shipping option that resets when the options list changes.",
+        "Write unit tests for the store: add twice increases qty, remove updates total, a new options list resets the selection.",
+        "Search the code for effect() and replace any effect that only sets another signal with a computed."
+      ],
+      "stepsAr": [
+        "اعمل CartStore فيه items signal خاص، و lines بـ asReadonly()، و count و total كـ computed.",
+        "ضيف methods: add(product) و remove(id) و changeQty(id, qty)، وكلها ترجّع arrays جديدة دايمًا.",
+        "استخدم الـ store في اتنين components (شارة الهيدر وصفحة الـ cart) واقرا الـ signals في الـ templates بتاعتهم.",
+        "ضيف linkedSignal لطريقة الشحن المختارة بيرجع للأول لما قايمة الطرق تتغير.",
+        "اكتب unit tests للـ store: add مرتين بيزوّد الكمية، و remove بيحدّث الـ total، وقايمة طرق جديدة بترجّع الاختيار.",
+        "دوّر في الكود على effect() واستبدل أي effect بيعمل set لـ signal تاني بـ computed."
+      ],
+      "doneWhenEn": "Both components update together, the tests pass, and no effect writes to a signal.",
+      "doneWhenAr": "الـ components الاتنين بيتحدثوا مع بعض، والاختبارات بتعدّي، ومفيش effect بيكتب في signal."
+    },
+    "questions": [
+      {
+        "questionEn": "What problem do signals solve in Angular?",
+        "questionAr": "الـ signals بتحل أنهي مشكلة في Angular؟",
+        "answerEn": "They give Angular fine-grained knowledge of which values a template reads, so it can update only what changed without relying on zone.js checking the whole tree. They also make derived state explicit with computed, instead of fields updated by hand.",
+        "answerAr": "بتدّي Angular معرفة دقيقة بالقيم اللي الـ template بيقراها، فيحدّث اللي اتغير بس من غير ما يعتمد على zone.js يفحص الشجرة كلها. وكمان بتخلي الحالة المحسوبة واضحة بـ computed بدل fields بتتحدث بالإيد."
+      },
+      {
+        "questionEn": "What is the difference between computed and effect?",
+        "questionAr": "إيه الفرق بين computed و effect؟",
+        "answerEn": "computed derives a value from other signals, is lazy, cached and read-only. effect runs code for its side effects when its signals change, after rendering. Derived state belongs in computed; effect is for syncing with the outside world, such as localStorage, logging or a chart library.",
+        "answerAr": "الـ computed بيطلّع قيمة من signals تانية، وهو كسول ومتخزن وللقراية بس. الـ effect بيشغّل كود عشان آثاره الجانبية لما الـ signals بتاعته تتغير، بعد الرسم. الحالة المحسوبة مكانها computed، والـ effect للتزامن مع العالم الخارجي زي localStorage أو الـ logging أو مكتبة charts."
+      },
+      {
+        "questionEn": "Why does pushing into a signal array not update the view?",
+        "questionAr": "ليه الـ push في array جوه signal مابيحدّثش الواجهة؟",
+        "answerEn": "Signals notify only when the new value is not equal to the old one, using Object.is by default. Mutating the same array keeps the same reference, so nothing is notified. Use update with a new array.",
+        "answerAr": "الـ signals بتبلّغ بس لما القيمة الجديدة متساويش القديمة، وبتستخدم Object.is افتراضيًا. التعديل في نفس الـ array بيسيب نفس المرجع، فمحدش بيتبلغ. استخدم update ومعاه array جديد."
+      },
+      {
+        "questionEn": "When would you still use RxJS instead of signals?",
+        "questionAr": "امتى لسه تستخدم RxJS بدل الـ signals؟",
+        "answerEn": "For events over time: debouncing input, cancelling requests, retrying, websockets, and combining several async sources. Signals hold a current value; they have no notion of time or cancellation. toSignal converts the final stream into a signal for the template.",
+        "answerAr": "للأحداث على مدار الوقت: الـ debounce للـ input، وإلغاء الـ requests، والـ retry، والـ websockets، ودمج كذا مصدر async. الـ signals شايلة قيمة حالية بس، وملهاش فكرة عن الوقت أو الإلغاء. والـ toSignal بيحوّل الـ stream النهائي لـ signal للـ template."
+      },
+      {
+        "questionEn": "How do you structure a signal-based store?",
+        "questionAr": "بتبني store بالـ signals إزاي؟",
+        "answerEn": "An injectable service with private writable signals, public asReadonly() views and computed values, and methods that perform each change immutably. Components read signals and call methods; they never set state directly.",
+        "answerAr": "service injectable فيه signals خاصة للكتابة، و views عامة بـ asReadonly() و computed، و methods بتعمل كل تغيير بشكل immutable. الـ components بتقرا الـ signals وتنادي الـ methods، ومابتعملش set للحالة بنفسها."
+      }
+    ],
+    "spokenEn": "A signal is a value that tells Angular when it changes. You read it by calling it, and change it with set or update. A computed derives a value from other signals; it is lazy, cached, and only recomputes when a signal it actually read has changed, so reading it many times is free. The rules that prevent most bugs are simple. Never mutate in place: signals compare with Object.is, so pushing into the same array notifies nobody. Always return a new array or object. Derived state belongs in computed, not in an effect that sets another signal; effects are for side effects like localStorage or logging. In a store, keep the writable signal private and expose asReadonly views and methods, so every change has a name. linkedSignal gives you a writable value that resets when its source changes. And keep RxJS for events over time, like debouncing and cancelling requests, then convert with toSignal at the edge.",
+    "spokenAr": "الـ signal قيمة بتبلّغ Angular لما تتغير. بتقراها بإنك تناديها، وبتغيرها بـ set أو update. الـ computed بيطلّع قيمة من signals تانية، وهو كسول ومتخزن، ومابيتحسبش تاني غير لما signal قراه فعلًا يتغير. القواعد اللي بتمنع أغلب المشاكل بسيطة. متعدّلش جوه نفس القيمة: الـ signals بتقارن بـ Object.is، فالـ push في نفس الـ array محدش بيحس بيه. الحالة المحسوبة مكانها computed مش effect بيعمل set لـ signal تاني. وفي الـ store خلي الـ signal اللي بيتكتب فيه private واعرض asReadonly و methods. وسيب RxJS للأحداث على مدار الوقت زي الـ debounce والإلغاء."
+  }
+]

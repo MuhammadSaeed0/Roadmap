@@ -12,7 +12,8 @@ public record TopicQuery(
 
 public class TopicService(
     AppDbContext db, LearningStateLoader stateLoader, TrackContext tracks, ProjectService projects, ResourceService resources,
-    IOptions<ProgressOptions> options, TimeProvider clock, ContentCache cache)
+    IOptions<ProgressOptions> options, TimeProvider clock, ContentCache cache, PhaseTimeService phaseTime,
+    DeepLayerService deepLayers)
 {
     private record TopicSummaryRow(int Id, string SummaryEn, string SummaryAr);
     private record GuidedRow(int Id, SkillArea Skill, Difficulty Level, string TitleEn, string TitleAr, int Steps, int PhaseOrder);
@@ -57,6 +58,7 @@ public class TopicService(
             .ToLookup(x => x.PhaseId, x => x.Slug);
         var byPhase = state.Topics.ToLookup(t => t.PhaseId);
         var lastPhaseId = state.Phases.LastOrDefault()?.Id;
+        var time = await phaseTime.GetAsync();
 
         var phases = state.Phases.Select(p =>
         {
@@ -76,7 +78,8 @@ public class TopicService(
                     : projectSummaries.Count == 0 ? 0 : Math.Round(projectSummaries.Average(s => s.Percent), 1),
                 topics.Where(t => !t.IsDone).Sum(t => t.Minutes),
                 topics.Select(t => ToSummary(t, state, summaries[t.Id].SummaryEn, summaries[t.Id].SummaryAr, inReview.Contains(t.Id))).ToList(),
-                phaseProjects, phaseGuided, p.Position, otherTracks[p.Id].ToList(), p.AfterFirstJob);
+                phaseProjects, phaseGuided, p.Position, otherTracks[p.Id].ToList(), p.AfterFirstJob,
+                PhaseTimeService.For(time, p.Id));
         }).ToList();
 
         return new RoadmapDto(phases, ProgressCalculator.CurrentPhase(state)?.Id, track?.Slug);
@@ -210,7 +213,8 @@ public class TopicService(
                 .Select(d => new TopicDemandDto(d.Technology, d.Postings, d.Required, d.Share, d.TotalPostings, d.Run, d.PeriodFrom, d.PeriodTo))
                 .ToList(),
             guided,
-            topic.RequiresQuizPass, topic.RequiresQuizPass && await QuizPassedAsync(topic.Id, ct));
+            topic.RequiresQuizPass, topic.RequiresQuizPass && await QuizPassedAsync(topic.Id, ct),
+            await deepLayers.HasAsync(topic.Id));
 
         static IReadOnlyList<string> Lines(string text) => text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }

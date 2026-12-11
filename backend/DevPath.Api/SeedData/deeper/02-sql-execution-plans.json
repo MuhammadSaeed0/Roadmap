@@ -1,0 +1,153 @@
+[
+  {
+    "topic": "sql-execution-plans",
+    "scenarioEn": "Every Monday at 9 a.m. the order report endpoint suddenly takes 40 seconds, then recovers by noon. No code changed. Query Store shows two plans for the same statement: a seek-based plan compiled for a small customer, and a scan-based plan compiled on Monday morning for the largest corporate account, which then served everyone. Reading the actual plan revealed estimated rows of 12 against actual rows of 400,000. A covering index made the seek plan good for every customer and ended the Monday incidents.",
+    "scenarioAr": "كل يوم اتنين الساعة 9 الصبح الـ endpoint بتاع تقرير الطلبات بقى ياخد 40 ثانية فجأة، ويرجع طبيعي على الضهر. الكود ماتغيرش. الـ Query Store وضّح إن فيه plan اتنين لنفس الجملة: واحد معمول بـ seek لعميل صغير، وواحد بـ scan اتعمل يوم الاتنين الصبح لأكبر حساب شركة وبعدين خدم الكل. قراية الـ actual plan بيّنت إن الصفوف المتوقعة 12 والحقيقية 400,000. covering index خلّى الـ plan بتاع الـ seek كويس لكل العملاء وخلّص مشكلة يوم الاتنين.",
+    "snippets": [
+      {
+        "titleEn": "Reading a join plan",
+        "titleAr": "قراية plan بتاع join",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nExec(\"CREATE INDEX IX_Orders_CustomerId ON Orders (CustomerId)\");\nPlan(\"join\", \"\"\"\n    SELECT c.Email, o.Total FROM Customers c\n    JOIN Orders o ON o.CustomerId = c.Id\n    WHERE c.City = 'Cairo'\n    \"\"\");\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "join: SCAN c | SEARCH o USING INDEX IX_Orders_CustomerId (CustomerId=?)",
+        "noteEn": "The outer table is scanned once, and for each Cairo customer the inner table is searched through the index: a nested loop join. In SQL Server the same shape shows as Nested Loops with an Index Seek on the inner side.",
+        "noteAr": "الجدول الخارجي بيتعمله scan مرة واحدة، ولكل عميل من القاهرة الجدول الداخلي بيتدور فيه بالـ index، وده اسمه nested loop join. في SQL Server نفس الشكل بيظهر Nested Loops ومعاه Index Seek في الجانب الداخلي."
+      },
+      {
+        "titleEn": "Without the inner index the loop multiplies",
+        "titleAr": "من غير index داخلي الـ loop بيتضاعف",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nPlan(\"join without index\", \"\"\"\n    SELECT c.Email, o.Total FROM Customers c\n    JOIN Orders o ON o.CustomerId = c.Id\n    WHERE c.City = 'Cairo'\n    \"\"\");\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "join without index: SCAN o | SEARCH c USING INTEGER PRIMARY KEY (rowid=?)",
+        "noteEn": "With no index on Orders.CustomerId the optimizer turns the join around: it scans all 20,000 orders and looks each customer up by primary key, then throws away the non-Cairo rows. SQL Server would pick a Hash Match over a full scan and show a \"missing index\" hint.",
+        "noteAr": "لما مفيش index على Orders.CustomerId، الـ optimizer بيقلب الـ join: بيعمل scan على الـ 20,000 طلب كلهم ويدوّر على كل عميل بالـ primary key، وبعدين يرمي الصفوف اللي مش من القاهرة. SQL Server هيختار Hash Match على scan كامل ويظهر تلميح «missing index»."
+      },
+      {
+        "titleEn": "Temp B-tree means a sort or group in memory",
+        "titleAr": "الـ Temp B-tree معناه sort أو group في الذاكرة",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nPlan(\"group by city\", \"SELECT City, count(*) FROM Customers GROUP BY City\");\nExec(\"CREATE INDEX IX_Customers_City ON Customers (City)\");\nPlan(\"group by city, indexed\", \"SELECT City, count(*) FROM Customers GROUP BY City\");\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "group by city: SCAN Customers | USE TEMP B-TREE FOR GROUP BY\ngroup by city, indexed: SCAN Customers USING COVERING INDEX IX_Customers_City",
+        "noteEn": "USE TEMP B-TREE is an extra sort step. Once an index delivers rows in City order, grouping happens while reading. In SQL Server, watch for Sort and Hash Match (Aggregate) operators and their memory grants.",
+        "noteAr": "الـ USE TEMP B-TREE خطوة sort زيادة. أول ما index يطلّع الصفوف مترتبة بـ City، التجميع بيحصل وهو بيقرا. في SQL Server دوّر على Sort و Hash Match (Aggregate) والـ memory grant بتاعهم."
+      },
+      {
+        "titleEn": "A correlated subquery runs per row",
+        "titleAr": "الـ correlated subquery بيشتغل لكل صف",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nExec(\"CREATE INDEX IX_Orders_CustomerId ON Orders (CustomerId)\");\nPlan(\"correlated\", \"\"\"\n    SELECT c.Id, (SELECT max(o.Total) FROM Orders o WHERE o.CustomerId = c.Id) AS Biggest\n    FROM Customers c\n    \"\"\");\nPlan(\"join + group\", \"\"\"\n    SELECT c.Id, max(o.Total) AS Biggest\n    FROM Customers c LEFT JOIN Orders o ON o.CustomerId = c.Id\n    GROUP BY c.Id\n    \"\"\");\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "correlated: SCAN c | CORRELATED SCALAR SUBQUERY 1 | SEARCH o USING INDEX IX_Orders_CustomerId (CustomerId=?)\njoin + group: SCAN c | SEARCH o USING INDEX IX_Orders_CustomerId (CustomerId=?) LEFT-JOIN",
+        "noteEn": "The plan labels the subquery CORRELATED: it runs once per customer. The JOIN with GROUP BY states the same question as one set operation, which the optimizer can plan as a whole.",
+        "noteAr": "الـ plan بيكتب على الـ subquery إنه CORRELATED، يعني بيشتغل مرة لكل عميل. الـ JOIN مع GROUP BY بيسأل نفس السؤال كعملية واحدة على المجموعة، والـ optimizer يقدر يخطط لها كلها."
+      },
+      {
+        "titleEn": "OR across two columns",
+        "titleAr": "الـ OR على عمودين",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nExec(\"CREATE INDEX IX_Orders_CustomerId ON Orders (CustomerId)\");\nExec(\"CREATE INDEX IX_Orders_Status ON Orders (Status)\");\nPlan(\"OR\", \"SELECT Id FROM Orders WHERE CustomerId = 7 OR Status = 'Pending'\");\nPlan(\"AND\", \"SELECT Id FROM Orders WHERE CustomerId = 7 AND Status = 'Pending'\");\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "OR: MULTI-INDEX OR | INDEX 1 | SEARCH Orders USING INDEX IX_Orders_CustomerId (CustomerId=?) | INDEX 2 | SEARCH Orders USING INDEX IX_Orders_Status (Status=?)\nAND: SEARCH Orders USING INDEX IX_Orders_CustomerId (CustomerId=?)",
+        "noteEn": "For OR, SQLite runs one search per index and merges them (MULTI-INDEX OR); for AND it picks the most selective index and filters the rest. Reading the plan tells you which index actually did the work.",
+        "noteAr": "مع الـ OR، SQLite بيعمل search لكل index ويدمج النتايج (MULTI-INDEX OR)، ومع الـ AND بيختار أكتر index بيفلتر ويكمّل الباقي فلتر عادي. قراية الـ plan بتقولك أنهي index هو اللي اشتغل فعلًا."
+      },
+      {
+        "titleEn": "Get the SQL your LINQ really sends",
+        "titleAr": "هات الـ SQL اللي الـ LINQ بيبعته فعلًا",
+        "code": "using Microsoft.EntityFrameworkCore;\n\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlServer(\"Server=none\").Options;\nusing var db = new Shop(options);\nvar city = \"Cairo\";\nvar query = db.Orders\n    .Where(o => o.Customer.City == city && o.Status == \"Pending\")\n    .OrderByDescending(o => o.CreatedAt)\n    .Select(o => new { o.Id, o.Total, o.Customer.Email })\n    .Take(20);\nConsole.WriteLine(query.ToQueryString());\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o) { public DbSet<Order> Orders => Set<Order>(); }\nclass Customer { public int Id { get; set; } public string Email { get; set; } = \"\"; public string City { get; set; } = \"\"; }\nclass Order\n{\n    public int Id { get; set; } public int CustomerId { get; set; } public Customer Customer { get; set; } = null!;\n    public string Status { get; set; } = \"\"; public DateTime CreatedAt { get; set; } public int Total { get; set; }\n}",
+        "output": "DECLARE @p int = 20;\nDECLARE @city nvarchar(4000) = N'Cairo';\n\nSELECT TOP(@p) [o].[Id], [o].[Total], [c].[Email]\nFROM [Orders] AS [o]\nINNER JOIN [Customer] AS [c] ON [o].[CustomerId] = [c].[Id]\nWHERE [c].[City] = @city AND [o].[Status] = N'Pending'\nORDER BY [o].[CreatedAt] DESC",
+        "noteEn": "ToQueryString prints the exact SQL Server statement, parameters included. Paste it into SSMS with \"Include Actual Execution Plan\" to see the plan of the query your app runs, not one you guessed.",
+        "noteAr": "ToQueryString بيطبع جملة SQL Server بالظبط ومعاها الـ parameters. الصقها في SSMS ومعاها «Include Actual Execution Plan» عشان تشوف plan الـ query اللي الأبلكيشن بيشغله فعلًا، مش واحد انت متخيله."
+      },
+      {
+        "titleEn": "Statistics change the plan",
+        "titleAr": "الـ statistics بتغيّر الـ plan",
+        "code": "using Microsoft.Data.Sqlite;\n\nusing var db = new SqliteConnection(\"Data Source=:memory:\");\ndb.Open();\nExec(\"\"\"\n    CREATE TABLE Customers (Id INTEGER PRIMARY KEY, Email TEXT NOT NULL, City TEXT NOT NULL);\n    CREATE TABLE Orders (Id INTEGER PRIMARY KEY, CustomerId INTEGER NOT NULL, Status TEXT NOT NULL,\n                         CreatedAt TEXT NOT NULL, Total INTEGER NOT NULL);\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\n    INSERT INTO Customers SELECT i, 'user' || i || '@shop.eg', CASE i % 3 WHEN 0 THEN 'Cairo' WHEN 1 THEN 'Giza' ELSE 'Alex' END FROM n;\n    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\n    INSERT INTO Orders SELECT i, i % 2000 + 1, CASE WHEN i % 10 = 0 THEN 'Pending' ELSE 'Shipped' END,\n                              date('2026-01-01', '+' || (i % 300) || ' days'), i % 500 FROM n;\n    \"\"\");\n\nExec(\"CREATE INDEX IX_Orders_CreatedAt ON Orders (CreatedAt)\");\nExec(\"CREATE INDEX IX_Orders_Status ON Orders (Status)\");\nvar q = \"SELECT Id FROM Orders WHERE Status = 'Shipped' AND CreatedAt = '2026-03-05'\";\nPlan(\"before ANALYZE\", q);\nExec(\"ANALYZE\");\nPlan(\"after ANALYZE\", q);\n\nvoid Exec(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }\nvoid Plan(string label, string sql)\n{\n    using var c = db.CreateCommand();\n    c.CommandText = \"EXPLAIN QUERY PLAN \" + sql;\n    using var r = c.ExecuteReader();\n    var steps = new List<string>();\n    while (r.Read()) steps.Add(r.GetString(3));\n    Console.WriteLine($\"{label}: {string.Join(\" | \", steps)}\");\n}",
+        "output": "before ANALYZE: SEARCH Orders USING INDEX IX_Orders_Status (Status=?)\nafter ANALYZE: SEARCH Orders USING INDEX IX_Orders_CreatedAt (CreatedAt=?)",
+        "noteEn": "Before ANALYZE both indexes look equally useful; with statistics the engine knows Status has only two values while each date holds about 67 orders, so the date index is far more selective. SQL Server keeps statistics automatically, and stale ones are a classic cause of a sudden bad plan.",
+        "noteAr": "قبل ANALYZE الـ indexes الاتنين شكلهم مفيد بنفس الدرجة، ومع الـ statistics المحرك بيعرف إن Status ليه قيمتين بس وإن كل تاريخ فيه حوالي 67 طلب، فالـ index بتاع التاريخ بيفلتر أكتر بكتير. SQL Server بيحدّث الـ statistics لوحده، والقديمة منها سبب مشهور لـ plan وحش فجأة."
+      }
+    ],
+    "mistakes": [
+      {
+        "titleEn": "Trusting the estimated plan only",
+        "titleAr": "تثق في الـ estimated plan بس",
+        "wrong": "-- SSMS: Display Estimated Execution Plan (Ctrl+L)\n-- \"estimated rows: 1\" -> looks perfect",
+        "right": "-- SSMS: Include Actual Execution Plan (Ctrl+M), then run\nSET STATISTICS IO, TIME ON;\n-- compare estimated vs actual rows on each operator",
+        "whyEn": "The estimated plan shows what the optimizer expected. Only the actual plan shows real row counts, and a big gap between estimated and actual rows is usually the root cause of a slow query.",
+        "whyAr": "الـ estimated plan بيوريك الـ optimizer كان متوقع إيه. الـ actual plan بس هو اللي بيوريك عدد الصفوف الحقيقي، والفرق الكبير بين المتوقع والحقيقي غالبًا هو أصل البطء.",
+        "language": "sql"
+      },
+      {
+        "titleEn": "Testing the plan with literals",
+        "titleAr": "تختبر الـ plan بقيم ثابتة",
+        "wrong": "SELECT * FROM Orders WHERE CustomerId = 42;\n-- fast in SSMS, slow from the app",
+        "right": "EXEC sp_executesql\n  N'SELECT * FROM Orders WHERE CustomerId = @id',\n  N'@id int', @id = 42;",
+        "whyEn": "The app sends parameterised SQL, which gets a cached plan built for the first value seen (parameter sniffing). Test with sp_executesql and the same parameters to see the plan production really uses.",
+        "whyAr": "الأبلكيشن بيبعت SQL فيه parameters، وبياخد plan محفوظ معمول على أول قيمة اتشافت (parameter sniffing). اختبر بـ sp_executesql وبنفس الـ parameters عشان تشوف الـ plan اللي production بيستخدمه فعلًا.",
+        "language": "sql"
+      },
+      {
+        "titleEn": "Hiding a scan with SELECT *",
+        "titleAr": "تخبي scan بـ SELECT *",
+        "wrong": "SELECT * FROM Orders\nWHERE CustomerId = @id;\n-- plan: Index Seek + Key Lookup x 5000",
+        "right": "SELECT Id, Total, CreatedAt FROM Orders\nWHERE CustomerId = @id;\n-- index (CustomerId) INCLUDE (Total, CreatedAt)",
+        "whyEn": "SELECT * needs every column, so no index can cover it and each row costs a Key Lookup; above a few thousand rows the optimizer gives up and scans. Select the columns you show and include them in the index.",
+        "whyAr": "الـ SELECT * محتاج كل الأعمدة، فمفيش index يقدر يغطيه وكل صف بيكلّف Key Lookup، وفوق كام ألف صف الـ optimizer بيستسلم ويعمل scan. اختار الأعمدة اللي بتعرضها وضيفها في الـ index.",
+        "language": "sql"
+      }
+    ],
+    "lab": {
+      "minutes": 30,
+      "titleEn": "Diagnose a slow query from its plan",
+      "titleAr": "شخّص query بطيء من الـ plan بتاعه",
+      "goalEn": "Capture the real plan of a slow EF Core query, find the expensive operator, and fix it.",
+      "goalAr": "تجيب الـ plan الحقيقي لـ query بطيء من EF Core، وتلاقي الـ operator الغالي، وتصلّحه.",
+      "stepsEn": [
+        "Take a list endpoint that filters and sorts orders, and print its SQL with ToQueryString or the EF Core log.",
+        "Run that SQL in SSMS through sp_executesql with Include Actual Execution Plan and SET STATISTICS IO ON.",
+        "Find the operator with the highest cost and compare its estimated and actual rows.",
+        "Name the cause: scan, key lookup, sort, or a bad estimate.",
+        "Apply one fix: an index, a narrower Select, or a rewritten predicate, then capture the plan again.",
+        "Save both plans (.sqlplan) and the logical reads before and after in a short note for the pull request."
+      ],
+      "stepsAr": [
+        "خد endpoint بيعرض قايمة طلبات بفلتر وترتيب، واطبع الـ SQL بتاعه بـ ToQueryString أو من الـ log بتاع EF Core.",
+        "شغّل الـ SQL ده في SSMS من خلال sp_executesql ومعاه Include Actual Execution Plan و SET STATISTICS IO ON.",
+        "دوّر على الـ operator اللي تكلفته أعلى وقارن الصفوف المتوقعة بالحقيقية.",
+        "سمّي السبب: scan، ولا key lookup، ولا sort، ولا تقدير غلط.",
+        "طبّق تصليح واحد: index، أو Select أضيق، أو شرط مكتوب تاني، وبعدين هات الـ plan تاني.",
+        "احفظ الـ plans الاتنين (.sqlplan) والـ logical reads قبل وبعد في ملاحظة قصيرة للـ pull request."
+      ],
+      "doneWhenEn": "The expensive operator is gone from the second plan and the note shows the drop in logical reads.",
+      "doneWhenAr": "الـ operator الغالي اختفى من الـ plan التاني، والملاحظة بتبيّن نزول الـ logical reads."
+    },
+    "questions": [
+      {
+        "questionEn": "How do you read an execution plan?",
+        "questionAr": "إزاي تقرا execution plan؟",
+        "answerEn": "In SSMS, data flows from right to left, so I start at the right-most operators. I look for the costliest operator, scans on big tables, key lookups, sorts and spills, and compare estimated to actual rows on each arrow.",
+        "answerAr": "في SSMS الداتا بتمشي من اليمين للشمال، فبابدأ من أقصى يمين. بدوّر على أغلى operator، والـ scans على الجداول الكبيرة، والـ key lookups، والـ sorts والـ spills، وبقارن الصفوف المتوقعة بالحقيقية على كل سهم."
+      },
+      {
+        "questionEn": "What is the difference between estimated and actual plans?",
+        "questionAr": "إيه الفرق بين الـ estimated والـ actual plan؟",
+        "answerEn": "The estimated plan is produced without running the query and contains only the optimizer's guesses. The actual plan runs it and adds real row counts, executions and warnings such as spills, which is what you need to diagnose.",
+        "answerAr": "الـ estimated plan بيتعمل من غير ما الـ query يشتغل وفيه تخمينات الـ optimizer بس. الـ actual plan بيشغّله ويضيف عدد الصفوف الحقيقي وعدد مرات التنفيذ والتحذيرات زي الـ spills، وده اللي محتاجه عشان تشخّص."
+      },
+      {
+        "questionEn": "What is parameter sniffing?",
+        "questionAr": "يعني إيه parameter sniffing؟",
+        "answerEn": "SQL Server compiles a parameterised query using the first parameter values and caches the plan. If later values have very different row counts, the cached plan can be terrible for them. Fixes include OPTION (RECOMPILE) on that query, OPTIMIZE FOR, or better indexes that make one plan good for all values.",
+        "answerAr": "SQL Server بيعمل compile للـ query اللي فيه parameters على أول قيم بتيجي ويحفظ الـ plan. لو القيم اللي بعدها عدد صفوفها مختلف جدًا، الـ plan المحفوظ ممكن يبقى وحش ليها. الحلول: OPTION (RECOMPILE) على الـ query ده، أو OPTIMIZE FOR، أو indexes أحسن تخلي plan واحد كويس لكل القيم."
+      },
+      {
+        "questionEn": "Nested loops, hash match, merge join: when does each appear?",
+        "questionAr": "Nested loops و hash match و merge join: كل واحد بيظهر امتى؟",
+        "answerEn": "Nested loops suit a small outer input with an index on the inner side. Hash match suits large unsorted inputs and needs memory. Merge join needs both inputs sorted on the join key, often from indexes, and is cheap for large sorted sets.",
+        "answerAr": "الـ Nested loops مناسبة لما الجانب الخارجي صغير والجانب الداخلي عليه index. الـ Hash match للمدخلات الكبيرة اللي مش مترتبة ومحتاج ذاكرة. والـ Merge join محتاج المدخلين مترتبين على مفتاح الـ join، غالبًا من indexes، ورخيص للمجموعات الكبيرة المترتبة."
+      },
+      {
+        "questionEn": "A query was fast yesterday and slow today with no code change. What do you check?",
+        "questionAr": "query كان سريع إمبارح وبطيء النهارده من غير تغيير كود. تشوف إيه؟",
+        "answerEn": "Whether the plan changed: Query Store shows plan history and lets me force the good one. Then statistics freshness, parameter sniffing with a new parameter value, data growth, blocking, and whether an index was dropped or fragmented.",
+        "answerAr": "أشوف الـ plan اتغير ولا لأ: الـ Query Store بيوريني تاريخ الـ plans ويخليني أثبّت الكويس. بعدها حداثة الـ statistics، والـ parameter sniffing مع قيمة جديدة، وزيادة الداتا، والـ blocking، وهل فيه index اتشال أو اتفتت."
+      }
+    ],
+    "spokenEn": "An execution plan is the recipe the database chose to answer your query: which tables to read, with which index, in which join order, and where to sort. When a query is slow, the plan tells you why instead of guessing. I always capture the actual plan, not just the estimated one, because it shows real row counts. Then I read from right to left, find the most expensive operator, and look for the usual suspects: a scan on a large table, a key lookup repeated thousands of times, an extra sort, or a huge gap between estimated and actual rows, which points to stale statistics or parameter sniffing. From the app side, I take the real SQL with ToQueryString or the EF Core log and run it with the same parameters. After a fix, I capture the plan again and compare logical reads, so the improvement is measured, not assumed.",
+    "spokenAr": "الـ execution plan هو الوصفة اللي الداتابيز اختارتها عشان تجاوب على الـ query: هتقرا أنهي جداول، وبأنهي index، وبأي ترتيب join، وفين هترتب. لما query يبقى بطيء، الـ plan بيقولك السبب بدل التخمين. أنا دايمًا باخد الـ actual plan مش الـ estimated بس، لأنه بيوريني عدد الصفوف الحقيقي. بعدها بقرا من اليمين للشمال، وألاقي أغلى operator، وأدوّر على المشتبه فيهم المعتادين: scan على جدول كبير، أو key lookup بيتكرر آلاف المرات، أو sort زيادة، أو فرق كبير بين المتوقع والحقيقي. وبعد التصليح باخد الـ plan تاني وأقارن الـ logical reads."
+  }
+]

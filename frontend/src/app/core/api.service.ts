@@ -86,6 +86,7 @@ export class ApiService {
   submission(id: number) { return this.get<M.SubmissionDetail>(`/practice/submissions/${id}`); }
   challenges() { return this.get<M.Challenges>('/challenges'); }
   lessons(topicId: number) { return this.get<M.Lesson[]>(`/topics/${topicId}/lessons`); }
+  deepLayer(topicId: number) { return this.get<M.DeepLayer>(`/topics/${topicId}/deeper`); }
   saveExerciseCriteria(id: number, checked: number[]) { return this.put<M.ExerciseDetail>(`/practice/${id}/criteria`, { checked }); }
 
   // ----- Code Playground -----

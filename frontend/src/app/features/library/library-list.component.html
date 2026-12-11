@@ -37,6 +37,13 @@
   }
 </section>
 
+@if (hours().hours.total > 0) {
+  <section class="card lib-hours" [attr.aria-label]="'phaseHours.note' | t">
+    @if (hours().phase; as p) { <p class="lib-hours-title small">{{ p.order }}. {{ p | loc: 'title' }}</p> }
+    <app-phase-hours [hours]="hours().hours" [label]="hours().phase ? '' : 'phaseHours.allTotal'" />
+  </section>
+}
+
 @if (data.initialLoading()) {
   <div class="card"><app-skeleton [rows]="8" [height]="28" /></div>
 } @else if (data.error()) {

@@ -1,0 +1,150 @@
+[
+  {
+    "topic": "ef-tracking",
+    "scenarioEn": "A product catalogue API serves 3,000 products per page to a mobile app. Memory on the small hosting plan climbs to the limit at lunchtime and the app pool restarts. A memory profile shows thousands of tracked Product entities and their snapshots: every GET loads with tracking, though nothing is ever saved. Switching reads to no-tracking projections drops memory per request by more than half. A week later a support ticket says \"rename does nothing\": someone added AsNoTracking to the edit endpoint too.",
+    "scenarioAr": "API لكتالوج منتجات بيبعت 3000 منتج في الصفحة لتطبيق موبايل. الذاكرة على خطة الاستضافة الصغيرة بتوصل للحد وقت الضهر والـ app pool بيعمل restart. الـ memory profile بيوري آلاف الكيانات Product متتبعة ومعاها نسخها: كل GET بيحمّل بتتبع مع إن مفيش حفظ خالص. لما القراية اتحولت لـ projection من غير تتبع، الذاكرة لكل request نزلت لأقل من النص. وبعد أسبوع جت شكوى إن «تغيير الاسم مش بيعمل حاجة»: حد حط AsNoTracking على endpoint التعديل كمان.",
+    "snippets": [
+      {
+        "titleEn": "What the change tracker remembers",
+        "titleAr": "الـ change tracker بيفتكر إيه",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing var db = new Shop(options);\nvar tracked = db.Customers.ToList();\nConsole.WriteLine($\"tracked after ToList: {db.ChangeTracker.Entries().Count()}\");\n\nusing var db2 = new Shop(options);\nvar readOnly = db2.Customers.AsNoTracking().ToList();\nConsole.WriteLine($\"tracked after AsNoTracking: {db2.ChangeTracker.Entries().Count()}\");\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "tracked after ToList: 3\ntracked after AsNoTracking: 0",
+        "noteEn": "A normal query keeps every entity it returns in the change tracker; AsNoTracking returns the same rows and keeps nothing.",
+        "noteAr": "الاستعلام العادي بيحتفظ بكل كيان بيرجّعه في الـ change tracker. AsNoTracking بيرجّع نفس الصفوف ومبيحتفظش بحاجة."
+      },
+      {
+        "titleEn": "Tracking is what makes SaveChanges work",
+        "titleAr": "التتبع هو اللي بيخلي SaveChanges تشتغل",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing (var db = new Shop(options))\n{\n    var sara = db.Customers.Single(c => c.Name == \"Sara\");\n    sara.Name = \"Sara Ali\";\n    Console.WriteLine($\"state: {db.Entry(sara).State}\");\n    Console.WriteLine($\"rows saved: {db.SaveChanges()}\");\n}\nusing (var db = new Shop(options))\n{\n    var omar = db.Customers.AsNoTracking().Single(c => c.Name == \"Omar\");\n    omar.Name = \"Omar Hassan\";\n    Console.WriteLine($\"rows saved without tracking: {db.SaveChanges()}\");\n}\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "state: Modified\nrows saved: 1\nrows saved without tracking: 0",
+        "noteEn": "EF Core saves only what it tracks. The no-tracking change is lost silently: no error, zero rows saved.",
+        "noteAr": "EF Core بيحفظ اللي بيتتبعه بس. التعديل على كيان مش متتبع بيضيع من غير أي error، وبيتحفظ صفر صفوف."
+      },
+      {
+        "titleEn": "Snapshots cost memory and time",
+        "titleAr": "الـ snapshots ليها تمن في الذاكرة والوقت",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\n\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn).Options;\nusing (var seed = new Shop(options))\n{\n    seed.Database.EnsureCreated();\n    seed.Customers.AddRange(Enumerable.Range(1, 2000).Select(i => new Customer { Name = \"C\" + i }));\n    seed.SaveChanges();\n}\nusing var db = new Shop(options);\ndb.Customers.ToList();\nvar tracked = db.ChangeTracker.Entries().Count();\ndb.ChangeTracker.Clear();\ndb.Customers.AsNoTracking().ToList();\nConsole.WriteLine($\"tracked: {tracked}, then: {db.ChangeTracker.Entries().Count()}\");\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "tracked: 2000, then: 0",
+        "noteEn": "Every tracked entity keeps an original-values snapshot that SaveChanges compares against. For a read-only list of 2,000 rows, that is 2,000 snapshots nobody uses.",
+        "noteAr": "كل كيان متتبع ليه نسخة من قيمه الأصلية بتتقارن وقت SaveChanges. في قايمة للعرض بس فيها 2000 صف، دي 2000 نسخة محدش هيستخدمها."
+      },
+      {
+        "titleEn": "Identity resolution: one object per row",
+        "titleAr": "Identity resolution: كائن واحد لكل صف",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing var db = new Shop(options);\nvar a = db.Orders.Include(o => o.Customer).AsNoTracking().ToList();\nConsole.WriteLine($\"no tracking, same customer twice: {ReferenceEquals(a[0].Customer, a[1].Customer)}\");\nvar b = db.Orders.Include(o => o.Customer).AsNoTrackingWithIdentityResolution().ToList();\nConsole.WriteLine($\"with identity resolution: {ReferenceEquals(b[0].Customer, b[1].Customer)}\");\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public Customer Customer { get; set; } = null!; public int Total { get; set; } }",
+        "output": "no tracking, same customer twice: False\nwith identity resolution: True",
+        "noteEn": "Sara's two orders point at two different Sara objects with plain AsNoTracking. If your code compares references or builds a graph, use AsNoTrackingWithIdentityResolution.",
+        "noteAr": "مع AsNoTracking العادي، طلبين سارة بيشاوروا على كائنين مختلفين لسارة. لو الكود بيقارن references أو بيبني graph، استخدم AsNoTrackingWithIdentityResolution."
+      },
+      {
+        "titleEn": "No-tracking by default for a read-only context",
+        "titleAr": "خلي الـ context كله من غير تتبع",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nvar readOptions = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking).Options;\nusing var db = new Shop(readOptions);\nvar list = db.Customers.ToList();\nConsole.WriteLine($\"tracked: {db.ChangeTracker.Entries().Count()}\");\nvar one = db.Customers.AsTracking().First();\nConsole.WriteLine($\"after AsTracking: {db.ChangeTracker.Entries().Count()}\");\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "tracked: 0\nafter AsTracking: 1",
+        "noteEn": "A reporting service can make no-tracking the default and opt in with AsTracking for the one query that writes.",
+        "noteAr": "خدمة التقارير ممكن تخلي الافتراضي من غير تتبع، وتستخدم AsTracking للاستعلام الوحيد اللي بيعدّل."
+      },
+      {
+        "titleEn": "Update without loading: attach and mark",
+        "titleAr": "تعديل من غير تحميل: Attach وعلّم الخاصية",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing (var db = new Shop(options))\n{\n    var dto = new Customer { Id = 2, Name = \"Omar Hassan\" };\n    db.Customers.Attach(dto);\n    db.Entry(dto).Property(c => c.Name).IsModified = true;\n    queries = 0;\n    db.SaveChanges();\n    Console.WriteLine($\"queries to update: {queries}\");\n}\nusing (var db = new Shop(options))\n    Console.WriteLine(db.Customers.AsNoTracking().Single(c => c.Id == 2).Name);\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "queries to update: 1\nOmar Hassan",
+        "noteEn": "Attaching an object you already have and marking one property sends a single UPDATE, without the SELECT a load would cost.",
+        "noteAr": "لما تعمل Attach لكائن معاك أصلًا وتعلّم خاصية واحدة إنها اتغيرت، بيتبعت UPDATE واحد من غير الـ SELECT اللي التحميل كان هياخده."
+      },
+      {
+        "titleEn": "ExecuteUpdate: no entities at all",
+        "titleAr": "ExecuteUpdate: من غير كيانات خالص",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing var db = new Shop(options);\nvar changed = db.Orders.Where(o => o.Total < 100).ExecuteUpdate(s => s.SetProperty(o => o.Total, o => o.Total + 10));\nConsole.WriteLine($\"rows: {changed}, queries: {queries}, tracked: {db.ChangeTracker.Entries().Count()}\");\nConsole.WriteLine(string.Join(\", \", db.Orders.AsNoTracking().OrderBy(o => o.Id).Select(o => o.Total)));\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "rows: 2, queries: 1, tracked: 0\n120, 90, 55",
+        "noteEn": "For a bulk change, ExecuteUpdate runs one UPDATE in the database and never tracks anything. Entities already tracked are not refreshed, so do not mix it with tracked edits in the same context.",
+        "noteAr": "للتعديل الجماعي، ExecuteUpdate بيعمل UPDATE واحد في الداتابيز ومبيتتبعش حاجة. الكيانات المتتبعة قبلها مش بتتحدث، فمتخلطهوش مع تعديلات متتبعة في نفس الـ context."
+      }
+    ],
+    "mistakes": [
+      {
+        "titleEn": "Editing a no-tracking entity",
+        "titleAr": "تعديل كيان مش متتبع",
+        "wrong": "var c = await db.Customers.AsNoTracking().SingleAsync(x => x.Id == id);\nc.Name = dto.Name;\nawait db.SaveChangesAsync();",
+        "right": "var c = await db.Customers.SingleAsync(x => x.Id == id);\nc.Name = dto.Name;\nawait db.SaveChangesAsync();",
+        "whyEn": "SaveChanges saves zero rows and reports no error. Load with tracking when you plan to change the entity.",
+        "whyAr": "SaveChanges بيحفظ صفر صفوف ومن غير error. حمّل بتتبع لما تكون ناوي تعدّل الكيان."
+      },
+      {
+        "titleEn": "Tracking a read-only list",
+        "titleAr": "تتبع قايمة للعرض بس",
+        "wrong": "public Task<List<Product>> List() =>\n    db.Products.Where(p => p.IsActive).ToListAsync();",
+        "right": "public Task<List<ProductDto>> List() =>\n    db.Products.AsNoTracking().Where(p => p.IsActive)\n      .Select(p => new ProductDto(p.Id, p.Name, p.Price))\n      .ToListAsync();",
+        "whyEn": "A GET endpoint never saves, so tracking only costs memory and CPU. No-tracking plus a projection is the usual shape for reads.",
+        "whyAr": "الـ GET مبيحفظش، فالتتبع تمنه ذاكرة و CPU من غير فايدة. من غير تتبع ومعاه projection ده الشكل المعتاد للقراية."
+      },
+      {
+        "titleEn": "One long-lived DbContext",
+        "titleAr": "DbContext واحد عايش طول عمر الأبلكيشن",
+        "wrong": "builder.Services.AddSingleton<ShopDb>();",
+        "right": "builder.Services.AddDbContext<ShopDb>(o =>\n    o.UseSqlServer(connectionString)); // scoped: one per request",
+        "whyEn": "A singleton context tracks every entity it ever loaded: memory grows, old values go stale, and it is not thread-safe. Keep it scoped to one request.",
+        "whyAr": "الـ context لما يبقى singleton بيتتبع كل كيان حمّله في حياته: الذاكرة بتكبر، والقيم بتبقى قديمة، وهو مش thread-safe. خليه scoped لكل request."
+      }
+    ],
+    "lab": {
+      "minutes": 25,
+      "titleEn": "Split reads from writes in a small service",
+      "titleAr": "افصل القراية عن الكتابة في service صغيرة",
+      "goalEn": "Measure what tracking costs, then make every read no-tracking without breaking a single save.",
+      "goalAr": "تقيس تمن التتبع، وبعدين تخلي كل القراية من غير تتبع من غير ما تبوّظ أي حفظ.",
+      "stepsEn": [
+        "Seed 5,000 customers in SQLite in-memory, as in snippet 3.",
+        "Time ToList() with and without AsNoTracking using Stopwatch, three runs each, and note ChangeTracker.Entries().Count().",
+        "Write a CustomerService with List(), Get(id) and Rename(id, name).",
+        "Make List() and Get(id) no-tracking with a projection to a record DTO.",
+        "Write Rename twice: once by loading with tracking, once with ExecuteUpdate; print the query count of each.",
+        "Add a check that Rename really changed the row by reading it back with a new context."
+      ],
+      "stepsAr": [
+        "اعمل seed لـ 5000 عميل في SQLite in-memory زي المثال 3.",
+        "قيس ToList() بـ AsNoTracking ومن غيره بـ Stopwatch، 3 مرات لكل واحد، واكتب ChangeTracker.Entries().Count().",
+        "اكتب CustomerService فيها List() و Get(id) و Rename(id, name).",
+        "خلي List() و Get(id) من غير تتبع ومعاهم projection لـ record DTO.",
+        "اكتب Rename مرتين: مرة بتحميل متتبع، ومرة بـ ExecuteUpdate، واطبع عدد الاستعلامات لكل واحدة.",
+        "ضيف check إن Rename غيّرت الصف فعلًا، بإنك تقراه تاني بـ context جديد."
+      ],
+      "doneWhenEn": "Reads track nothing, both Rename versions change the row, and you can say how many queries each one costs.",
+      "doneWhenAr": "القراية مبتتتبعش حاجة، ونسختين Rename بيغيروا الصف، وتقدر تقول كل واحدة بتاخد كام استعلام."
+    },
+    "questions": [
+      {
+        "questionEn": "What does the change tracker do?",
+        "questionAr": "الـ change tracker بيعمل إيه؟",
+        "answerEn": "It keeps every entity a context loaded or attached, with a snapshot of its original values. On SaveChanges it compares current values to the snapshots and writes INSERT, UPDATE or DELETE for what changed.",
+        "answerAr": "بيحتفظ بكل كيان الـ context حمّله أو عمله Attach، ومعاه نسخة من قيمه الأصلية. وقت SaveChanges بيقارن القيم الحالية بالنسخ ويكتب INSERT أو UPDATE أو DELETE للي اتغير."
+      },
+      {
+        "questionEn": "When do you use AsNoTracking?",
+        "questionAr": "إمتى تستخدم AsNoTracking؟",
+        "answerEn": "For any query whose results will not be changed and saved by that context: lists, details pages, reports, exports. It saves memory and the snapshot work, and with a projection it is often unnecessary because DTOs are never tracked.",
+        "answerAr": "لأي استعلام نتيجته مش هتتعدل وتتحفظ بنفس الـ context: القوايم، وصفحات التفاصيل، والتقارير، والتصدير. بيوفر ذاكرة وشغل النسخ، ومع projection مش محتاجه لأن الـ DTOs مبتتتبعش أصلًا."
+      },
+      {
+        "questionEn": "What is identity resolution and when does no-tracking lose it?",
+        "questionAr": "يعني إيه identity resolution وإمتى بيضيع من غير تتبع؟",
+        "answerEn": "With tracking, one database row is one object in the context. Plain AsNoTracking can return several objects for the same row when it appears more than once in a result, for example the same customer on several orders. AsNoTrackingWithIdentityResolution keeps one object per row without tracking.",
+        "answerAr": "مع التتبع، كل صف في الداتابيز بيبقى كائن واحد في الـ context. AsNoTracking العادي ممكن يرجّع كذا كائن لنفس الصف لو ظهر أكتر من مرة، زي نفس العميل على كذا طلب. AsNoTrackingWithIdentityResolution بيخلي كائن واحد لكل صف من غير تتبع."
+      },
+      {
+        "questionEn": "Why is DbContext registered as scoped?",
+        "questionAr": "ليه الـ DbContext بيتسجل scoped؟",
+        "answerEn": "A context is a unit of work: it is not thread-safe and its tracker grows with every entity it loads. Scoped gives each request its own short-lived context, so state never leaks between users and memory is released at the end of the request.",
+        "answerAr": "الـ context وحدة شغل: مش thread-safe والـ tracker بتاعه بيكبر مع كل كيان. الـ scoped بيدي كل request context قصير العمر، فالحالة مبتسربش بين المستخدمين والذاكرة بتتساب في آخر الـ request."
+      },
+      {
+        "questionEn": "ExecuteUpdate or load-change-save?",
+        "questionAr": "ExecuteUpdate ولا تحميل وتعديل وحفظ؟",
+        "answerEn": "ExecuteUpdate for bulk or simple set-based changes: one statement, no entities, no tracking. Load-change-save when business rules on the entity must run, when you need concurrency tokens checked per entity, or when the change touches related entities.",
+        "answerAr": "ExecuteUpdate للتعديلات الجماعية أو البسيطة: جملة واحدة من غير كيانات ولا تتبع. والتحميل والتعديل والحفظ لما في قواعد business على الكيان لازم تشتغل، أو محتاج concurrency token يتراجع لكل كيان، أو التعديل بيلمس كيانات مرتبطة."
+      }
+    ],
+    "spokenEn": "Every entity a DbContext loads is tracked by default. The change tracker keeps the entity and a snapshot of its original values, and when you call SaveChanges it compares them and writes only what changed. That is what makes editing easy, but it costs memory and time, and a read-only page pays that cost for nothing. So reads use AsNoTracking, or better, a projection to a DTO, which is never tracked. Writes load with tracking, change the entity and save. Two traps: if you change an entity you loaded with AsNoTracking, SaveChanges silently saves nothing; and plain no-tracking can give you two objects for the same row, so use identity resolution if you compare references. For bulk changes, ExecuteUpdate skips entities completely. And keep the context scoped to one request, so the tracker never grows forever.",
+    "spokenAr": "كل كيان الـ DbContext بيحمّله بيتتبع بشكل افتراضي. الـ change tracker بيحتفظ بالكيان ونسخة من قيمه الأصلية، ولما تنادي SaveChanges بيقارن ويكتب اللي اتغير بس. ده اللي بيسهّل التعديل، بس ليه تمن في الذاكرة والوقت، وصفحة العرض بتدفعه على الفاضي. فالقراية تبقى AsNoTracking، أو أحسن projection لـ DTO لأنه مبيتتتبعش. والكتابة تحمّل بتتبع وتعدّل وتحفظ. خلي بالك من فخين: لو عدّلت كيان محمّل بـ AsNoTracking، الحفظ مش هيعمل حاجة ومن غير error. والتاني إن من غير تتبع ممكن ياخد كائنين لنفس الصف. وللتعديل الجماعي فيه ExecuteUpdate، وخلي الـ context scoped لكل request."
+  }
+]

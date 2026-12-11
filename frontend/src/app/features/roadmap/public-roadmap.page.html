@@ -13,6 +13,7 @@
         <li><app-icon name="clock" [size]="17" /> {{ 'publicRoadmap.hours' | t: { n: (totalHours() | fmtNum) } }}</li>
       }
     </ul>
+    @if (totalHours() > 0) { <app-phase-hours class="pr-hours" [hours]="totalSplit()" label="phaseHours.allTotal" /> }
     <p class="muted small pr-note"><app-icon name="lock" [size]="14" /> {{ 'publicRoadmap.readOnly' | t }}</p>
     <a routerLink="/sign-up" class="btn btn-primary pr-cta-btn">{{ 'publicRoadmap.ctaButton' | t }}</a>
   </div>
@@ -39,6 +40,7 @@
                   <span class="badge badge-later" [title]="'roadmap.afterFirstJobHint' | t">{{ 'roadmap.afterFirstJob' | t }}</span>
                 }
               </span>
+              @if (phase.hours > 0) { <app-phase-hours class="pr-hours" [hours]="phase.split" /> }
             </span>
             <app-icon name="chevron-down" [size]="18" class="chev" />
           </summary>
