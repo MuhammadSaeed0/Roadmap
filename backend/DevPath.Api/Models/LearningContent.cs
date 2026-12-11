@@ -189,6 +189,15 @@ public class PracticeExercise
     /// <summary>Labels such as "algorithms" and "interview-prep", comma separated (see ExerciseTags).</summary>
     public string? Tags { get; set; }
 
+    /// <summary>Code-reading drills: the name of the file shown in the reader (its text is Code).</summary>
+    public string? ReadingFileName { get; set; }
+    /// <summary>Code-reading drills: the topic (and so the phase) the file comes from.</summary>
+    public int? ReadingSourceTopicId { get; set; }
+    public Topic? ReadingSourceTopic { get; set; }
+    /// <summary>Code-reading drills: the five questions with their answers and line references, as JSON.
+    /// Answers are sent only once the learner has saved an attempt.</summary>
+    public string? ReadingQuestions { get; set; }
+
     /// <summary>Per-user rows, filtered to the signed-in user (at most one).</summary>
     public List<PracticeProgress> ProgressRows { get; set; } = [];
 }
@@ -198,7 +207,8 @@ public static class ExerciseTags
 {
     public const string Algorithms = "algorithms";
     public const string InterviewPrep = "interview-prep";
-    public static readonly IReadOnlySet<string> All = new HashSet<string> { Algorithms, InterviewPrep };
+    public const string CodeReading = "code-reading";
+    public static readonly IReadOnlySet<string> All = new HashSet<string> { Algorithms, InterviewPrep, CodeReading };
 
     public static IReadOnlyList<string> Parse(string? csv) =>
         string.IsNullOrEmpty(csv) ? [] : csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

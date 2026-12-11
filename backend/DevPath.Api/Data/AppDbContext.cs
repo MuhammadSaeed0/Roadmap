@@ -295,6 +295,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
         {
             e.HasIndex(x => x.Key).IsUnique();
             e.HasIndex(x => new { x.Type, x.TopicId });
+            e.Property(x => x.ReadingFileName).HasMaxLength(120);
+            e.HasOne(x => x.ReadingSourceTopic).WithMany().HasForeignKey(x => x.ReadingSourceTopicId)
+                .OnDelete(DeleteBehavior.NoAction);
             e.Property(x => x.Key).HasMaxLength(80);
             e.Property(x => x.TitleEn).HasMaxLength(250);
             e.Property(x => x.TitleAr).HasMaxLength(250);

@@ -158,7 +158,17 @@ public record ExerciseSeed(
     List<string>? BonusEn = null, List<string>? BonusAr = null,
     List<string>? Examples = null, List<string>? ConstraintsEn = null, List<string>? ConstraintsAr = null,
     string? ComplexityEn = null, string? ComplexityAr = null, string? SpokenEn = null, string? SpokenAr = null,
-    List<string>? Tags = null);
+    List<string>? Tags = null, CodeReadingSeed? Reading = null);
+
+/// <summary>A code-reading drill: the file (snippets/practice/{key}.{ext}) and its five questions.</summary>
+public record CodeReadingSeed(string File, string SourceTopic, List<ReadingQuestion> Questions);
+
+/// <summary>One question of a code-reading drill. Lines are the 1-based lines the answer points at.</summary>
+public record ReadingQuestion(string Kind, string QuestionEn, string QuestionAr, string AnswerEn, string AnswerAr, List<int> Lines)
+{
+    /// <summary>The five questions every drill asks, in this order.</summary>
+    public static readonly string[] Kinds = ["what", "breaks", "where", "change", "test"];
+}
 
 public record InterviewSeed(
     string Key, InterviewCategory Category, string Topic, Difficulty Difficulty,

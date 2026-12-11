@@ -12,7 +12,7 @@ export type TaskPriority = 'High' | 'Medium' | 'Low';
 export type ResourceType = 'Documentation' | 'Tutorial' | 'Course' | 'Video' | 'Article' | 'Reference' | 'Tool';
 export type Difficulty = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
 export type VerificationStatus = 'Unverified' | 'Verified' | 'Broken';
-export type ExerciseType = 'Coding' | 'Debugging' | 'Scenario' | 'CodeReview' | 'Conceptual' | 'Practical' | 'MiniProject' | 'FullStack' | 'Challenge';
+export type ExerciseType = 'Coding' | 'Debugging' | 'Scenario' | 'CodeReview' | 'Conceptual' | 'Practical' | 'MiniProject' | 'FullStack' | 'Challenge' | 'CodeReading';
 /** Where an exercise's code runs. Everything runs in the learner's browser. */
 export type ExerciseRunner = 'None' | 'CSharp' | 'Sql' | 'JavaScript' | 'TypeScript' | 'Web' | 'Angular' | 'Python';
 export type WorkspaceKind = 'CSharp' | 'Sql' | 'JavaScript' | 'TypeScript' | 'Web' | 'Angular' | 'Python';
@@ -38,7 +38,8 @@ export const FILTER_SKILLS: SkillArea[] = SKILLS.filter(s => !HIDDEN_FILTER_SKIL
 export const INTERVIEW_CATEGORIES: InterviewCategory[] = ['CSharp', 'DotNet', 'AspNetCore', 'EfCore', 'SqlServer', 'TypeScript', 'Angular', 'RestApi', 'Testing', 'Git', 'FullStackDesign',
   'DataStructures', 'Algorithms', 'ProblemSolving', 'ObjectOrientedDesign', 'SystemDesign', 'Concurrency', 'Behavioral', 'DevOps',
   'Kotlin', 'Android', 'Compose'];
-export const EXERCISE_TYPES: ExerciseType[] = ['Conceptual', 'Coding', 'Debugging', 'Practical', 'MiniProject', 'FullStack', 'Challenge', 'Scenario', 'CodeReview'];
+/** The usual order of the kinds; /practice shows only the kinds the data has (and any new kind after these). */
+export const EXERCISE_TYPES: ExerciseType[] = ['Conceptual', 'Coding', 'Debugging', 'CodeReading', 'Practical', 'MiniProject', 'FullStack', 'Challenge', 'Scenario', 'CodeReview'];
 export const DIFFICULTIES: Difficulty[] = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
 
 export interface PagedResult<T> { items: T[]; page: number; pageSize: number; totalCount: number; totalPages: number; }
@@ -219,6 +220,24 @@ export interface ExerciseDetail {
   examples?: string[]; constraintsEn?: string[]; constraintsAr?: string[];
   /** Algorithm drills: sent only once the solution is revealed. */
   complexityEn?: string | null; complexityAr?: string | null; spokenAnswerEn?: string | null; spokenAnswerAr?: string | null;
+  /** Code-reading drills: the file's name and source, and five questions whose answers arrive after a saved attempt. */
+  reading?: CodeReading | null;
+}
+
+export type ReadingQuestionKind = 'what' | 'breaks' | 'where' | 'change' | 'test';
+
+export interface CodeReading {
+  fileName: string;
+  lineCount: number;
+  source: { topicId: number; topicTitleEn: string; topicTitleAr: string; phaseId: number; phaseTitleEn: string; phaseTitleAr: string } | null;
+  questions: {
+    kind: ReadingQuestionKind; questionEn: string; questionAr: string;
+    /** null until the learner has saved an attempt. */
+    answerEn: string | null; answerAr: string | null; lines: number[] | null;
+  }[];
+  answersUnlocked: boolean;
+  /** The learner's saved answers, one per question. */
+  myAnswers: string[] | null;
 }
 
 export interface PlaygroundProjectSummary {

@@ -87,7 +87,7 @@ describe('Marketing Studio', () => {
   it('keeps the post honest: the real link, both languages, and the numbers the app has', () => {
     for (const post of [POST_AR, POST_EN]) {
       expect(post).toContain(APP_URL);
-      for (const fact of ['15', '186', '250', '100', '66']) expect(post, fact).toContain(fact);
+      for (const fact of ['15', '186', '300', '100', '66']) expect(post, fact).toContain(fact);
     }
     expect(/[؀-ۿ]/.test(POST_AR)).toBe(true);
     // Arabic lines carry a left-to-right mark next to .NET and C# so Facebook keeps them readable.

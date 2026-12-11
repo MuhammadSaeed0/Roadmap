@@ -12,6 +12,7 @@ import { CodeBlockComponent } from '../../shared/code-block.component';
 import { IconComponent } from '../../shared/icon.component';
 import { IdeComponent, TestSummary } from '../../shared/ide/ide.component';
 import { ErrorStateComponent, SkeletonComponent } from '../../shared/ui.components';
+import { CodeReadingDrillComponent } from './code-reading-drill.component';
 import { TYPE_ICONS } from './practice.page';
 
 const RUNNER_KIND: Record<Exclude<ExerciseRunner, 'None'>, WorkspaceKind> = {
@@ -42,7 +43,7 @@ const CODE_LANGUAGE: Record<string, string> = { cs: 'csharp', ts: 'typescript', 
   selector: 'app-exercise-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, ReactiveFormsModule, IconComponent, TranslatePipe, LocalizePipe, DurationPipe, FormatDatePipe,
-    CodeBlockComponent, SkeletonComponent, ErrorStateComponent, IdeComponent],
+    CodeBlockComponent, SkeletonComponent, ErrorStateComponent, IdeComponent, CodeReadingDrillComponent],
   templateUrl: './exercise-detail.page.html',
 })
 export default class ExerciseDetailPage {
@@ -156,6 +157,11 @@ export default class ExerciseDetailPage {
     if (this.answer.invalid || !this.answer.value.trim()) { this.answer.markAsTouched(); return; }
     void this.run(() => this.api.saveAttempt(Number(this.id()), this.answer.value), 'practice.attemptSaved');
     this.answer.markAsPristine();
+  }
+
+  /** A code-reading drill saves its five answers as one JSON attempt; the explained answers come back with it. */
+  protected saveReading(answers: string[]): void {
+    void this.run(() => this.api.saveAttempt(Number(this.id()), JSON.stringify(answers)), 'codeReading.saved');
   }
 
   protected async onFilesChanged(files: WorkspaceFile[]): Promise<void> {

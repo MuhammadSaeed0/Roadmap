@@ -55,7 +55,9 @@
         }
         <h2 class="section-title"><app-icon name="info" /> {{ 'practice.problem' | t }}</h2>
         <p class="prose pre-line">{{ d | loc: 'problem' }}</p>
-        @if (d.code && !hasWorkspace()) { <app-code-block [code]="d.code" [language]="d.codeLanguage" /> }
+        @if (d.reading; as reading) {
+          <app-code-reading-drill [reading]="reading" [code]="d.code ?? ''" [language]="d.codeLanguage" [busy]="busy()" (save)="saveReading($event)" />
+        } @else if (d.code && !hasWorkspace()) { <app-code-block [code]="d.code" [language]="d.codeLanguage" /> }
         @if (d.examples?.length) {
           <h3 class="sub-title">{{ 'practice.examples' | t }}</h3>
           <ul class="example-list">@for (x of d.examples; track $index) { <li><code dir="ltr">{{ x }}</code></li> }</ul>
@@ -106,6 +108,7 @@
     }
 
     <div class="exercise-extras">
+      @if (!d.reading) {
       <section class="card content-section" data-tour="exercise-attempt">
         <h2 class="section-title"><app-icon name="edit" /> {{ (hasWorkspace() ? 'practice.yourNotes' : 'practice.yourAttempt') | t }}</h2>
         @if (hasWorkspace()) { <p class="small muted">{{ 'practice.notesHint' | t }}</p> }
@@ -117,6 +120,7 @@
           <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="saveAttempt()"><app-icon name="check" [size]="15" /> {{ 'practice.saveAttempt' | t }}</button>
         </div>
       </section>
+      }
 
       @if (history().length > 0) {
         <section class="card" aria-labelledby="subs-h">
@@ -180,7 +184,7 @@
           <p class="small muted">{{ 'practice.scoreNote' | t }}</p>
         }
         @if (d.summary.status !== 'Completed') {
-          <button type="button" class="btn btn-primary btn-block" [disabled]="busy()" (click)="complete()"><app-icon name="check-circle" [size]="15" /> {{ 'practice.markCompleted' | t }}</button>
+          <button type="button" class="btn btn-primary btn-block" [disabled]="busy() || (!!d.reading && !tried())" (click)="complete()"><app-icon name="check-circle" [size]="15" /> {{ 'practice.markCompleted' | t }}</button>
         } @else {
           <p class="success-text"><app-icon name="check-circle" /> {{ 'practice.completed' | t }} · {{ d.completedAt | fmtDate }}</p>
         }

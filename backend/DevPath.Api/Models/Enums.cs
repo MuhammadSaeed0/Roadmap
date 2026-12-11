@@ -101,7 +101,9 @@ public enum ExerciseType
     /// <summary>An integrated challenge that combines several technologies of the roadmap.</summary>
     FullStack,
     /// <summary>An advanced, open-ended problem.</summary>
-    Challenge
+    Challenge,
+    /// <summary>Read a realistic file and answer five questions about it; nothing to write or run.</summary>
+    CodeReading
 }
 
 /// <summary>Where an exercise's code can run. Everything runs in the learner's browser, never on the server.</summary>

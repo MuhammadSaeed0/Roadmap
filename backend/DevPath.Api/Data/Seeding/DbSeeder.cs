@@ -452,6 +452,18 @@ public class DbSeeder(AppDbContext db, ILogger<DbSeeder> logger, IHostEnvironmen
             e.SpokenAnswerEn = s.SpokenEn ?? "";
             e.SpokenAnswerAr = s.SpokenAr ?? "";
             e.Tags = s.Tags is { Count: > 0 } ? string.Join(',', s.Tags) : null;
+            e.ReadingFileName = s.Reading?.File;
+            e.ReadingSourceTopicId = s.Reading is null ? null : topics[s.Reading.SourceTopic].Id;
+            e.ReadingQuestions = s.Reading is null ? null : JsonSerializer.Serialize(s.Reading.Questions, DeepLayerJson);
+            if (s.Reading is not null)
+            {
+                // The file is read from snippets/practice/{key}.{ext}; every line reference must exist in it.
+                var lineCount = e.Code?.Split('\n').Length
+                    ?? throw new InvalidOperationException($"Code-reading drill '{s.Key}' has no file in snippets/practice");
+                var bad = s.Reading.Questions.SelectMany(q => q.Lines).Where(l => l < 1 || l > lineCount).ToList();
+                if (bad.Count > 0)
+                    throw new InvalidOperationException($"Code-reading drill '{s.Key}' points at lines {string.Join(", ", bad)} of a {lineCount}-line file");
+            }
         }
         await db.SaveChangesAsync(ct);
     }
@@ -904,6 +916,19 @@ public class SeedContent
                 errors.Add($"SQL exercise '{e.Key}' needs a dataset: {string.Join(", ", SqlDatasets)}");
             if (e.Type == ExerciseType.FullStack && (e.Technologies is not { Count: >= 2 } || e.AcceptanceEn is not { Count: > 0 }))
                 errors.Add($"Full-stack challenge '{e.Key}' needs at least two technologies and acceptance criteria");
+            if ((e.Type == ExerciseType.CodeReading) != (e.Reading is not null))
+                errors.Add($"Exercise '{e.Key}': a code-reading drill needs a 'reading' block, and only code-reading drills have one");
+            if (e.Reading is { } r)
+            {
+                Ref(r.SourceTopic, $"Code-reading drill '{e.Key}'");
+                if (string.IsNullOrWhiteSpace(r.File) || r.File.Contains('/') || r.File.Contains('\\'))
+                    errors.Add($"Code-reading drill '{e.Key}' needs a plain file name");
+                if (!r.Questions.Select(q => q.Kind).SequenceEqual(ReadingQuestion.Kinds))
+                    errors.Add($"Code-reading drill '{e.Key}' must ask the five questions in order: {string.Join(", ", ReadingQuestion.Kinds)}");
+                foreach (var q in r.Questions)
+                    if (new[] { q.QuestionEn, q.QuestionAr, q.AnswerEn, q.AnswerAr }.Any(string.IsNullOrWhiteSpace) || q.Lines.Count == 0)
+                        errors.Add($"Code-reading drill '{e.Key}' has a '{q.Kind}' question without text, an answer or line references");
+            }
         }
         foreach (var q in Interviews) Ref(q.Topic, $"Interview question '{q.Key}'");
         foreach (var (slug, videos) in Videos)
