@@ -110,6 +110,25 @@ describe('Interview preparation', () => {
     expect([...el.querySelectorAll('.qa-q')].map(q => q.textContent)).toEqual(['Question 2', 'Question 3']);
   });
 
+  it('hides every count that would show zero', async () => {
+    const { api, pages } = fakeApi(all);
+    api.interviewCounts = vi.fn(() => Promise.resolve([
+      { category: 'CSharp', total: 3, confident: 0, partial: 0, needReview: 0 },
+      { category: 'Angular', total: 0, confident: 0, partial: 0, needReview: 0 },
+    ]));
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ApiService, useValue: api }] });
+    TestBed.inject(I18nService).lang.set('en');
+    const fixture = TestBed.createComponent(InterviewsPage);
+    fixture.detectChanges();
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(pages.length).toBe(1);
+    expect(el.querySelector('.market-chip')).toBeNull();
+    const counts = [...el.querySelectorAll('.chip-btn .chip-count')].map(c => c.textContent?.trim());
+    expect(counts).toEqual(['3']);
+    expect([...el.querySelectorAll('.category-chips .chip-btn')].map(b => b.textContent?.trim())).toEqual(['All categories', 'C# 3']);
+  });
+
   it('loads twenty questions at a time and the counters on their own', async () => {
     const many = Array.from({ length: 45 }, (_, i) => question(i + 1, 'CSharp', 10, 'Generics'));
     const { fixture, el, api, pages } = await render(vi.fn(), many);

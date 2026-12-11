@@ -25,8 +25,11 @@ import { IconComponent } from '../../shared/icon.component';
     .scale button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   `,
   template: `
-    <section class="card" aria-labelledby="review-h" data-tour="project-review">
-      <h2 id="review-h" class="card-title"><app-icon name="check-circle" /> {{ 'devLevel.review.title' | t }}</h2>
+    <details class="card side-fold" data-tour="project-review">
+      <summary>
+        <h2 id="review-h" class="card-title"><app-icon name="check-circle" /> {{ 'devLevel.review.title' | t }}</h2>
+        <app-icon class="side-fold-chev" name="chevron-down" [size]="16" />
+      </summary>
       <p class="small muted">{{ 'devLevel.review.intro' | t }}</p>
       @if (data.value(); as a) {
         @if (!a.countsTowardsLevel) {
@@ -55,7 +58,7 @@ import { IconComponent } from '../../shared/icon.component';
           <a class="btn btn-ghost btn-sm" routerLink="/skills">{{ 'devLevel.review.seeLevel' | t }}</a>
         </div>
       }
-    </section>
+    </details>
   `,
 })
 export class ProjectReviewComponent {

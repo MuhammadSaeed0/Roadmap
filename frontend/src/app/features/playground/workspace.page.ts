@@ -53,7 +53,7 @@ const DRAFT_PREFIX = 'devpath.playground.draft.';
             <button type="button" class="btn btn-primary btn-sm" (click)="startRename()" data-tour="workspace-save"><app-icon name="check" [size]="14" /> {{ 'playground.saveProject' | t }}</button>
           }
           @if (template()) {
-            <button type="button" class="btn btn-ghost btn-sm" (click)="resetToTemplate()"><app-icon name="refresh" [size]="14" /> {{ 'playground.resetTemplate' | t }}</button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="resetToTemplate()"><app-icon name="refresh" [size]="14" /> {{ (fromExample() ? 'playground.resetExample' : 'playground.resetTemplate') | t }}</button>
           }
           @if (projectId()) {
             <button type="button" class="btn btn-ghost btn-sm" (click)="deleteProject()"><app-icon name="trash" [size]="14" /> {{ 'common.delete' | t }}</button>
@@ -109,6 +109,10 @@ export default class WorkspacePage {
   protected readonly editingName = signal(false);
   protected readonly nameDraft = signal('');
   private latest: WorkspaceFile[] = [];
+  /** What "reset" brings back: the lesson example or guided step the learner opened, else the template. */
+  private startFiles: WorkspaceFile[] = [];
+  /** Whether the workspace started from a lesson example or a guided step (reset then says so). */
+  protected readonly fromExample = signal(false);
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly saveLabel = computed(() => this.i18n.t('playground.saveState.' + this.saveState()));
@@ -126,6 +130,8 @@ export default class WorkspacePage {
                      from: { guide: number; step: number; topic?: number; lesson?: number } = { guide: 0, step: 0 }): Promise<void> {
     this.autoRun.set(false);
     this.fromTopic.set(null);
+    this.fromExample.set(false);
+    this.startFiles = [];
     this.loading.set(true);
     this.failed.set(false);
     try {
@@ -160,6 +166,7 @@ export default class WorkspacePage {
             this.draftKey = `${tpl.key}:guided-${step.id}`;
             this.name.set(`${this.i18n.pick(guide.titleEn, guide.titleAr)} · ${this.i18n.t('guides.step', { n: step.order })}`);
             start = tpl.files.map(f => (f.path === tpl.entry ? { ...f, content: step.code! } : f));
+            this.fromExample.set(true);
           }
         }
         if (from.topic && from.lesson) {
@@ -172,11 +179,13 @@ export default class WorkspacePage {
             // for tables it refers to), so there is data to practise on. Sample-database examples run as written.
             const code = tpl.kind === 'Sql' && !tpl.dataset ? withPracticeData(lesson.code) : lesson.code;
             start = tpl.files.map(f => (f.path === tpl.entry ? { ...f, content: code } : f));
+            this.fromExample.set(true);
             clearDraft(this.draftKey);
             this.fromTopic.set(from.topic);
             this.autoRun.set(true);
           }
         }
+        this.startFiles = start;
         const draft = readDraft(this.draftKey);
         this.latest = draft ?? start;
         this.files.set(this.latest);
@@ -241,9 +250,12 @@ export default class WorkspacePage {
   protected async resetToTemplate(): Promise<void> {
     const tpl = templateByKey(this.template());
     if (!tpl) return;
-    if (!(await this.confirm.ask({ message: this.i18n.t('playground.resetConfirm'), danger: true, confirmText: this.i18n.t('common.reset') }))) return;
-    this.latest = tpl.files;
-    this.files.set(tpl.files.map(f => ({ ...f })));
+    const example = this.fromExample() && this.startFiles.length > 0;
+    const message = this.i18n.t(example ? 'playground.resetExampleConfirm' : 'playground.resetConfirm');
+    if (!(await this.confirm.ask({ message, danger: true, confirmText: this.i18n.t('common.reset') }))) return;
+    const files = example ? this.startFiles : tpl.files;
+    this.latest = files;
+    this.files.set(files.map(f => ({ ...f })));
     this.onChanged(this.latest);
   }
 

@@ -30,13 +30,19 @@
 @if (counts.value(); as stats) {
   <div class="category-chips" data-tour="interviews-categories" role="group" [attr.aria-label]="'interviews.allCategories' | t">
     <button type="button" class="chip chip-btn" [class.active]="category() === ''" (click)="setCategory('')">{{ 'interviews.allCategories' | t }}</button>
-    <button type="button" class="chip chip-btn market-chip" [class.active]="market()" [attr.aria-pressed]="market()" (click)="toggleMarket()">
-      <app-icon name="briefcase" [size]="13" /> {{ 'interviews.fromMarket' | t }} <span class="chip-count">{{ askedIn().size }}</span>
-    </button>
-    @for (c of stats; track c.category) {
-      <button type="button" class="chip chip-btn" [class.active]="category() === c.category" (click)="setCategory(c.category)">
-        {{ 'interviewCategory.' + c.category | t }} <span class="chip-count">{{ c.confident }}/{{ c.total }}</span>
+    @if (askedIn().size > 0 || market()) {
+      <button type="button" class="chip chip-btn market-chip" [class.active]="market()" [attr.aria-pressed]="market()" (click)="toggleMarket()">
+        <app-icon name="briefcase" [size]="13" /> {{ 'interviews.fromMarket' | t }}
+        @if (askedIn().size > 0) { <span class="chip-count">{{ askedIn().size }}</span> }
       </button>
+    }
+    @for (c of stats; track c.category) {
+      @if (c.total > 0 || category() === c.category) {
+        <button type="button" class="chip chip-btn" [class.active]="category() === c.category" (click)="setCategory(c.category)">
+          {{ 'interviewCategory.' + c.category | t }}
+          @if (c.total > 0) { <span class="chip-count">{{ c.confident > 0 ? c.confident + '/' + c.total : c.total }}</span> }
+        </button>
+      }
     }
   </div>
 }
@@ -52,7 +58,7 @@
   <label class="sr-only" for="iq-topic">{{ 'interviews.allTopics' | t }}</label>
   <select id="iq-topic" class="input input-sm topic-filter" (change)="setTopic(+$any($event.target).value)">
     <option value="0" [selected]="topic() === 0">{{ 'interviews.allTopics' | t }}</option>
-    @for (tp of topics(); track tp.id) { <option [value]="tp.id" [selected]="topic() === tp.id">{{ tp | loc: 'title' }} ({{ tp.count }})</option> }
+    @for (tp of topics(); track tp.id) { @if (tp.count > 0 || topic() === tp.id) { <option [value]="tp.id" [selected]="topic() === tp.id">{{ tp | loc: 'title' }} ({{ tp.count }})</option> } }
   </select>
   <label class="sr-only" for="iq-difficulty">{{ 'interviews.anyDifficulty' | t }}</label>
   <select id="iq-difficulty" class="input input-sm" (change)="setDifficulty($any($event.target).value)">

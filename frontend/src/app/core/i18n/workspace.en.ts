@@ -10,7 +10,7 @@ export const workspaceEn = {
     noProjectsHint: 'Open an environment above and choose “Save project” to keep your work in your account.',
     files: '{n} files', updated: 'updated {date}', deleteProject: 'Delete {name}', deleteConfirm: 'Delete the project “{name}”? This can’t be undone.',
     deleted: 'Project deleted', projectName: 'Project name', saveProject: 'Save project', rename: 'Rename project',
-    resetTemplate: 'Reset to template', resetConfirm: 'Replace your files with the original template? Your changes will be lost.',
+    resetTemplate: 'Reset to template', resetExample: 'Reset to the example', resetExampleConfirm: 'Go back to the example as the lesson shows it? Your changes will be lost.', resetConfirm: 'Replace your files with the original template? Your changes will be lost.',
     notFound: 'This project doesn’t exist or the template is unknown.', saved: 'Project saved to your account', saveFailed: 'The project couldn’t be saved. Try again.',
     draftNote: 'This is a draft kept in this browser. Save it as a project to keep it in your account and open it anywhere.',
     saveState: { draft: 'Draft (this browser only)', saving: 'Saving…', saved: 'All changes saved', error: 'Not saved: check your connection' },
