@@ -82,7 +82,23 @@ public record ExerciseDetailDto(
     IReadOnlyList<WorkspaceFileDto>? SavedFiles, int Submissions, int? LastScore, DateTime? LastSubmittedAt,
     IReadOnlyList<int> CheckedCriteria, IReadOnlyList<WorkspaceFileDto>? SolutionFiles,
     IReadOnlyList<string>? Examples = null, IReadOnlyList<string>? ConstraintsEn = null, IReadOnlyList<string>? ConstraintsAr = null,
-    string? ComplexityEn = null, string? ComplexityAr = null, string? SpokenAnswerEn = null, string? SpokenAnswerAr = null);
+    string? ComplexityEn = null, string? ComplexityAr = null, string? SpokenAnswerEn = null, string? SpokenAnswerAr = null,
+    CodeReadingDto? Reading = null);
+
+/// <summary>
+/// A code-reading drill. Answers and their line references stay null until the learner has saved an
+/// attempt (an answer to each of the five questions); MyAnswers is that saved attempt.
+/// </summary>
+public record CodeReadingDto(
+    string FileName, int LineCount, CodeReadingSourceDto? Source,
+    IReadOnlyList<ReadingQuestionDto> Questions, bool AnswersUnlocked, IReadOnlyList<string>? MyAnswers);
+
+/// <summary>Where the file comes from: the topic and its phase.</summary>
+public record CodeReadingSourceDto(int TopicId, string TopicTitleEn, string TopicTitleAr,
+    int PhaseId, string PhaseTitleEn, string PhaseTitleAr);
+
+public record ReadingQuestionDto(string Kind, string QuestionEn, string QuestionAr,
+    string? AnswerEn, string? AnswerAr, IReadOnlyList<int>? Lines);
 
 public record PracticeOverviewDto(
     IReadOnlyList<ExerciseSummaryDto> Exercises, IReadOnlyList<PracticeTypeStatsDto> Stats,

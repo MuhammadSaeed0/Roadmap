@@ -1,4 +1,6 @@
+using System.Text.Json;
 using DevPath.Api.Data;
+using DevPath.Api.Data.Seeding;
 using DevPath.Api.DTOs;
 using DevPath.Api.Models;
 using Microsoft.EntityFrameworkCore;
@@ -111,6 +113,7 @@ public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache c
     public async Task<ExerciseDetailDto> SaveAttemptAsync(int id, string answer, CancellationToken ct)
     {
         var e = await LoadAsync(id, ct);
+        if (e.Type == ExerciseType.CodeReading) answer = ValidReadingAttempt(answer);
         var p = EnsureProgress(e);
         p.UserAnswer = answer.Trim();
         MarkAttempted(p);
@@ -123,7 +126,7 @@ public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache c
     {
         var valid = WorkspaceFiles.Validate(files);
         var e = await LoadAsync(id, ct);
-        if (e.Runner == ExerciseRunner.None && e.StarterFiles is null && e.Code is null)
+        if (e.Type == ExerciseType.CodeReading || (e.Runner == ExerciseRunner.None && e.StarterFiles is null && e.Code is null))
             throw new BusinessRuleException("no_code_workspace", "This exercise has no code to save; write your answer instead.");
         var p = EnsureProgress(e);
         p.SavedFiles = WorkspaceFiles.Serialize(valid);
@@ -224,6 +227,8 @@ public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache c
         }
         else if (status == PracticeStatus.Completed)
         {
+            if (e.Type == ExerciseType.CodeReading && string.IsNullOrWhiteSpace(p.UserAnswer))
+                throw new BusinessRuleException("attempt_required", "Answer the five questions and save your attempt before marking the drill completed.");
             p.CompletedAt ??= now;
         }
         else
@@ -238,7 +243,8 @@ public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache c
 
     private async Task<PracticeExercise> LoadAsync(int id, CancellationToken ct, bool tracking = true)
     {
-        var q = db.PracticeExercises.Include(e => e.Topic).Include(e => e.ProgressRows).AsQueryable();
+        var q = db.PracticeExercises.Include(e => e.Topic).Include(e => e.ProgressRows)
+            .Include(e => e.ReadingSourceTopic).ThenInclude(t => t!.Phase).AsQueryable();
         if (!tracking) q = q.AsNoTracking();
         return await q.SingleOrDefaultAsync(e => e.Id == id, ct) ?? throw new NotFoundException("PracticeExercise", id);
     }
@@ -271,7 +277,8 @@ public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache c
 
     /// <summary>The files the learner starts from: the multi-file starter, or the single code snippet.</summary>
     public static IReadOnlyList<WorkspaceFileDto> StarterFilesOf(PracticeExercise e) =>
-        WorkspaceFiles.Deserialize(e.StarterFiles)
+        e.Type == ExerciseType.CodeReading ? [] // a file to read, never an editor workspace
+        : WorkspaceFiles.Deserialize(e.StarterFiles)
         ?? (e.Code is null ? [] : [new WorkspaceFileDto(DefaultFileName(e.CodeLanguage), e.Code)]);
 
     private static string DefaultFileName(string? language) => language switch
@@ -318,7 +325,42 @@ public class PracticeService(AppDbContext db, TimeProvider clock, ContentCache c
             ProjectService.SplitLines(e.Examples), ProjectService.SplitLines(e.ConstraintsEn), ProjectService.SplitLines(e.ConstraintsAr),
             // The cost of the solution and the spoken answer give the approach away, so they follow the solution's gate.
             showSolution ? e.ComplexityEn : null, showSolution ? e.ComplexityAr : null,
-            showSolution ? e.SpokenAnswerEn : null, showSolution ? e.SpokenAnswerAr : null);
+            showSolution ? e.SpokenAnswerEn : null, showSolution ? e.SpokenAnswerAr : null,
+            ToReading(e, progress));
+    }
+
+    /// <summary>A code-reading attempt is a JSON array with one non-empty answer per question.</summary>
+    private static string ValidReadingAttempt(string answer)
+    {
+        List<string>? answers;
+        try { answers = JsonSerializer.Deserialize<List<string>>(answer); }
+        catch (JsonException) { answers = null; }
+        if (answers is null || answers.Count != ReadingQuestion.Kinds.Length || answers.Any(string.IsNullOrWhiteSpace))
+            throw new RequestValidationException("answer", "reading_answers_required",
+                $"Answer all {ReadingQuestion.Kinds.Length} questions before saving your attempt.");
+        if (answers.Any(a => a.Length > 2000))
+            throw new RequestValidationException("answer", "reading_answer_too_long", "Keep each answer under 2,000 characters.");
+        return JsonSerializer.Serialize(answers.Select(a => a.Trim()));
+    }
+
+    private static CodeReadingDto? ToReading(PracticeExercise e, PracticeProgress? progress)
+    {
+        if (e.Type != ExerciseType.CodeReading || e.ReadingQuestions is null) return null;
+        var questions = JsonSerializer.Deserialize<List<ReadingQuestion>>(e.ReadingQuestions, DbSeeder.DeepLayerJson) ?? [];
+        List<string>? mine = null;
+        if (!string.IsNullOrWhiteSpace(progress?.UserAnswer))
+        {
+            try { mine = JsonSerializer.Deserialize<List<string>>(progress.UserAnswer); }
+            catch (JsonException) { mine = null; }
+        }
+        var unlocked = mine is not null;
+        var source = e.ReadingSourceTopic is { } t
+            ? new CodeReadingSourceDto(t.Id, t.TitleEn, t.TitleAr, t.PhaseId, t.Phase.TitleEn, t.Phase.TitleAr)
+            : null;
+        return new CodeReadingDto(e.ReadingFileName ?? "", e.Code?.Split('\n').Length ?? 0, source,
+            questions.Select(q => new ReadingQuestionDto(q.Kind, q.QuestionEn, q.QuestionAr,
+                unlocked ? q.AnswerEn : null, unlocked ? q.AnswerAr : null, unlocked ? q.Lines : null)).ToList(),
+            unlocked, mine);
     }
 }
 

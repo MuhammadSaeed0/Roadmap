@@ -1,0 +1,918 @@
+[
+  {
+    "key": "read-loyalty-discount",
+    "type": "CodeReading",
+    "topic": "pro-reading-codebases",
+    "difficulty": "Beginner",
+    "minutes": 15,
+    "titleEn": "A discount that never applies",
+    "titleAr": "خصم عمره ما بيتطبق",
+    "problemEn": "A shop gives loyal customers a discount by tier. Read LoyaltyService.cs as if it were your first ticket on the team: nobody has reported a crash, but the finance team says gold customers complain.",
+    "problemAr": "محل بيدّي العملاء القدام خصم حسب المستوى بتاعهم. اقرا LoyaltyService.cs كأنها أول تذكرة ليك في الفريق: محدش بلّغ عن crash، بس فريق الحسابات بيقول إن العملاء الـ gold بيشتكوا.",
+    "expectedEn": "Answer the five questions in your own words, save your attempt, then compare with the explained answers and their line references.",
+    "expectedAr": "جاوب على الأسئلة الخمسة بكلامك، واحفظ محاولتك، وبعدين قارن بالإجابات المشروحة وأرقام السطور بتاعتها.",
+    "hintsEn": [
+      "Work out, on paper, what percent / 100 evaluates to when percent is 10.",
+      "Check the type of every value in the line that computes the discount."
+    ],
+    "hintsAr": [
+      "احسب على ورقة percent / 100 بيطلع كام لما percent يبقى 10.",
+      "شوف نوع كل قيمة في السطر اللي بيحسب الخصم."
+    ],
+    "solutionEn": "Integer division silently turns every percent below 100 into zero. When money math uses an int anywhere, divide by a decimal literal (100m) and test one real example with the expected price.",
+    "solutionAr": "قسمة الأعداد الصحيحة بتحوّل أي نسبة أقل من 100 لصفر من غير ما تقول. لما حساب فلوس يبقى فيه int في أي حتة، اقسم على decimal (100m) واختبر مثال حقيقي بالسعر المتوقع.",
+    "tags": [
+      "code-reading"
+    ],
+    "reading": {
+      "file": "LoyaltyService.cs",
+      "sourceTopic": "cs-operators",
+      "questions": [
+        {
+          "kind": "what",
+          "questionEn": "What does PriceAfterDiscount do, step by step?",
+          "questionAr": "الدالة PriceAfterDiscount بتعمل إيه خطوة بخطوة؟",
+          "answerEn": "It rejects a total of zero or less, finds the customer's tier from their points (line 19), turns the tier into a percent (lines 28), adds 5 in the joining month, computes the discount on line 41 and returns the rounded price on line 42.",
+          "answerAr": "بترفض أي total صفر أو أقل، وبتعرف المستوى من النقط (السطر 19)، وبتحوّل المستوى لنسبة (السطر 28)، وبتزوّد 5 في شهر الاشتراك، وبتحسب الخصم في السطر 41، وترجّع السعر بعد التقريب في السطر 42.",
+          "lines": [
+            19,
+            41,
+            42
+          ]
+        },
+        {
+          "kind": "breaks",
+          "questionEn": "What does the customer pay when a Gold customer (10%) places an order of 1,000 EGP, and why?",
+          "questionAr": "العميل هيدفع كام لما عميل Gold (خصم 10%) يعمل طلب بـ 1,000 جنيه، وليه؟",
+          "answerEn": "They pay the full 1,000. percent is an int, so percent / 100 on line 41 is integer division: 10 / 100 is 0. The discount is 1,000 × 0 = 0, for every tier and every order, without any error.",
+          "answerAr": "هيدفع الـ 1,000 كاملين. المتغير percent نوعه int، فالقسمة percent / 100 في السطر 41 قسمة أعداد صحيحة: 10 / 100 بتطلع 0. الخصم بيبقى 1,000 × 0 = 0 لكل المستويات وكل الطلبات، ومن غير أي error.",
+          "lines": [
+            41
+          ]
+        },
+        {
+          "kind": "where",
+          "questionEn": "Where exactly is the bug? Give the line.",
+          "questionAr": "المشكلة فين بالظبط؟ قول رقم السطر.",
+          "answerEn": "Line 41: (percent / 100) is evaluated first and in int arithmetic. The percent itself is right (line 38); the conversion to a fraction is what loses it.",
+          "answerAr": "السطر 41: الجزء (percent / 100) بيتحسب الأول وبحساب الـ int. النسبة نفسها صح (السطر 38)، اللي بيضيّعها هو تحويلها لكسر.",
+          "lines": [
+            38,
+            41
+          ]
+        },
+        {
+          "kind": "change",
+          "questionEn": "What would you change, and why?",
+          "questionAr": "هتغيّر إيه، وليه؟",
+          "answerEn": "Make the division decimal: orderTotal * percent / 100m, or (percent / 100m). Multiplying first also keeps the money math exact. Keeping percent an int is fine; only the division must not be integer division.",
+          "answerAr": "خلي القسمة decimal: orderTotal * percent / 100m، أو (percent / 100m). لو ضربت الأول حساب الفلوس بيفضل مظبوط. إن percent يفضل int مفيش مشكلة، المهم القسمة ماتبقاش قسمة أعداد صحيحة.",
+          "lines": [
+            41
+          ]
+        },
+        {
+          "kind": "test",
+          "questionEn": "What would you test first?",
+          "questionAr": "هتختبر إيه الأول؟",
+          "answerEn": "A unit test with a fixed TimeProvider: a Gold customer (5,000 points, not their joining month) and 1,000 EGP must pay 900. Then the boundaries of TierOf on line 19: 4,999 and 5,000 points. The first test fails today, which proves the bug.",
+          "answerAr": "unit test ومعاه TimeProvider ثابت: عميل Gold (5,000 نقطة ومش في شهر اشتراكه) وطلب بـ 1,000 لازم يدفع 900. وبعدين حدود TierOf في السطر 19: 4,999 و 5,000 نقطة. أول اختبار هيفشل النهارده، وده دليل على المشكلة.",
+          "lines": [
+            19
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "read-swallowed-exceptions",
+    "type": "CodeReading",
+    "topic": "pro-reading-codebases",
+    "difficulty": "Beginner",
+    "minutes": 15,
+    "titleEn": "Orders that \"do not exist\"",
+    "titleAr": "طلبات «مش موجودة»",
+    "problemEn": "Support says customers open their order page and get \"Order not found\" for orders that are in the database. Read OrdersController.cs and find out how the API answers when something fails.",
+    "problemAr": "الدعم الفني بيقول إن العملاء بيفتحوا صفحة الطلب وبيظهرلهم «الطلب مش موجود» لطلبات موجودة فعلًا في الداتابيز. اقرا OrdersController.cs واعرف الـ API بيرد إزاي لما حاجة تفشل.",
+    "expectedEn": "Answer the five questions in your own words, save your attempt, then compare with the explained answers and their line references.",
+    "expectedAr": "جاوب على الأسئلة الخمسة بكلامك، واحفظ محاولتك، وبعدين قارن بالإجابات المشروحة وأرقام السطور بتاعتها.",
+    "hintsEn": [
+      "For each catch block, ask which exceptions it catches and what the client sees afterwards.",
+      "Compare the status code each action returns with what really happened on the server."
+    ],
+    "hintsAr": [
+      "لكل catch اسأل: بيمسك أنهي exceptions، والعميل بيشوف إيه بعدها؟",
+      "قارن الـ status code اللي كل action بيرجّعه باللي حصل فعلًا على السيرفر."
+    ],
+    "solutionEn": "A catch block decides what the client and your logs will believe. Catch only exceptions you can turn into a precise answer, and let everything else reach one global handler that logs it and returns 500.",
+    "solutionAr": "الـ catch هو اللي بيحدد العميل والـ logs هيصدقوا إيه. امسك بس الـ exceptions اللي تقدر تحولها لرد دقيق، وسيب الباقي يوصل لـ handler عام واحد يسجله ويرجّع 500.",
+    "tags": [
+      "code-reading"
+    ],
+    "reading": {
+      "file": "OrdersController.cs",
+      "sourceTopic": "api-error-handling",
+      "questions": [
+        {
+          "kind": "what",
+          "questionEn": "What does each action return, and when?",
+          "questionAr": "كل action بيرجّع إيه، وامتى؟",
+          "answerEn": "Get returns 200 with the order, or 404 for any exception (lines 35-37). Create returns 201, 400 for validation errors, and 200 with success=false for anything else (line 56). Cancel always returns 204, even when cancelling failed (lines 70-71). Invoice is the only action that lets errors reach the global handler.",
+          "answerAr": "الـ Get بيرجّع 200 ومعاه الطلب، أو 404 لأي exception (السطور 35-37). الـ Create بيرجّع 201، و 400 لأخطاء الـ validation، و 200 ومعاه success=false لأي حاجة تانية (السطر 56). الـ Cancel بيرجّع 204 دايمًا حتى لو الإلغاء فشل (السطور 70-71). والـ Invoice هو الوحيد اللي بيسيب الأخطاء توصل للـ handler العام.",
+          "lines": [
+            35,
+            37,
+            56,
+            70,
+            71
+          ]
+        },
+        {
+          "kind": "breaks",
+          "questionEn": "What does the customer see when the database is slow and the query times out?",
+          "questionAr": "العميل هيشوف إيه لما الداتابيز تبقى بطيئة والـ query يعمل timeout؟",
+          "answerEn": "GetAsync on line 32 throws a timeout exception, the catch on line 35 catches it like any other, and line 37 answers 404 \"Order not found\". The customer thinks the order is gone, nothing is logged, and monitoring sees only harmless 404s.",
+          "answerAr": "الـ GetAsync في السطر 32 بيرمي exception بتاع timeout، والـ catch في السطر 35 بيمسكه زي أي حاجة، والسطر 37 بيرد 404 «Order not found». العميل بيفتكر إن الطلب اتمسح، ومفيش حاجة بتتسجل، والمراقبة بتشوف 404 عادي ملوش أهمية.",
+          "lines": [
+            32,
+            35,
+            37
+          ]
+        },
+        {
+          "kind": "where",
+          "questionEn": "Which lines hide errors? Name all three places.",
+          "questionAr": "أنهي سطور بتخبي الأخطاء؟ قول الأماكن التلاتة.",
+          "answerEn": "Line 35-37: every exception becomes 404. Line 56: a server failure is sent as 200. Lines 70-71: an empty catch, then 204, so a failed cancel looks successful.",
+          "answerAr": "السطور 35-37: أي exception بيتحول لـ 404. السطر 56: فشل السيرفر بيتبعت كـ 200. السطور 70-71: catch فاضي وبعده 204، فالإلغاء اللي فشل بيبان إنه نجح.",
+          "lines": [
+            35,
+            56,
+            70
+          ]
+        },
+        {
+          "kind": "change",
+          "questionEn": "What would you change, and why?",
+          "questionAr": "هتغيّر إيه، وليه؟",
+          "answerEn": "Remove the broad catches. Let the service throw a NotFoundException that a global IExceptionHandler maps to 404, and let unexpected errors become a logged 500 ProblemDetails with a trace id. In Cancel, catch only the specific \"already shipped\" exception and return 409. Never send 200 with success=false.",
+          "answerAr": "شيل الـ catch العامة. خلي الـ service يرمي NotFoundException والـ IExceptionHandler العام يحوله لـ 404، وخلي الأخطاء غير المتوقعة تبقى 500 بصيغة ProblemDetails ومعاها trace id وتتسجل. وفي الـ Cancel امسك بس الـ exception الخاص بـ «اتشحن خلاص» ورجّع 409. ومتبعتش 200 ومعاه success=false أبدًا.",
+          "lines": [
+            35,
+            56,
+            70
+          ]
+        },
+        {
+          "kind": "test",
+          "questionEn": "What would you test first?",
+          "questionAr": "هتختبر إيه الأول؟",
+          "answerEn": "An API test with WebApplicationFactory where IOrderService.GetAsync throws a TimeoutException: the response must be 500, not 404. Then a test where CancelAsync throws for a shipped order: the response must not be 204.",
+          "answerAr": "اختبار API بـ WebApplicationFactory فيه IOrderService.GetAsync بيرمي TimeoutException: الرد لازم يبقى 500 مش 404. وبعدين اختبار فيه CancelAsync بيرمي لطلب اتشحن: الرد مينفعش يبقى 204.",
+          "lines": [
+            32,
+            65
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "read-ef-report-n-plus-one",
+    "type": "CodeReading",
+    "topic": "pro-reading-codebases",
+    "difficulty": "Intermediate",
+    "minutes": 20,
+    "titleEn": "A report that gets slower every month",
+    "titleAr": "تقرير بيبطّأ كل شهر",
+    "problemEn": "The monthly sales report took 2 seconds last year and 40 seconds now. The code has not changed. Read SalesReportService.cs and explain where the time goes.",
+    "problemAr": "تقرير المبيعات الشهري كان بياخد ثانيتين السنة اللي فاتت ودلوقتي بياخد 40 ثانية. الكود ماتغيرش. اقرا SalesReportService.cs واشرح الوقت بيروح فين.",
+    "expectedEn": "Answer the five questions in your own words, save your attempt, then compare with the explained answers and their line references.",
+    "expectedAr": "جاوب على الأسئلة الخمسة بكلامك، واحفظ محاولتك، وبعدين قارن بالإجابات المشروحة وأرقام السطور بتاعتها.",
+    "hintsEn": [
+      "Count the queries: one before the loop, then how many for each customer?",
+      "Look for navigation properties read inside the loop while lazy loading is on."
+    ],
+    "hintsAr": [
+      "عد الـ queries: واحد قبل الـ loop، وبعدين كام واحد لكل عميل؟",
+      "دوّر على navigation properties بتتقري جوه الـ loop والـ lazy loading شغال."
+    ],
+    "solutionEn": "A query inside a loop over query results is the N+1 shape, and lazy loading hides one more. Count the queries, not the lines of code: move the grouping into the database with a projection.",
+    "solutionAr": "query جوه loop على نتايج query تاني هو شكل الـ N+1، والـ lazy loading بيخبي واحد كمان. عد الـ queries مش سطور الكود، وانقل التجميع للداتابيز بـ projection.",
+    "tags": [
+      "code-reading"
+    ],
+    "reading": {
+      "file": "SalesReportService.cs",
+      "sourceTopic": "ef-n-plus-one",
+      "questions": [
+        {
+          "kind": "what",
+          "questionEn": "What does BuildAsync produce?",
+          "questionAr": "الدالة BuildAsync بتطلّع إيه؟",
+          "answerEn": "For one month it loads all active customers (line 26), then for each one loads their orders with lines (line 34), sums the revenue, finds their best-selling product (line 42) and adds a row with their city. It returns the rows and the total revenue.",
+          "answerAr": "لشهر واحد بتجيب كل العملاء النشطين (السطر 26)، وبعدين لكل عميل بتجيب طلباته ومعاها السطور (السطر 34)، وتجمع الإيراد، وتلاقي أكتر منتج اشتراه (السطر 42)، وتضيف صف فيه مدينته. وبترجّع الصفوف وإجمالي الإيراد.",
+          "lines": [
+            26,
+            34,
+            42
+          ]
+        },
+        {
+          "kind": "breaks",
+          "questionEn": "How many queries run when the shop grows from 200 to 5,000 active customers?",
+          "questionAr": "كام query بيتنفذ لما المحل يكبر من 200 لـ 5,000 عميل نشط؟",
+          "answerEn": "One query for the customers, then inside the loop on line 32: one for orders (line 34), one for the top product (line 54) and one lazy load of Address (line 44, because of the proxies on line 96). That is 1 + 3 × 5,000 = 15,001 round trips, versus 601 with 200 customers. Each is fast; together they take tens of seconds.",
+          "answerAr": "query واحد للعملاء، وبعدين جوه الـ loop في السطر 32: واحد للطلبات (السطر 34)، وواحد لأكتر منتج (السطر 54)، وواحد lazy load للـ Address (السطر 44، بسبب الـ proxies في السطر 96). يعني 1 + 3 × 5,000 = 15,001 رحلة للداتابيز، بدل 601 مع 200 عميل. كل واحد سريع، لكن مع بعض بياخدوا عشرات الثواني.",
+          "lines": [
+            32,
+            34,
+            44,
+            54,
+            96
+          ]
+        },
+        {
+          "kind": "where",
+          "questionEn": "Which lines cause the N+1?",
+          "questionAr": "أنهي سطور بتعمل الـ N+1؟",
+          "answerEn": "The loop on line 32 with three queries inside it: line 34 (orders per customer), line 42 → 54 (top product per customer) and line 44 (a hidden lazy-load query for Address).",
+          "answerAr": "الـ loop في السطر 32 وجواه تلات queries: السطر 34 (طلبات كل عميل)، والسطر 42 اللي بينادي 54 (أكتر منتج لكل عميل)، والسطر 44 (query مستخبي بالـ lazy load للـ Address).",
+          "lines": [
+            32,
+            34,
+            42,
+            44
+          ]
+        },
+        {
+          "kind": "change",
+          "questionEn": "What would you change, and why?",
+          "questionAr": "هتغيّر إيه، وليه؟",
+          "answerEn": "Ask the database for the whole report in one or two set-based queries: group OrderLines of the month by customer and project Name, City, order count and revenue in a Select (no Include, no lazy loading). Compute the top product per customer in a second grouped query and join the results in memory. The number of queries no longer grows with the number of customers.",
+          "answerAr": "اطلب التقرير كله من الداتابيز في query أو اتنين على المجموعة كلها: اعمل group لـ OrderLines بتاعة الشهر حسب العميل، واعمل projection للاسم والمدينة وعدد الطلبات والإيراد في Select (من غير Include ولا lazy loading). واحسب أكتر منتج لكل عميل في query تاني فيه group، واربط النتايج في الذاكرة. كده عدد الـ queries مابيزيدش مع عدد العملاء.",
+          "lines": [
+            32
+          ]
+        },
+        {
+          "kind": "test",
+          "questionEn": "What would you test first?",
+          "questionAr": "هتختبر إيه الأول؟",
+          "answerEn": "A test on SQLite in memory that seeds 3 customers with orders and counts executed commands with an interceptor: the report must run a fixed number of queries (for example at most 2) whatever the number of customers, and the totals must match the current output.",
+          "answerAr": "اختبار على SQLite في الذاكرة يحط 3 عملاء ومعاهم طلبات، ويعد الأوامر اللي اتنفذت بـ interceptor: التقرير لازم يشغّل عدد ثابت من الـ queries (مثلًا 2 بالكتير) مهما كان عدد العملاء، والإجماليات لازم تطابق الناتج الحالي.",
+          "lines": [
+            32
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "read-legacy-invoice-coupling",
+    "type": "CodeReading",
+    "topic": "pro-reading-codebases",
+    "difficulty": "Intermediate",
+    "minutes": 20,
+    "titleEn": "The method nobody can test",
+    "titleAr": "الـ method اللي محدش يقدر يختبرها",
+    "problemEn": "InvoiceProcessor.Process runs every night and has never had a test. You are asked to change the late-fee rule. Read the file and judge how safe that change is.",
+    "problemAr": "الـ InvoiceProcessor.Process بيشتغل كل ليلة وعمره ما كان ليه اختبار. مطلوب منك تغيّر قاعدة غرامة التأخير. اقرا الملف وقرر التغيير ده أمان قد إيه.",
+    "expectedEn": "Answer the five questions in your own words, save your attempt, then compare with the explained answers and their line references.",
+    "expectedAr": "جاوب على الأسئلة الخمسة بكلامك، واحفظ محاولتك، وبعدين قارن بالإجابات المشروحة وأرقام السطور بتاعتها.",
+    "hintsEn": [
+      "Try the late-fee rule by hand with a due date and a processing date in two different months.",
+      "List everything the method creates with new or reads from a static class."
+    ],
+    "hintsAr": [
+      "جرّب قاعدة الغرامة بإيدك بميعاد استحقاق وتاريخ معالجة في شهرين مختلفين.",
+      "اكتب كل حاجة الـ method بتعملها بـ new أو بتقراها من static class."
+    ],
+    "solutionEn": "When a method news up its own clock, database, mail server and disk, every bug inside it is also untestable. Extract the rule as a pure function first, test it, then inject the dependencies one by one.",
+    "solutionAr": "لما method تعمل new للساعة والداتابيز وسيرفر الإيميل والديسك بنفسها، أي bug جواها بيبقى مستحيل يتختبر. طلّع القاعدة كدالة pure الأول واختبرها، وبعدين اعمل inject للـ dependencies واحدة واحدة.",
+    "tags": [
+      "code-reading"
+    ],
+    "reading": {
+      "file": "InvoiceProcessor.cs",
+      "sourceTopic": "oop-solid",
+      "questions": [
+        {
+          "kind": "what",
+          "questionEn": "What does Process do for one invoice?",
+          "questionAr": "الـ Process بتعمل إيه لفاتورة واحدة؟",
+          "answerEn": "It reads the connection string from config (line 14), loads the invoice and customer email, stops if paid, computes a late fee of 25 per day up to 500 (line 38), saves the fee and total, emails the customer through SMTP (line 60), writes a copy to a folder on drive C (line 65) and prints a line (line 69).",
+          "answerAr": "بتقرا الـ connection string من الـ config (السطر 14)، وتجيب الفاتورة وإيميل العميل، وتقف لو اتدفعت، وتحسب غرامة 25 لكل يوم لحد 500 (السطر 38)، وتحفظ الغرامة والإجمالي، وتبعت إيميل للعميل بالـ SMTP (السطر 60)، وتكتب نسخة في فولدر على درايف C (السطر 65)، وتطبع سطر (السطر 69).",
+          "lines": [
+            14,
+            38,
+            60,
+            65,
+            69
+          ]
+        },
+        {
+          "kind": "breaks",
+          "questionEn": "What fee is charged when an invoice due on 28 March is processed on 3 April?",
+          "questionAr": "الغرامة هتبقى كام لما فاتورة ميعادها 28 مارس تتعالج يوم 3 أبريل؟",
+          "answerEn": "None. Line 38 subtracts day-of-month numbers: 3 − 28 = −25, so daysLate is negative and no fee is added, although the invoice is 6 days late. The opposite also happens: due 1 March, processed 30 April gives 29 days instead of 60.",
+          "answerAr": "مفيش غرامة. السطر 38 بيطرح رقم اليوم في الشهر: 3 − 28 = −25، فـ daysLate بيطلع سالب ومفيش غرامة بتتضاف، مع إن الفاتورة متأخرة 6 أيام. والعكس كمان بيحصل: ميعادها 1 مارس واتعالجت 30 أبريل يدي 29 يوم بدل 60.",
+          "lines": [
+            38
+          ]
+        },
+        {
+          "kind": "where",
+          "questionEn": "Where is the bug, and which lines make it hard to test?",
+          "questionAr": "المشكلة فين، وأنهي سطور بتخليها صعبة الاختبار؟",
+          "answerEn": "The bug is line 38: .Day ignores months and years; it should be (today − dueDate).Days. It hides because the method creates everything itself: config (line 14), a real SQL connection (line 15), the clock (DateTime.Now on lines 38 and 65), SMTP (line 60) and the file system (line 65). Line 25 also concatenates the id into SQL.",
+          "answerAr": "المشكلة في السطر 38: الـ .Day بيتجاهل الشهور والسنين، والصح (today − dueDate).Days. وهي مستخبية لأن الـ method بتعمل كل حاجة بنفسها: الـ config (السطر 14)، واتصال SQL حقيقي (السطر 15)، والساعة (DateTime.Now في السطور 38 و 65)، والـ SMTP (السطر 60)، والـ file system (السطر 65). والسطر 25 كمان بيلزق الـ id في الـ SQL.",
+          "lines": [
+            14,
+            15,
+            25,
+            38,
+            60,
+            65
+          ]
+        },
+        {
+          "kind": "change",
+          "questionEn": "What would you change first, and why?",
+          "questionAr": "هتغيّر إيه الأول، وليه؟",
+          "answerEn": "First extract the rule into a pure function, LateFee(dueDate, today), and fix it with (today.Date − dueDate.Date).Days. Then make Process an instance class that receives its dependencies through the constructor: an invoice repository, an IEmailSender, a TimeProvider and a file store. Use parameters instead of concatenation on line 25. Small steps, each covered by a test.",
+          "answerAr": "الأول طلّع القاعدة في دالة pure اسمها LateFee(dueDate, today) وصلّحها بـ (today.Date − dueDate.Date).Days. وبعدين حوّل Process لكلاس عادي ياخد الـ dependencies في الـ constructor: repository للفواتير، و IEmailSender، و TimeProvider، ومخزن للملفات. واستخدم parameters بدل اللزق في السطر 25. خطوات صغيرة، وكل واحدة عليها اختبار.",
+          "lines": [
+            25,
+            38
+          ]
+        },
+        {
+          "kind": "test",
+          "questionEn": "What would you test first?",
+          "questionAr": "هتختبر إيه الأول؟",
+          "answerEn": "Characterization tests for LateFee once it is extracted: due 28 March and today 3 April gives 6 days and 150; same day gives 0; 30 days gives the cap of 500; a date across a year end. They pin the rule before any refactoring of the rest.",
+          "answerAr": "characterization tests للـ LateFee بعد ما تطلّعها: ميعادها 28 مارس والنهارده 3 أبريل يدي 6 أيام و 150، ونفس اليوم يدي 0، و 30 يوم يدي الحد الأقصى 500، وتاريخ بيعدّي آخر السنة. الاختبارات دي بتثبت القاعدة قبل أي refactoring لباقي الكود.",
+          "lines": [
+            38
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "read-reminder-job-race",
+    "type": "CodeReading",
+    "topic": "pro-reading-codebases",
+    "difficulty": "Intermediate",
+    "minutes": 25,
+    "titleEn": "Customers get the same reminder twice",
+    "titleAr": "العملاء بيوصلهم نفس التذكير مرتين",
+    "problemEn": "Since the API moved to two instances behind a load balancer, some customers receive every appointment reminder twice. Read ReminderJob.cs and find out how a reminder can be sent twice.",
+    "problemAr": "من ساعة ما الـ API بقى شغال على نسختين ورا load balancer، عملاء كتير بيوصلهم كل تذكير بالمواعيد مرتين. اقرا ReminderJob.cs واعرف إزاي تذكير ممكن يتبعت مرتين.",
+    "expectedEn": "Answer the five questions in your own words, save your attempt, then compare with the explained answers and their line references.",
+    "expectedAr": "جاوب على الأسئلة الخمسة بكلامك، واحفظ محاولتك، وبعدين قارن بالإجابات المشروحة وأرقام السطور بتاعتها.",
+    "hintsEn": [
+      "Imagine two copies of RunOnceAsync running at the same time: what does each one read, and when is a row marked as sent?",
+      "Which objects are shared between the four parallel tasks?"
+    ],
+    "hintsAr": [
+      "تخيل نسختين من RunOnceAsync شغالين في نفس الوقت: كل واحدة بتقرا إيه، وامتى الصف بيتعلّم إنه اتبعت؟",
+      "أنهي objects متشاركة بين الأربع tasks المتوازية؟"
+    ],
+    "solutionEn": "Reading a row, acting on it and marking it later is safe only when one worker exists. With more than one, claim the work atomically first, and keep shared in-memory state thread-safe.",
+    "solutionAr": "إنك تقرا صف وتشتغل عليه وتعلّم عليه بعدين ده آمان بس لو فيه worker واحد. لو أكتر، احجز الشغل بشكل ذري الأول، وخلي أي حالة مشتركة في الذاكرة thread-safe.",
+    "tags": [
+      "code-reading"
+    ],
+    "reading": {
+      "file": "ReminderJob.cs",
+      "sourceTopic": "api-background-jobs",
+      "questions": [
+        {
+          "kind": "what",
+          "questionEn": "What does one run of the job do?",
+          "questionAr": "لفة واحدة من الـ job بتعمل إيه؟",
+          "answerEn": "Every minute it creates a scope, reads appointments in the next 24 hours whose reminder is not sent (line 48), sends one SMS per appointment with up to 4 in parallel (line 60), then marks all of them as sent (line 66) and saves once at the end (line 68).",
+          "answerAr": "كل دقيقة بتعمل scope، وتقرا المواعيد اللي في الـ 24 ساعة الجاية واللي التذكير بتاعها ماتبعتش (السطر 48)، وتبعت SMS لكل ميعاد، لحد 4 مع بعض (السطر 60)، وبعدين تعلّم عليهم كلهم إنهم اتبعتوا (السطر 66) وتحفظ مرة واحدة في الآخر (السطر 68).",
+          "lines": [
+            48,
+            60,
+            66,
+            68
+          ]
+        },
+        {
+          "kind": "breaks",
+          "questionEn": "What happens when two instances of the API run the job at the same minute?",
+          "questionAr": "إيه اللي بيحصل لما نسختين من الـ API يشغّلوا الـ job في نفس الدقيقة؟",
+          "answerEn": "Both instances run line 48 before either reaches line 68, so both read the same unsent appointments and both send every SMS. Nothing stops them: ReminderSent is only written after all the sending, seconds later. The same happens on one instance if a run takes longer than a minute, and if the app crashes before line 68, everything is sent again on restart.",
+          "answerAr": "النسختين بيشغّلوا السطر 48 قبل ما أي واحدة توصل للسطر 68، فالاتنين بيقروا نفس المواعيد اللي ماتبعتتش والاتنين بيبعتوا كل رسالة. مفيش حاجة بتمنعهم: الـ ReminderSent بيتكتب بس بعد كل الإرسال، بعدها بثواني. ونفس الحاجة بتحصل على نسخة واحدة لو اللفة خدت أكتر من دقيقة، ولو الأبلكيشن وقع قبل السطر 68 كله بيتبعت تاني بعد ما يقوم.",
+          "lines": [
+            48,
+            68
+          ]
+        },
+        {
+          "kind": "where",
+          "questionEn": "Which lines create the race? There are two different ones.",
+          "questionAr": "أنهي سطور بتعمل الـ race؟ فيه اتنين مختلفين.",
+          "answerEn": "Between instances: read on line 48, act on line 60, mark much later on lines 66-68; check-then-act with no claim. Inside one run: SentThisRun is a static List (line 10) that four parallel tasks add to on line 61; List<T> is not thread-safe, so the count can be wrong or the Add can throw.",
+          "answerAr": "بين النسختين: القراية في السطر 48، والتنفيذ في السطر 60، والتعليم بعدها بكتير في السطور 66-68، يعني check-then-act من غير ما حد يحجز الصف. وجوه اللفة الواحدة: SentThisRun عبارة عن static List (السطر 10) وأربع tasks متوازية بيضيفوا فيها في السطر 61، والـ List<T> مش thread-safe، فالعدد ممكن يطلع غلط أو الـ Add يرمي exception.",
+          "lines": [
+            10,
+            48,
+            60,
+            61,
+            66,
+            68
+          ]
+        },
+        {
+          "kind": "change",
+          "questionEn": "What would you change, and why?",
+          "questionAr": "هتغيّر إيه، وليه؟",
+          "answerEn": "Claim before sending: an atomic UPDATE that sets a ClaimedBy/ClaimedAt (or status Sending) only where it is still free, using ExecuteUpdateAsync or a concurrency token, then send only the rows this instance claimed and mark each one as sent right after its SMS. Alternatively run the job on one instance with a distributed lock. Replace the static list with a local counter using Interlocked or a ConcurrentBag.",
+          "answerAr": "احجز قبل ما تبعت: UPDATE ذري بيحط ClaimedBy/ClaimedAt (أو status اسمه Sending) بس على الصفوف اللي لسه فاضية، بـ ExecuteUpdateAsync أو concurrency token، وبعدين ابعت بس للصفوف اللي النسخة دي حجزتها، وعلّم على كل واحد إنه اتبعت بعد الرسالة بتاعته على طول. أو شغّل الـ job على نسخة واحدة بـ distributed lock. واستبدل الـ static list بعدّاد محلي بـ Interlocked أو ConcurrentBag.",
+          "lines": [
+            10,
+            48
+          ]
+        },
+        {
+          "kind": "test",
+          "questionEn": "What would you test first?",
+          "questionAr": "هتختبر إيه الأول؟",
+          "answerEn": "An integration test on a real database: create two ReminderJob instances with their own scopes, a fake ISmsSender that records calls and waits a little, run RunOnceAsync on both at the same time with Task.WhenAll, and assert each appointment got exactly one SMS. It fails today.",
+          "answerAr": "اختبار integration على داتابيز حقيقية: اعمل نسختين من ReminderJob كل واحدة ليها scope، و ISmsSender وهمي بيسجّل النداءات ويستنى شوية، وشغّل RunOnceAsync على الاتنين في نفس الوقت بـ Task.WhenAll، واتأكد إن كل ميعاد وصله SMS واحد بالظبط. الاختبار ده هيفشل النهارده.",
+          "lines": [
+            48
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "read-angular-subscription-leak",
+    "type": "CodeReading",
+    "topic": "pro-reading-codebases",
+    "difficulty": "Intermediate",
+    "minutes": 25,
+    "titleEn": "The dashboard that slows the whole tab",
+    "titleAr": "الـ dashboard اللي بيبطّأ التاب كله",
+    "problemEn": "Staff keep the admin panel open all day. By the afternoon the browser tab uses over 1 GB and the network panel shows the same polling request many times a minute. Read the order board component.",
+    "problemAr": "الموظفين بيسيبوا لوحة الإدارة مفتوحة طول اليوم. على الضهر التاب بياخد أكتر من 1 جيجا، والـ network بيبيّن نفس request الـ polling كذا مرة في الدقيقة. اقرا الـ component بتاع لوحة الطلبات.",
+    "expectedEn": "Answer the five questions in your own words, save your attempt, then compare with the explained answers and their line references.",
+    "expectedAr": "جاوب على الأسئلة الخمسة بكلامك، واحفظ محاولتك، وبعدين قارن بالإجابات المشروحة وأرقام السطور بتاعتها.",
+    "hintsEn": [
+      "For each subscribe, ask: does this stream ever complete on its own, and if not, who ends it?",
+      "Compare the subscriptions that use takeUntilDestroyed with the ones that do not."
+    ],
+    "hintsAr": [
+      "لكل subscribe اسأل: الـ stream ده بيخلص لوحده؟ ولو لأ، مين بينهيه؟",
+      "قارن الـ subscriptions اللي بتستخدم takeUntilDestroyed باللي مابتستخدمهاش."
+    ],
+    "solutionEn": "HTTP requests end on their own; intervals, stores and DOM listeners do not. Every subscription to a long-lived source needs an owner that ends it: takeUntilDestroyed, the async pipe or toSignal.",
+    "solutionAr": "الـ HTTP requests بتخلص لوحدها، لكن الـ intervals والـ stores والـ DOM listeners لأ. أي subscription على مصدر عايش طول الوقت محتاج حد مسؤول ينهيه: takeUntilDestroyed أو الـ async pipe أو toSignal.",
+    "tags": [
+      "code-reading"
+    ],
+    "reading": {
+      "file": "order-board.component.ts",
+      "sourceTopic": "ng-rxjs",
+      "questions": [
+        {
+          "kind": "what",
+          "questionEn": "What does ngOnInit set up?",
+          "questionAr": "الـ ngOnInit بيجهّز إيه؟",
+          "answerEn": "Five subscriptions: query params into branch and term (line 54), a 15-second polling loop that reloads the board (lines 61-66), the unread badge (line 68), a redirect when the session ends (line 70) and a global \"r\" shortcut to refresh (line 74).",
+          "answerAr": "خمس subscriptions: بارامترات الـ query في branch و term (السطر 54)، و polling كل 15 ثانية بيعيد تحميل اللوحة (السطور 61-66)، وشارة الإشعارات (السطر 68)، وتحويل لصفحة الدخول لما الجلسة تخلص (السطر 70)، واختصار «r» على الصفحة كلها للتحديث (السطر 74).",
+          "lines": [
+            54,
+            61,
+            68,
+            70,
+            74
+          ]
+        },
+        {
+          "kind": "breaks",
+          "questionEn": "What is running after a staff member opens the board, goes to another page and comes back 20 times?",
+          "questionAr": "إيه اللي شغال بعد ما موظف يفتح اللوحة ويروح صفحة تانية ويرجع 20 مرة؟",
+          "answerEn": "Twenty polling loops, each calling the API every 15 seconds (lines 61-66), plus 20 subscriptions to unread$ and user$ and 20 keydown listeners. They keep the old components in memory, and pressing \"r\" sends 20 requests. Only the query-param and search subscriptions stop, because they use takeUntilDestroyed.",
+          "answerAr": "عشرين polling، كل واحد بينادي الـ API كل 15 ثانية (السطور 61-66)، و 20 subscription على unread$ و user$، و 20 listener على keydown. كلهم ماسكين الـ components القديمة في الذاكرة، ولما تدوس «r» بيتبعت 20 request. اللي بيقفوا بس هما بتوع الـ query params والبحث، لأنهم بيستخدموا takeUntilDestroyed.",
+          "lines": [
+            61,
+            66
+          ]
+        },
+        {
+          "kind": "where",
+          "questionEn": "Which subscriptions leak, by line?",
+          "questionAr": "أنهي subscriptions بتعمل leak، بأرقام السطور؟",
+          "answerEn": "Line 61 (interval never completes), line 68 and line 70 (BehaviorSubjects that live as long as the app, see line 127) and line 74 (a document listener). The HTTP calls on lines 66 and 115 complete by themselves, so they are not leaks on their own.",
+          "answerAr": "السطر 61 (الـ interval عمره ما بيخلص)، والسطور 68 و 70 (BehaviorSubjects عايشين قد الأبلكيشن، شوف السطر 127)، والسطر 74 (listener على الـ document). الـ HTTP calls في السطور 66 و 115 بتخلص لوحدها، فهي مش leak لوحدها.",
+          "lines": [
+            61,
+            68,
+            70,
+            74
+          ]
+        },
+        {
+          "kind": "change",
+          "questionEn": "What would you change, and why?",
+          "questionAr": "هتغيّر إيه، وليه؟",
+          "answerEn": "Add takeUntilDestroyed(this.destroyRef) to every long-lived stream, or better, turn them into signals with toSignal (unread, orders) so Angular owns the subscription. Drive the polling from the query params with switchMap so a new search restarts it, and move the session redirect to a route guard, where it belongs.",
+          "answerAr": "ضيف takeUntilDestroyed(this.destroyRef) لكل stream عايش طول الوقت، أو أحسن تحوّلهم لـ signals بـ toSignal (unread و orders) عشان Angular هو اللي يدير الاشتراك. خلي الـ polling ماشي من الـ query params بـ switchMap عشان أي بحث جديد يبدأه من الأول، وانقل التحويل لصفحة الدخول لـ route guard، ده مكانه الصح.",
+          "lines": [
+            61,
+            68,
+            70,
+            74
+          ]
+        },
+        {
+          "kind": "test",
+          "questionEn": "What would you test first?",
+          "questionAr": "هتختبر إيه الأول؟",
+          "answerEn": "A component test with a fake OrdersApi that counts board() calls and fake timers: create the component, destroy it, advance time by 60 seconds, and assert no new calls. Do the same for unread$: after destroy, emitting a value must not change anything.",
+          "answerAr": "اختبار component ومعاه OrdersApi وهمي بيعد نداءات board() و fake timers: اعمل الـ component، واقفله، وقدّم الوقت 60 ثانية، واتأكد إن مفيش نداءات جديدة. واعمل نفس الحاجة لـ unread$: بعد القفل، أي قيمة جديدة مينفعش تغيّر حاجة.",
+          "lines": [
+            61
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "read-angular-wrong-cache",
+    "type": "CodeReading",
+    "topic": "pro-reading-codebases",
+    "difficulty": "Advanced",
+    "minutes": 25,
+    "titleEn": "Page 2 shows page 1 again",
+    "titleAr": "صفحة 2 بتعرض صفحة 1 تاني",
+    "problemEn": "After a performance fix added caching to the product catalog, testers report that paging and searching \"sometimes\" show old results, and an edited price does not appear until a full reload. Read the service.",
+    "problemAr": "بعد تحسين أداء ضاف cache لكتالوج المنتجات، المختبرين بيقولوا إن الـ paging والبحث «ساعات» بيعرضوا نتايج قديمة، والسعر اللي اتعدل مابيظهرش غير بعد ما الصفحة تتحمل من الأول. اقرا الـ service.",
+    "expectedEn": "Answer the five questions in your own words, save your attempt, then compare with the explained answers and their line references.",
+    "expectedAr": "جاوب على الأسئلة الخمسة بكلامك، واحفظ محاولتك، وبعدين قارن بالإجابات المشروحة وأرقام السطور بتاعتها.",
+    "hintsEn": [
+      "Write down every input that changes the server's answer, then look at the cache key.",
+      "What happens to the cached pages after updatePrice, and after a failed request?"
+    ],
+    "hintsAr": [
+      "اكتب كل مدخل بيغيّر رد السيرفر، وبعدين بص على الـ key بتاع الـ cache.",
+      "إيه اللي بيحصل للصفحات المحفوظة بعد updatePrice، وبعد request فشل؟"
+    ],
+    "solutionEn": "A cache is only correct if its key contains everything that changes the answer and something removes entries when the data changes. Write those two rules down before writing the cache.",
+    "solutionAr": "الـ cache بيبقى صح بس لو الـ key بتاعه فيه كل حاجة بتغيّر الإجابة، وفيه حاجة بتمسح القيم لما الداتا تتغير. اكتب القاعدتين دول قبل ما تكتب الـ cache.",
+    "tags": [
+      "code-reading"
+    ],
+    "reading": {
+      "file": "product-catalog.service.ts",
+      "sourceTopic": "ng-http-client",
+      "questions": [
+        {
+          "kind": "what",
+          "questionEn": "What does list() do on the first call and on later calls?",
+          "questionAr": "الـ list() بتعمل إيه في أول نداء وفي النداءات اللي بعده؟",
+          "answerEn": "On the first call for a key it builds the HTTP request, stores each product in the details map, shares the result with shareReplay (line 54) and saves the observable in the pages map (line 61). Later calls with the same key return the saved observable (line 40), which replays the first response without a new request.",
+          "answerAr": "في أول نداء لـ key معين بتبني الـ HTTP request، وتحط كل منتج في map الـ details، وتشارك النتيجة بـ shareReplay (السطر 54)، وتحفظ الـ observable في map الـ pages (السطر 61). والنداءات اللي بعده بنفس الـ key بترجّع الـ observable المحفوظ (السطر 40)، وده بيعيد أول رد من غير request جديد.",
+          "lines": [
+            40,
+            54,
+            61
+          ]
+        },
+        {
+          "kind": "breaks",
+          "questionEn": "What appears when a user opens Laptops page 1, then Laptops page 2?",
+          "questionAr": "إيه اللي هيظهر لما مستخدم يفتح Laptops صفحة 1، وبعدين Laptops صفحة 2؟",
+          "answerEn": "Page 1 again. The cache key on line 38 is only the category, so page 2 finds the Laptops entry on line 40 and gets page 1's response. The same happens for a different search or sort within the category: the first result wins until the tab is closed (line 137).",
+          "answerAr": "صفحة 1 تاني. الـ key بتاع الـ cache في السطر 38 هو الـ category بس، فصفحة 2 بتلاقي Laptops في السطر 40 وبتاخد رد صفحة 1. ونفس الحاجة لأي بحث أو ترتيب مختلف جوه نفس الـ category: أول نتيجة هي اللي بتكسب لحد ما التاب يتقفل (السطر 137).",
+          "lines": [
+            38,
+            40,
+            137
+          ]
+        },
+        {
+          "kind": "where",
+          "questionEn": "Where are the bugs? Name the lines.",
+          "questionAr": "المشاكل فين؟ قول السطور.",
+          "answerEn": "Line 38: the key ignores page, search and sort. Line 73: updatePrice refreshes the details map but never the cached pages, so lists keep the old price. Also lines 54-61: a failed request is cached too, because the observable is stored before it succeeds, so one network error breaks that category for the whole session.",
+          "answerAr": "السطر 38: الـ key بيتجاهل الـ page والبحث والترتيب. السطر 73: الـ updatePrice بيحدّث map الـ details بس ومابيلمسش الصفحات المحفوظة، فالقوايم بتفضل بالسعر القديم. وكمان السطور 54-61: الـ request اللي فشل بيتحفظ هو كمان، لأن الـ observable بيتحفظ قبل ما ينجح، فـ error واحد في الشبكة بيبوّظ الـ category دي طول الجلسة.",
+          "lines": [
+            38,
+            54,
+            61,
+            73
+          ]
+        },
+        {
+          "kind": "change",
+          "questionEn": "What would you change, and why?",
+          "questionAr": "هتغيّر إيه، وليه؟",
+          "answerEn": "Build the key from every parameter that changes the response: category, page, search and sort, for example JSON of the normalised query. Remove the entry when the request fails (catchError → this.pages.delete(key)). After updatePrice or remove, clear the cached pages (or the affected category). Consider a short time-to-live so lists refresh on their own.",
+          "answerAr": "ابني الـ key من كل بارامتر بيغيّر الرد: category و page و search و sort، مثلًا JSON للـ query بعد ما توحّد شكله. امسح القيمة لما الـ request يفشل (catchError → this.pages.delete(key)). وبعد updatePrice أو remove امسح الصفحات المحفوظة (أو الـ category اللي اتأثرت). وفكّر في مدة صلاحية قصيرة عشان القوايم تتحدث لوحدها.",
+          "lines": [
+            38,
+            73
+          ]
+        },
+        {
+          "kind": "test",
+          "questionEn": "What would you test first?",
+          "questionAr": "هتختبر إيه الأول؟",
+          "answerEn": "With HttpTestingController: call list for Laptops page 1, then page 2, and expect two requests with page=1 and page=2. Then: call list, flush an error, call list again and expect a new request. Then: updatePrice, call list again and expect a fresh request or the new price.",
+          "answerAr": "بـ HttpTestingController: نادي list لـ Laptops صفحة 1 وبعدين صفحة 2، واتوقع اتنين requests فيهم page=1 و page=2. وبعدين: نادي list، ورجّع error، ونادي list تاني واتوقع request جديد. وبعدين: updatePrice ونادي list تاني واتوقع request جديد أو السعر الجديد.",
+          "lines": [
+            38
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "read-ts-type-hole",
+    "type": "CodeReading",
+    "topic": "pro-reading-codebases",
+    "difficulty": "Advanced",
+    "minutes": 25,
+    "titleEn": "Next page goes to page 21",
+    "titleAr": "الصفحة الجاية بتروح لصفحة 21",
+    "problemEn": "A shared utility turns the URL query string into typed list filters and back. The compiler is happy and there are no any types, yet users report that \"Next\" jumps from page 2 to page 21. Read list-query.ts.",
+    "problemAr": "utility مشترك بيحوّل الـ query string بتاع الـ URL لفلاتر typed ويرجّعها تاني. الـ compiler مبسوط ومفيش أي any، ومع ذلك المستخدمين بيقولوا إن «التالي» بينط من صفحة 2 لصفحة 21. اقرا list-query.ts.",
+    "expectedEn": "Answer the five questions in your own words, save your attempt, then compare with the explained answers and their line references.",
+    "expectedAr": "جاوب على الأسئلة الخمسة بكلامك، واحفظ محاولتك، وبعدين قارن بالإجابات المشروحة وأرقام السطور بتاعتها.",
+    "hintsEn": [
+      "What is the runtime type of every value URLSearchParams gives you?",
+      "Find the place where the compiler is told what a value is instead of checking it."
+    ],
+    "hintsAr": [
+      "كل قيمة بيدهالك URLSearchParams نوعها إيه وقت التشغيل؟",
+      "دوّر على المكان اللي فيه الـ compiler اتقاله القيمة نوعها إيه بدل ما يتفحص."
+    ],
+    "solutionEn": "A cast is a promise the compiler cannot check. Data from the URL, storage or the network starts as unknown; parse it field by field, and the types become true instead of hopeful.",
+    "solutionAr": "الـ cast وعد الـ compiler مايقدرش يتأكد منه. الداتا اللي جاية من الـ URL أو التخزين أو الشبكة بتبدأ unknown، حلّلها حقل حقل، والـ types هتبقى حقيقية مش أمنيات.",
+    "tags": [
+      "code-reading"
+    ],
+    "reading": {
+      "file": "list-query.ts",
+      "sourceTopic": "ts-narrowing",
+      "questions": [
+        {
+          "kind": "what",
+          "questionEn": "What do parseQuery and nextPage do?",
+          "questionAr": "الـ parseQuery و nextPage بيعملوا إيه؟",
+          "answerEn": "parseQuery copies every query-string parameter into a Record<string, string>, then spreads it over the defaults and tells the compiler the result is a ListQuery (line 29). nextPage returns a copy with page + 1 (line 34); toQueryString turns a query back into a URL, leaving default values out.",
+          "answerAr": "الـ parseQuery بتنسخ كل بارامتر في الـ query string في Record<string, string>، وبعدين تفرده فوق القيم الافتراضية وتقول للـ compiler إن النتيجة ListQuery (السطر 29). والـ nextPage بترجّع نسخة فيها page + 1 (السطر 34)، والـ toQueryString بترجّع الـ query لـ URL من غير القيم الافتراضية.",
+          "lines": [
+            29,
+            34
+          ]
+        },
+        {
+          "kind": "breaks",
+          "questionEn": "What happens when the page is opened from the link /orders?page=2&status=Pending and the user clicks Next?",
+          "questionAr": "إيه اللي بيحصل لما الصفحة تتفتح من اللينك /orders?page=2&status=Pending والمستخدم يدوس التالي؟",
+          "answerEn": "parseQuery returns page as the string \"2\", although the type says number. On line 34, \"2\" + 1 is string concatenation, so page becomes \"21\" and the link goes to page 21. previousPage happens to work, because \"2\" − 1 converts to a number (line 38), and firstItem gives the right number for the same reason (line 72) — which is why the bug was hard to see.",
+          "answerAr": "الـ parseQuery بترجّع page كـ string قيمته \"2\"، مع إن النوع بيقول number. في السطر 34، \"2\" + 1 بيبقى لزق strings، فالـ page بيبقى \"21\" واللينك بيروح لصفحة 21. والـ previousPage بالصدفة شغالة، لأن \"2\" − 1 بيتحول لرقم (السطر 38)، والـ firstItem بيدي رقم صح لنفس السبب (السطر 72)، وعشان كده الـ bug كان صعب يبان.",
+          "lines": [
+            34,
+            38,
+            72
+          ]
+        },
+        {
+          "kind": "where",
+          "questionEn": "Where is the type hole?",
+          "questionAr": "الثغرة في الـ types فين؟",
+          "answerEn": "Line 29: \"raw as unknown as Partial<ListQuery>\" turns any string map into the type the compiler wants. No value is checked or converted, so page, pageSize and status can be any string, and an unknown status such as \"Lost\" also passes. strict mode cannot help after a double cast.",
+          "answerAr": "السطر 29: «raw as unknown as Partial<ListQuery>» بيحوّل أي map من strings للنوع اللي الـ compiler عايزه. مفيش ولا قيمة بتتفحص أو تتحول، فالـ page والـ pageSize والـ status ممكن يبقوا أي string، وحالة مش موجودة زي \"Lost\" بتعدّي كمان. والـ strict mode مايقدرش يساعد بعد cast مزدوج.",
+          "lines": [
+            29
+          ]
+        },
+        {
+          "kind": "change",
+          "questionEn": "What would you change, and why?",
+          "questionAr": "هتغيّر إيه، وليه؟",
+          "answerEn": "Parse each field explicitly: page = positive integer from Number(params.get(\"page\")), falling back to 1; pageSize clamped to an allowed list; status kept only if isStatus(value); direction only \"asc\" or \"desc\". Build the result without any cast, so the compiler checks every field. The same rule applies to JSON.parse and API responses: validate, don't assert.",
+          "answerAr": "حلّل كل حقل لوحده: page = رقم صحيح موجب من Number(params.get(\"page\")) ولو مش صالح يبقى 1، و pageSize جوه قايمة القيم المسموحة، و status يتساب بس لو isStatus(value)، و direction يا \"asc\" يا \"desc\". وابني النتيجة من غير أي cast، عشان الـ compiler يفحص كل حقل. ونفس القاعدة لـ JSON.parse وردود الـ API: اعمل validation مش assertion.",
+          "lines": [
+            29
+          ]
+        },
+        {
+          "kind": "test",
+          "questionEn": "What would you test first?",
+          "questionAr": "هتختبر إيه الأول؟",
+          "answerEn": "parseQuery(\"?page=2\") must return page === 2 as a number (typeof check), and nextPage of it must give 3. Then invalid input: page=abc, page=-4 and status=Lost must fall back to the defaults.",
+          "answerAr": "الـ parseQuery(\"?page=2\") لازم ترجّع page === 2 كرقم (افحص بـ typeof)، والـ nextPage عليها لازم تدي 3. وبعدين مدخلات غلط: page=abc و page=-4 و status=Lost لازم يرجعوا للقيم الافتراضية.",
+          "lines": [
+            29,
+            34
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "read-sql-missing-index",
+    "type": "CodeReading",
+    "topic": "pro-reading-codebases",
+    "difficulty": "Advanced",
+    "minutes": 30,
+    "titleEn": "The \"My orders\" page times out",
+    "titleAr": "صفحة «طلباتي» بتعمل timeout",
+    "problemEn": "This script holds the Orders schema and the three queries the API runs most. With a few thousand rows everything is instant; at the end of the year the \"My orders\" page and the daily report start timing out. Read the script as a DBA would.",
+    "problemAr": "السكريبت ده فيه الـ schema بتاع Orders وأكتر تلات queries الـ API بيشغّلهم. مع كام ألف صف كل حاجة كانت فورية، وفي آخر السنة صفحة «طلباتي» والتقرير اليومي بدأوا يعملوا timeout. اقرا السكريبت زي ما DBA بيقراه.",
+    "expectedEn": "Answer the five questions in your own words, save your attempt, then compare with the explained answers and their line references.",
+    "expectedAr": "جاوب على الأسئلة الخمسة بكلامك، واحفظ محاولتك، وبعدين قارن بالإجابات المشروحة وأرقام السطور بتاعتها.",
+    "hintsEn": [
+      "For each WHERE, JOIN and ORDER BY on Orders, find an index that starts with that column.",
+      "Look for columns wrapped in a function inside a WHERE clause."
+    ],
+    "hintsAr": [
+      "لكل WHERE و JOIN و ORDER BY على Orders، دوّر على index بيبدأ بالعمود ده.",
+      "دوّر على أعمدة ملفوفة جوه دالة في WHERE."
+    ],
+    "solutionEn": "Read a schema next to the queries that use it: every WHERE, JOIN and ORDER BY on a big table needs an index that starts with those columns, and the column must appear bare, not inside a function.",
+    "solutionAr": "اقرا الـ schema جنب الـ queries اللي بتستخدمه: كل WHERE و JOIN و ORDER BY على جدول كبير محتاج index بيبدأ بالأعمدة دي، والعمود لازم يبقى لوحده مش جوه دالة.",
+    "tags": [
+      "code-reading"
+    ],
+    "reading": {
+      "file": "orders-schema-and-queries.sql",
+      "sourceTopic": "sql-indexing",
+      "questions": [
+        {
+          "kind": "what",
+          "questionEn": "What do the schema and the four procedures do?",
+          "questionAr": "الـ schema والأربع procedures بيعملوا إيه؟",
+          "answerEn": "Three tables: Customers, Orders (with a foreign key to Customers on line 20) and OrderLines. GetCustomerOrders pages one customer's orders, newest first, with an item count and a total count (lines 59-63). GetDailySales sums revenue per city for one day (line 83). GetOrdersToPack lists the 50 oldest paid orders (line 101). DeleteTestCustomers removes QA customers and their orders (line 119).",
+          "answerAr": "تلات جداول: Customers، و Orders (فيه foreign key لـ Customers في السطر 20)، و OrderLines. الـ GetCustomerOrders بيعمل paging لطلبات عميل واحد، الأحدث الأول، ومعاها عدد الأصناف والعدد الكلي (السطور 59-63). الـ GetDailySales بيجمع الإيراد لكل مدينة ليوم واحد (السطر 83). الـ GetOrdersToPack بيعرض أقدم 50 طلب مدفوع (السطر 101). والـ DeleteTestCustomers بيمسح عملاء الـ QA وطلباتهم (السطر 119).",
+          "lines": [
+            20,
+            59,
+            63,
+            83,
+            101,
+            119
+          ]
+        },
+        {
+          "kind": "breaks",
+          "questionEn": "What happens when Orders reaches 5 million rows and 200 customers open \"My orders\" at the same time?",
+          "questionAr": "إيه اللي بيحصل لما جدول Orders يوصل 5 مليون صف و 200 عميل يفتحوا «طلباتي» في نفس الوقت؟",
+          "answerEn": "Every call scans the whole Orders table twice: once for the page and once for COUNT(*) (lines 59 and 63), reading 5 million rows to return 12 (see the plan on line 172). 200 parallel calls mean about 2 billion row reads, plus a sort each time on line 60; CPU and I/O saturate and requests start timing out. The nightly report on line 83 scans the table as well.",
+          "answerAr": "كل نداء بيعمل scan على جدول Orders كله مرتين: مرة للصفحة ومرة للـ COUNT(*) (السطور 59 و 63)، يعني بيقرا 5 مليون صف عشان يرجّع 12 (شوف الـ plan في السطر 172). و 200 نداء مع بعض معناهم حوالي 2 مليار قراية صف، وفوقيهم sort كل مرة في السطر 60، فالـ CPU والـ I/O بيتملوا والـ requests بتبدأ تعمل timeout. والتقرير الليلي في السطر 83 بيعمل scan على الجدول هو كمان.",
+          "lines": [
+            59,
+            60,
+            63,
+            83,
+            172
+          ]
+        },
+        {
+          "kind": "where",
+          "questionEn": "Where is the missing index, and what else blocks a seek?",
+          "questionAr": "الـ index الناقص فين، وإيه كمان بيمنع الـ seek؟",
+          "answerEn": "Line 20: the foreign key Orders.CustomerId has no index (SQL Server never creates one for you), and the only index on Orders is on Status (line 28), which is useless for lines 59-60. Line 83: CONVERT(DATE, PlacedAt) wraps the column, so even an index on PlacedAt could not seek. Line 28: with 93% Shipped, Status alone is a poor index; the packing query on line 101 needs (Status, PlacedAt).",
+          "answerAr": "السطر 20: الـ foreign key اللي هو Orders.CustomerId ملوش index (SQL Server عمره ما بيعمله لوحده)، والـ index الوحيد على Orders هو على Status (السطر 28)، ومالوش أي فايدة للسطور 59-60. والسطر 83: الـ CONVERT(DATE, PlacedAt) بيلف العمود، فحتى لو فيه index على PlacedAt مش هيقدر يعمل seek. والسطر 28: مع 93% Shipped، الـ Status لوحده index ضعيف، و query الـ packing في السطر 101 محتاج (Status, PlacedAt).",
+          "lines": [
+            20,
+            28,
+            59,
+            83,
+            101
+          ]
+        },
+        {
+          "kind": "change",
+          "questionEn": "What would you change, and why?",
+          "questionAr": "هتغيّر إيه، وليه؟",
+          "answerEn": "Add CREATE INDEX IX_Orders_CustomerId_PlacedAt ON dbo.Orders (CustomerId, PlacedAt DESC) INCLUDE (Status, Total): it serves the filter, the sort and the count of \"My orders\" with seeks, and it also makes the delete on line 119 and FK checks cheap. Rewrite line 83 as PlacedAt >= @Day AND PlacedAt < DATEADD(DAY, 1, @Day) with an index on PlacedAt. Replace IX_Orders_Status with a filtered index (PlacedAt) WHERE Status = 'Paid' for the packing screen.",
+          "answerAr": "ضيف CREATE INDEX IX_Orders_CustomerId_PlacedAt ON dbo.Orders (CustomerId, PlacedAt DESC) INCLUDE (Status, Total): ده بيخدم الفلتر والترتيب والعد بتاع «طلباتي» بـ seeks، وكمان بيخلي الـ delete في السطر 119 وفحص الـ FK رخاص. واكتب السطر 83 تاني كـ PlacedAt >= @Day AND PlacedAt < DATEADD(DAY, 1, @Day) مع index على PlacedAt. واستبدل IX_Orders_Status بـ filtered index على (PlacedAt) WHERE Status = 'Paid' لشاشة الـ packing.",
+          "lines": [
+            83,
+            119
+          ]
+        },
+        {
+          "kind": "test",
+          "questionEn": "What would you test first?",
+          "questionAr": "هتختبر إيه الأول؟",
+          "answerEn": "Load a copy with production-like volume (line 163), run EXEC dbo.GetCustomerOrders with SET STATISTICS IO ON and the actual execution plan, and record logical reads. After adding the index the plan must show an Index Seek with no Sort and the reads must drop from hundreds of thousands to a few dozen. Repeat for GetDailySales after rewriting the date filter.",
+          "answerAr": "حمّل نسخة فيها حجم داتا قريب من production (السطر 163)، وشغّل EXEC dbo.GetCustomerOrders مع SET STATISTICS IO ON والـ actual execution plan، وسجّل الـ logical reads. بعد إضافة الـ index، الـ plan لازم يبيّن Index Seek من غير Sort، والقرايات لازم تنزل من مئات الآلاف لكام عشرة. وكرر نفس الحاجة لـ GetDailySales بعد ما تعيد كتابة فلتر التاريخ.",
+          "lines": [
+            163
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "read-test-wrong-reason",
+    "type": "CodeReading",
+    "topic": "pro-reading-codebases",
+    "difficulty": "Expert",
+    "minutes": 35,
+    "titleEn": "A green test suite that proves nothing",
+    "titleAr": "اختبارات خضرا مابتثبتش حاجة",
+    "problemEn": "CouponService has 9 passing tests and 100% line coverage, yet last week an expired coupon was accepted in production. Read the test file and decide which tests would still pass if the service were broken.",
+    "problemAr": "الـ CouponService عنده 9 اختبارات بتعدّي وتغطية 100% للسطور، ومع ذلك الأسبوع اللي فات كوبون منتهي اتقبل على production. اقرا ملف الاختبارات وقرر أنهي اختبارات هتفضل تعدّي حتى لو الـ service بايظ.",
+    "expectedEn": "Answer the five questions in your own words, save your attempt, then compare with the explained answers and their line references.",
+    "expectedAr": "جاوب على الأسئلة الخمسة بكلامك، واحفظ محاولتك، وبعدين قارن بالإجابات المشروحة وأرقام السطور بتاعتها.",
+    "hintsEn": [
+      "For each test, ask: if the rule it names were deleted from the service, would this test fail?",
+      "Look closely at the expiry test: what does Assert.ThrowsAsync return, and who waits for it?"
+    ],
+    "hintsAr": [
+      "لكل اختبار اسأل: لو القاعدة اللي على اسمه اتمسحت من الـ service، الاختبار هيفشل؟",
+      "بص كويس على اختبار الانتهاء: Assert.ThrowsAsync بيرجّع إيه، ومين بيستناه؟"
+    ],
+    "solutionEn": "A test is only worth something if it fails when the rule it names is broken. Look for un-awaited assertions, verifying the wrong call, expectations computed with the code's own formula and mocks that accept anything.",
+    "solutionAr": "الاختبار ليه قيمة بس لو بيفشل لما القاعدة اللي على اسمه تتكسر. دوّر على assertions من غير await، و verify على النداء الغلط، وقيم متوقعة بتتحسب بنفس معادلة الكود، و mocks بتقبل أي حاجة.",
+    "tags": [
+      "code-reading"
+    ],
+    "reading": {
+      "file": "CouponServiceTests.cs",
+      "sourceTopic": "test-mocking",
+      "questions": [
+        {
+          "kind": "what",
+          "questionEn": "What does this test class check, test by test?",
+          "questionAr": "الكلاس ده بيختبر إيه، اختبار اختبار؟",
+          "answerEn": "Nine tests for CouponService.ApplyAsync: a valid coupon, an expired one (line 42), an unknown code, a used-up coupon, the minimum order, recording a use, the percent maths, case-insensitive codes, the repository mock (line 162) and \"does not throw\" (line 175). Dependencies are Moq mocks and a fixed clock; the abridged service is at the bottom (line 185 onwards).",
+          "answerAr": "تسع اختبارات للـ CouponService.ApplyAsync: كوبون صالح، وكوبون منتهي (السطر 42)، وكود مش موجود، وكوبون خلص استخدامه، والحد الأدنى للطلب، وتسجيل الاستخدام، وحساب النسبة، والكود من غير فرق بين الحروف الكبيرة والصغيرة، والـ mock بتاع الـ repository (السطر 162)، و«مابيرميش exception» (السطر 175). الـ dependencies عبارة عن Moq mocks وساعة ثابتة، والـ service المختصر في آخر الملف (من السطر 185).",
+          "lines": [
+            42,
+            162,
+            175,
+            185
+          ]
+        },
+        {
+          "kind": "breaks",
+          "questionEn": "Which tests still pass when someone deletes the expiry check from CouponService.ApplyAsync?",
+          "questionAr": "أنهي اختبارات هتفضل تعدّي لما حد يمسح فحص تاريخ الانتهاء من CouponService.ApplyAsync؟",
+          "answerEn": "All of them. The expiry test on line 47 calls Assert.ThrowsAsync without await: it returns a Task that nobody observes, and the void test method ends green before the assertion runs. No other test uses an expired coupon, so deleting line 185 breaks nothing in the suite, which is exactly how the production bug got through.",
+          "answerAr": "كلهم. اختبار الانتهاء في السطر 47 بينادي Assert.ThrowsAsync من غير await: بيرجّع Task محدش بيستناه، والـ test method نوعها void فبتخلص خضرا قبل ما الـ assertion يشتغل. ومفيش اختبار تاني بيستخدم كوبون منتهي، فمسح السطر 185 مش هيكسر أي حاجة، وده بالظبط اللي خلّى المشكلة توصل production.",
+          "lines": [
+            47,
+            185
+          ]
+        },
+        {
+          "kind": "where",
+          "questionEn": "Which lines pass for the wrong reason?",
+          "questionAr": "أنهي سطور بتعدّي لسبب غلط؟",
+          "answerEn": "Line 47: the un-awaited ThrowsAsync (and line 42: a void method, so it cannot be awaited). Line 92: it verifies FindAsync, not RecordUseAsync (line 190), so \"records its use\" is never checked. Lines 106-107: the expected value is computed with the same formula as the code. Line 113: It.IsAny<string>() accepts \"winter10\" too, so case handling is not tested. Line 162: it tests the mock, not the service. Line 175: passes for any result. Line 81: Applied is false, but the reason is never checked.",
+          "answerAr": "السطر 47: الـ ThrowsAsync من غير await (والسطر 42: method نوعها void فمينفعش تستناها). السطر 92: بيتأكد من FindAsync مش من RecordUseAsync (السطر 190)، فـ«بيسجّل الاستخدام» عمره ما اتفحص. السطور 106-107: القيمة المتوقعة بتتحسب بنفس معادلة الكود. السطر 113: الـ It.IsAny<string>() بيقبل \"winter10\" كمان، فالحروف الكبيرة والصغيرة مش متختبرة. السطر 162: بيختبر الـ mock مش الـ service. السطر 175: بيعدّي مع أي نتيجة. السطر 81: الـ Applied بـ false، بس السبب عمره ما اتفحص.",
+          "lines": [
+            47,
+            81,
+            92,
+            106,
+            107,
+            113,
+            162,
+            175
+          ]
+        },
+        {
+          "kind": "change",
+          "questionEn": "What would you change, and why?",
+          "questionAr": "هتغيّر إيه، وليه؟",
+          "answerEn": "Make the expiry test async Task and await Assert.ThrowsAsync (line 47). Verify RecordUseAsync(\"WINTER10\", 42) in the \"records its use\" test (line 92). Use literal expected values in the theory (900, 300, 84.99) instead of the formula (line 106). Set up FindAsync(\"WINTER10\") only, so the case test fails if the service stops upper-casing (line 113). Delete the mock-only and \"does not throw\" tests, and assert the reason \"minimum_order\" (line 81). Then check each test fails when its rule is removed.",
+          "answerAr": "خلي اختبار الانتهاء async Task واعمل await لـ Assert.ThrowsAsync (السطر 47). اتأكد من RecordUseAsync(\"WINTER10\", 42) في اختبار «بيسجّل الاستخدام» (السطر 92). استخدم قيم متوقعة مكتوبة في الـ theory (900 و 300 و 84.99) بدل المعادلة (السطر 106). اعمل setup لـ FindAsync(\"WINTER10\") بس، عشان اختبار الحروف يفشل لو الـ service بطّل يكبّر الحروف (السطر 113). امسح اختبار الـ mock لوحده واختبار «مابيرميش»، واتأكد من السبب \"minimum_order\" (السطر 81). وبعدين اتأكد إن كل اختبار بيفشل لما القاعدة بتاعته تتشال.",
+          "lines": [
+            47,
+            81,
+            92,
+            106,
+            113
+          ]
+        },
+        {
+          "kind": "test",
+          "questionEn": "What would you test first?",
+          "questionAr": "هتختبر إيه الأول؟",
+          "answerEn": "Test the tests: delete line 185 in a branch (or run a mutation tool such as Stryker.NET) and run the suite. Every test that stays green is not protecting its rule. Start with the expiry test, since that is the rule that failed in production; after fixing line 47 it must turn red with the check removed and green with it back.",
+          "answerAr": "اختبر الاختبارات: امسح السطر 185 في branch (أو شغّل أداة mutation زي Stryker.NET) وشغّل الاختبارات. أي اختبار يفضل أخضر مش حامي القاعدة بتاعته. ابدأ باختبار الانتهاء، لأن دي القاعدة اللي فشلت في production: بعد تصليح السطر 47 لازم يبقى أحمر والفحص متشال، وأخضر لما الفحص يرجع.",
+          "lines": [
+            47,
+            185
+          ]
+        }
+      ]
+    }
+  }
+]

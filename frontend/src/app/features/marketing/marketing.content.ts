@@ -2,8 +2,8 @@
  * Marketing kit for the site owner: the Facebook post and the real screenshots it uses. Everything here ships with the
  * app (the images live in public/marketing), so the kit is the same on every device and survives restarts.
  *
- * Every claim matches the app as of 2026-12-07 (20 algorithm drills): 15 phases and 186 topics with lessons, 800+ Arabic and English videos,
- * 292 exercises (every topic has at least one), phase certificates, 153 auto-checked challenges, 66 Project library projects, 4 main projects, 1,175 interview questions, the CV builder
+ * Every claim matches the app as of 2026-12-11 (10 code-reading drills): 15 phases and 186 topics with lessons, 800+ Arabic and English videos,
+ * 302 exercises (every topic has at least one), phase certificates, 153 auto-checked challenges, 66 Project library projects, 4 main projects, 1,175 interview questions, the CV builder
  * (PDF or Word), the in-browser code runner and the Developer Level page. Update the numbers if the content changes.
  *
  * Arabic lines put U+200E (left-to-right mark) next to ".NET" and "C#" so Facebook does not flip the dot or the "#".
@@ -42,7 +42,7 @@ export const POST_AR = `مش عارف تبدأ برمجة منين؟ ولا تا
 🗺️ خارطة طريق مترتبة: 15 مرحلة و186 موضوعًا، وكل موضوع ليه شرح مكتوب بالعربي وأمثلة واختبار قصير.
 🎥 أكتر من 800 فيديو عربي وإنجليزي متقسمين على المواضيع، وتختار اللغة اللي تريحك.
 💻 محرر كود جوه الموقع: تكتب ${CS} و SQL وتشغّله في المتصفح من غير ما تنزّل أي برنامج.
-🧩 أكتر من 250 تمرينًا (لكل موضوع تمرين على الأقل) وأكتر من 100 تحدٍّ بيتصححوا لوحدهم.
+🧩 أكتر من 300 تمرين (لكل موضوع تمرين على الأقل) وأكتر من 100 تحدٍّ بيتصححوا لوحدهم.
 🏅 شهادة لكل مرحلة تخلّصها، ليها رابط تحقق وتقدر تضيفها لـ LinkedIn بضغطة.
 🛠️ مكتبة فيها 66 مشروعًا بخطوات وتلميحات، و4 مشاريع رئيسية تحطها في الـ Portfolio بتاعك.
 🎯 أكتر من 1000 سؤال مقابلات عمل بإجاباتها.
@@ -71,7 +71,7 @@ What's inside 👇
 🗺️ A clear roadmap: 15 phases and 186 topics, each with a written lesson, examples and a short quiz.
 🎥 800+ Arabic and English videos, sorted by topic, with a language filter.
 💻 A code editor in the browser: write C# and SQL and run it, nothing to install.
-🧩 250+ exercises (at least one per topic) and 100+ challenges that check themselves.
+🧩 300+ exercises (at least one per topic) and 100+ challenges that check themselves.
 🏅 A certificate for every phase you finish, with a verify link and a one-click "Add to LinkedIn".
 🛠️ A library of 66 projects with steps and hints, plus 4 main projects for your portfolio.
 🎯 1000+ interview questions with answers.
@@ -110,7 +110,7 @@ export const SHOTS: readonly MarketingShot[] = [
   { file: '02-pre-roadmap.jpg', device: 'mobile', en: 'Pre-Roadmap on a phone', ar: 'قبل خارطة الطريق على الجوال' },
   { file: '03-lesson.jpg', device: 'desktop', en: 'A topic lesson in Arabic', ar: 'درس موضوع بالعربي' },
   { file: '04-playground.jpg', device: 'desktop', en: 'C# running in the browser', ar: 'تشغيل C# في المتصفح' },
-  { file: '05-practice.jpg', device: 'desktop', en: 'Practice Lab: 250+ exercises', ar: 'مختبر التدريب: أكثر من 250 تمرينًا' },
+  { file: '05-practice.jpg', device: 'desktop', en: 'Practice Lab: 300+ exercises', ar: 'مختبر التدريب: أكثر من 300 تمرين' },
   { file: '06-project-library.jpg', device: 'desktop', en: 'Project library: 66 projects', ar: 'مكتبة المشاريع: 66 مشروعًا' },
   { file: '07-cv.jpg', device: 'desktop', en: 'CV builder templates', ar: 'قوالب منشئ السيرة الذاتية' },
   { file: '08-dashboard.jpg', device: 'desktop', en: 'Dashboard with what to learn next', ar: 'لوحة المعلومات وما تتعلمه بعد ذلك' },
@@ -401,7 +401,7 @@ export const LEARNER_POST_AR = `لو بتدوّر على مكان تذاكر ف�
 
 🗺️ خارطة طريق من 15 مرحلة و186 موضوعًا، لكل موضوع درس مكتوب بالعربي واختبار قصير.
 💻 محرر بيشغّل ${CS} و SQL في المتصفح، من غير ما تنزّل أي برنامج.
-🧩 أكتر من 250 تمرينًا، و66 مشروعًا بخطوات.
+🧩 أكتر من 300 تمرين، و66 مشروعًا بخطوات.
 🎯 أكتر من 1000 سؤال مقابلات بإجاباتها.
 🏅 شهادة لكل مرحلة تخلّصها، تضيفها لـ LinkedIn.
 
@@ -414,7 +414,7 @@ A free site, in English and Arabic, that takes you from your first line of code 
 
 🗺️ A roadmap of 15 phases and 186 topics, each with a written lesson and a short quiz.
 💻 A code editor that runs C# and SQL in the browser, nothing to install.
-🧩 250+ exercises and 66 step-by-step projects.
+🧩 300+ exercises and 66 step-by-step projects.
 🎯 1000+ interview questions with answers.
 🏅 A certificate for every phase you finish, ready to add to LinkedIn.
 

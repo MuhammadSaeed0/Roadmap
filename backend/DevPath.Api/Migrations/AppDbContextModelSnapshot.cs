@@ -1641,6 +1641,16 @@ namespace DevPath.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ReadingFileName")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("ReadingQuestions")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ReadingSourceTopicId")
+                        .HasColumnType("int");
+
                     b.Property<string>("RequirementsAr")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -1719,6 +1729,8 @@ namespace DevPath.Api.Migrations
 
                     b.HasIndex("Key")
                         .IsUnique();
+
+                    b.HasIndex("ReadingSourceTopicId");
 
                     b.HasIndex("TopicId");
 
@@ -3806,11 +3818,18 @@ namespace DevPath.Api.Migrations
 
             modelBuilder.Entity("DevPath.Api.Models.PracticeExercise", b =>
                 {
+                    b.HasOne("DevPath.Api.Models.Topic", "ReadingSourceTopic")
+                        .WithMany()
+                        .HasForeignKey("ReadingSourceTopicId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("DevPath.Api.Models.Topic", "Topic")
                         .WithMany()
                         .HasForeignKey("TopicId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("ReadingSourceTopic");
 
                     b.Navigation("Topic");
                 });

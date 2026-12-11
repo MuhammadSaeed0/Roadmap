@@ -120,7 +120,7 @@ public partial class AlgorithmDrillsContentTests(ApiFactory factory) : IClassFix
         var tagged = JsonNode.Parse(await client.GetStringAsync("/api/practice?tag=algorithms"))!;
         Assert.Equal(Keys.Order(), tagged["exercises"]!.AsArray().Select(e => e!["key"]!.GetValue<string>()).Order());
         // The total is counted from the data (the learner's roadmap), so it moves by itself when exercises are added.
-        Assert.Equal(292, all["total"]!.GetValue<int>()); // the .NET roadmap: 272 before the drills
+        Assert.Equal(302, all["total"]!.GetValue<int>()); // the .NET roadmap: 272 before the drills, 292 before the code-reading drills
         Assert.Equal(await DbAsync(db => db.PracticeExercises.CountAsync(e => db.TrackPhases.Any(tp => tp.PhaseId == e.Topic.PhaseId && tp.Track.Slug == "dotnet-fullstack"))),
             all["total"]!.GetValue<int>());
     }
