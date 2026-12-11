@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
@@ -13,12 +13,14 @@ import { LibraryListComponent } from '../library/library-list.component';
 import { IconComponent } from '../../shared/icon.component';
 import { ErrorStateComponent, PageHeaderComponent, ProgressBarComponent, SkeletonComponent } from '../../shared/ui.components';
 import { statusIcon } from '../../shared/status';
+import { phaseHours } from '../../core/phase-hours';
+import { PhaseHoursComponent } from '../../shared/phase-hours.component';
 
 @Component({
   selector: 'app-roadmap-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, IconComponent, LibraryListComponent, TranslatePipe, LocalizePipe, DurationPipe, FormatNumberPipe,
-    PageHeaderComponent, ProgressBarComponent, SkeletonComponent, ErrorStateComponent],
+    PageHeaderComponent, ProgressBarComponent, SkeletonComponent, ErrorStateComponent, PhaseHoursComponent],
   templateUrl: './roadmap.page.html',
 })
 export default class RoadmapPage {
@@ -38,6 +40,12 @@ export default class RoadmapPage {
   /** The phase whose certificate is being fetched. */
   protected readonly certificateBusy = signal<number | null>(null);
   protected readonly statusIcon = statusIcon;
+  /** Each phase's hours by kind of work, and the roadmap's total: the phases add up to the total. */
+  protected readonly hours = computed(() => {
+    const phases = this.data.value()?.phases ?? [];
+    const split = phaseHours(phases.map(p => p.time));
+    return { total: split.total, byId: new Map(phases.map((p, i) => [p.id, split.phases[i]])) };
+  });
 
   constructor() {
     void this.tracks.load();

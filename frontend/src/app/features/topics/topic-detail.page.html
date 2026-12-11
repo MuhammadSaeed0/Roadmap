@@ -50,6 +50,9 @@
 
       <app-topic-tutorial [topicId]="t.id" />
 
+      <!-- The twelve heaviest topics have a second, deeper layer: closed until the learner opens it. -->
+      @if (t.hasDeepLayer) { <app-topic-deeper [topicId]="t.id" /> }
+
       <app-topic-videos [topicId]="t.id" [topicTitle]="t.titleEn" />
 
       <app-topic-quiz [topicId]="t.id" />

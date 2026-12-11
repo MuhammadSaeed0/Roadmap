@@ -66,7 +66,11 @@ export interface Phase {
   sharedWith: string[];
   /** Can wait until after the first job (labelled «بعد أول شغل»); still fully open. */
   afterFirstJob?: boolean;
+  /** The phase's minutes split into reading, practice, project work and review (they add up to the topics' minutes). */
+  time?: PhaseTime;
 }
+/** Minutes of a phase by kind of work, computed by the API from the topic data. */
+export interface PhaseTime { reading: number; practice: number; project: number; review: number; }
 export interface Roadmap { phases: Phase[]; currentPhaseId: number | null; trackSlug: string | null; }
 /** GET /tracks: a roadmap card. doneTopics and sharedPhases are the signed-in learner's (0 for visitors). */
 export interface Track {
@@ -80,7 +84,7 @@ export interface Track {
 export interface Tracks { tracks: Track[]; activeSlug: string | null; chosenSlug: string | null; }
 /** GET /catalog: the roadmap's names and ids for public pages. */
 export interface Catalog {
-  phases: { id: number; slug: string; order: number; titleEn: string; titleAr: string; afterFirstJob?: boolean; topics: { id: number; slug: string; titleEn: string; titleAr: string; estimatedMinutes?: number }[] }[];
+  phases: { id: number; slug: string; order: number; titleEn: string; titleAr: string; afterFirstJob?: boolean; time?: PhaseTime; topics: { id: number; slug: string; titleEn: string; titleAr: string; estimatedMinutes?: number }[] }[];
   paths: { id: number; slug: string; nameEn: string; nameAr: string }[];
 }
 /** GET /glossary: a term in both languages and the topic that explains it. */
@@ -121,6 +125,8 @@ export interface TopicDetail {
   guidedProjects: GuidedProjectRef[];
   /** Completing needs a passed quiz (75%); quizPassed says whether the learner has one. */
   requiresQuizPass?: boolean; quizPassed?: boolean;
+  /** The topic has a «Deeper layer» (GET /topics/{id}/deeper), shown collapsed under its lessons. */
+  hasDeepLayer?: boolean;
 }
 
 /** How often a technology taught by a topic appeared in the job postings of the latest market research run. */
@@ -403,6 +409,15 @@ export interface ProjectAssessment {
 }
 
 // ----- Tutorials and challenges -----
+/** GET /topics/{id}/deeper: the optional second layer of a topic. A snippet's language is C# unless set. */
+export interface DeepLayer {
+  scenarioEn: string; scenarioAr: string;
+  snippets: { titleEn: string; titleAr: string; code: string; output: string; noteEn: string; noteAr: string; language?: string | null }[];
+  mistakes: { titleEn: string; titleAr: string; wrong: string; right: string; whyEn: string; whyAr: string; language?: string | null }[];
+  lab: { minutes: number; titleEn: string; titleAr: string; goalEn: string; goalAr: string; stepsEn: string[]; stepsAr: string[]; doneWhenEn: string; doneWhenAr: string };
+  questions: { questionEn: string; questionAr: string; answerEn: string; answerAr: string }[];
+  spokenEn: string; spokenAr: string;
+}
 export interface Lesson {
   id: number; key: string; order: number; titleEn: string; titleAr: string; bodyEn: string; bodyAr: string;
   code: string | null; codeLanguage: string | null; output: string | null;

@@ -16,6 +16,7 @@ import { ConfidencePickerComponent, ErrorStateComponent, SkeletonComponent } fro
 import { TopicQuizComponent } from './topic-quiz.component';
 import { TopicDiscussionsComponent } from './topic-discussions.component';
 import { TopicTutorialComponent } from './topic-tutorial.component';
+import { TopicDeeperComponent } from './topic-deeper.component';
 import { TopicVideosComponent } from './topic-videos.component';
 import { FoldBodyDirective, FoldHeadComponent, LessonSections } from './lesson-sections';
 
@@ -34,7 +35,7 @@ function readClosedPanels(): ReadonlySet<string> {
   selector: 'app-topic-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, ReactiveFormsModule, IconComponent, TranslatePipe, LocalizePipe, DurationPipe, FormatDatePipe,
-    ConfidencePickerComponent, SkeletonComponent, ErrorStateComponent, TopicVideosComponent, TopicQuizComponent, TopicDiscussionsComponent, TopicTutorialComponent,
+    ConfidencePickerComponent, SkeletonComponent, ErrorStateComponent, TopicVideosComponent, TopicQuizComponent, TopicDiscussionsComponent, TopicTutorialComponent, TopicDeeperComponent,
     FoldHeadComponent, FoldBodyDirective],
   // Which long sections are open on a phone (lesson-sections.ts); shared with the tutorial, videos and quiz sections.
   providers: [LessonSections],

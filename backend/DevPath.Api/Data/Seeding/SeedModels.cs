@@ -98,6 +98,33 @@ public record LessonSeed(
     string Key, string TitleEn, string TitleAr, string BodyEn, string BodyAr,
     string? Code = null, string? Language = null, string? Output = null);
 
+/// <summary>
+/// The «Deeper layer» of one topic in SeedData/deeper/*.json. It is stored and served as it is (minus Topic), so the
+/// same records are the API's answer: see <see cref="DeepLayerContent"/>.
+/// </summary>
+public record DeepLayerSeed(
+    string Topic, string ScenarioEn, string ScenarioAr, List<DeepSnippet> Snippets, List<DeepMistake> Mistakes,
+    DeepLab Lab, List<DeepQuestion> Questions, string SpokenEn, string SpokenAr)
+{
+    public DeepLayerContent ToContent() => new(ScenarioEn, ScenarioAr, Snippets, Mistakes, Lab, Questions, SpokenEn, SpokenAr);
+}
+
+public record DeepLayerContent(
+    string ScenarioEn, string ScenarioAr, List<DeepSnippet> Snippets, List<DeepMistake> Mistakes,
+    DeepLab Lab, List<DeepQuestion> Questions, string SpokenEn, string SpokenAr);
+
+/// <summary>A runnable example and what it really prints.</summary>
+public record DeepSnippet(string TitleEn, string TitleAr, string Code, string Output, string NoteEn, string NoteAr, string? Language = null);
+
+/// <summary>A common mistake: the wrong version, the right one, and why.</summary>
+public record DeepMistake(string TitleEn, string TitleAr, string Wrong, string Right, string WhyEn, string WhyAr, string? Language = null);
+
+public record DeepLab(
+    int Minutes, string TitleEn, string TitleAr, string GoalEn, string GoalAr,
+    List<string> StepsEn, List<string> StepsAr, string DoneWhenEn, string DoneWhenAr);
+
+public record DeepQuestion(string QuestionEn, string QuestionAr, string AnswerEn, string AnswerAr);
+
 /// <summary>One Project library entry in SeedData/guided-projects/*.json, with its steps in order.</summary>
 public record GuidedProjectSeed(
     string Key, SkillArea Skill, Difficulty Level, int Hours,

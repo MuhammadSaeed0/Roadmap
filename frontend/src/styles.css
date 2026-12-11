@@ -504,6 +504,11 @@ html[lang='ar'] .eyebrow { text-transform: none; letter-spacing: 0; font-size: 0
 .phase-title { font-size: 1.05rem; font-weight: 650; }
 .phase-desc { font-size: 0.86rem; color: var(--muted); }
 .phase-later { font-size: 0.8rem; color: var(--info); }
+.phase-info .phase-hours { margin-top: 6px; }
+.rm-hours { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.rm-hours-note { margin: 0; }
+.lib-hours { display: flex; flex-direction: column; gap: 6px; }
+.lib-hours-title { margin: 0; font-weight: 600; }
 .phase-stats { display: flex; flex-direction: column; gap: 4px; align-items: stretch; text-align: end; }
 .phase-pct { font-weight: 600; font-size: 1.1rem; }
 .chev { color: var(--muted); transition: transform 0.2s; }

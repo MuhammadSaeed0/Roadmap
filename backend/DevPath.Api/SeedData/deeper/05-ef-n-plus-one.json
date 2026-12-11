@@ -1,0 +1,150 @@
+[
+  {
+    "topic": "ef-n-plus-one",
+    "scenarioEn": "An online shop's admin page lists 500 customers with their order count. It loaded in 80 ms on the developer's laptop with 5 test customers. In production, on a hosted database 40 ms away, it takes 20 seconds: the page runs 501 queries, and 501 × 40 ms is the whole delay. Nothing looks wrong in the code, every single query is fast, and the CPU is idle. The fix you will practise below brings it to one query and keeps it there with a test.",
+    "scenarioAr": "صفحة أدمن في متجر أونلاين بتعرض 500 عميل وعدد طلبات كل واحد. على لابتوب المبرمج كانت بتفتح في 80 ms بـ 5 عملا تجربة. على production، والداتابيز على سيرفر بعيد 40 ms، بقت بتاخد 20 ثانية: الصفحة بتعمل 501 استعلام، و501 × 40 ms هي كل التأخير. الكود شكله سليم، وكل استعلام لوحده سريع، والـ CPU فاضي. التصليح اللي هتتمرن عليه تحت بيخليها استعلام واحد، وبيقفلها باختبار.",
+    "snippets": [
+      {
+        "titleEn": "Count the queries first",
+        "titleAr": "عِدّ الاستعلامات الأول",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing var db = new Shop(options);\nforeach (var c in db.Customers.ToList())\n{\n    var count = db.Orders.Count(o => o.CustomerId == c.Id);\n    Console.WriteLine($\"{c.Name} -> {count}\");\n}\nConsole.WriteLine($\"queries: {queries}\");\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "Sara -> 2\nOmar -> 1\nMona -> 0\nqueries: 4",
+        "noteEn": "One query for the list, then one per customer: 3 customers cost 4 queries. The counter comes from LogTo with the CommandExecuted event, so it counts what really reached the database.",
+        "noteAr": "استعلام للقايمة وبعدين واحد لكل عميل: 3 عملا يعني 4 استعلامات. العداد جاي من LogTo على حدث CommandExecuted، فبيعِد اللي وصل للداتابيز فعلًا."
+      },
+      {
+        "titleEn": "Fix 1: a projection",
+        "titleAr": "الحل الأول: projection",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing var db = new Shop(options);\nvar rows = db.Customers\n    .Select(c => new { c.Name, Orders = c.Orders.Count })\n    .ToList();\nforeach (var r in rows) Console.WriteLine($\"{r.Name} -> {r.Orders}\");\nConsole.WriteLine($\"queries: {queries}\");\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "Sara -> 2\nOmar -> 1\nMona -> 0\nqueries: 1",
+        "noteEn": "The count moves into SQL as a subquery, so the database does the work and sends back three small rows.",
+        "noteAr": "الـ Count بيتحول لـ subquery جوه الـ SQL، فالداتابيز هي اللي بتحسب وبترجع 3 صفوف صغيرين."
+      },
+      {
+        "titleEn": "See the SQL the projection sends",
+        "titleAr": "شوف الـ SQL اللي بيتبعت",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing var db = new Shop(options);\nConsole.WriteLine(db.Customers\n    .Select(c => new { c.Name, Orders = c.Orders.Count })\n    .ToQueryString());\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "SELECT \"c\".\"Name\", (\n    SELECT COUNT(*)\n    FROM \"Orders\" AS \"o\"\n    WHERE \"c\".\"Id\" = \"o\".\"CustomerId\") AS \"Orders\"\nFROM \"Customers\" AS \"c\"",
+        "noteEn": "ToQueryString shows the statement without running it. One SELECT with a correlated COUNT: this is what you want to see in the logs.",
+        "noteAr": "ToQueryString بيوريك الجملة من غير ما يشغلها. SELECT واحدة جواها COUNT: ده اللي عايز تشوفه في الـ logs."
+      },
+      {
+        "titleEn": "Fix 2: Include when you need the entities",
+        "titleAr": "الحل التاني: Include لما تحتاج الكيانات نفسها",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing var db = new Shop(options);\nvar customers = db.Customers.Include(c => c.Orders).ToList();\nforeach (var c in customers)\n    Console.WriteLine($\"{c.Name}: [{string.Join(\", \", c.Orders.Select(o => o.Total))}]\");\nConsole.WriteLine($\"queries: {queries}\");\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "Sara: [120, 80]\nOmar: [45]\nMona: []\nqueries: 1",
+        "noteEn": "Include loads the orders with a JOIN in the same query. Use it when the page shows the orders themselves, not only a number.",
+        "noteAr": "Include بيجيب الطلبات بـ JOIN في نفس الاستعلام. استخدمه لما الصفحة بتعرض الطلبات نفسها مش رقم بس."
+      },
+      {
+        "titleEn": "Fix 3: batch by ids",
+        "titleAr": "الحل التالت: هات الكل مرة واحدة بالـ ids",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing var db = new Shop(options);\nvar customers = db.Customers.OrderBy(c => c.Id).ToList();\nvar ids = customers.Select(c => c.Id).ToList();\nvar totals = db.Orders\n    .Where(o => ids.Contains(o.CustomerId))\n    .GroupBy(o => o.CustomerId)\n    .Select(g => new { CustomerId = g.Key, Sum = g.Sum(o => o.Total) })\n    .ToDictionary(x => x.CustomerId, x => x.Sum);\nforeach (var c in customers)\n    Console.WriteLine($\"{c.Name}: {totals.GetValueOrDefault(c.Id)}\");\nConsole.WriteLine($\"queries: {queries}\");\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "Sara: 200\nOmar: 45\nMona: 0\nqueries: 2",
+        "noteEn": "When the list comes from one place and the details from another (a service, a cache), load the details for all ids at once: 2 queries for any number of customers.",
+        "noteAr": "لما القايمة جاية من حتة والتفاصيل من حتة تانية، هات التفاصيل لكل الـ ids مرة واحدة: استعلامين بس مهما كان عدد العملا."
+      },
+      {
+        "titleEn": "The hidden N+1 in a mapper",
+        "titleAr": "الـ N+1 المستخبي في دالة mapping",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing var db = new Shop(options);\nvar page = db.Customers.ToList().Select(c => ToRow(db, c)).ToList();\nConsole.WriteLine($\"rows: {page.Count}, queries: {queries}\");\n\nstatic string ToRow(Shop db, Customer c) =>\n    $\"{c.Name} ({db.Orders.Count(o => o.CustomerId == c.Id)})\";\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "rows: 3, queries: 4",
+        "noteEn": "Nothing in the loop looks like a query, yet ToRow runs one per row. Search mapping helpers for a DbContext parameter: that is where N+1 hides in real code.",
+        "noteAr": "مفيش حاجة في اللوب شكلها استعلام، بس ToRow بتعمل واحد لكل صف. دوّر على أي دالة mapping واخدة DbContext: هناك بيستخبى الـ N+1 في الكود الحقيقي."
+      },
+      {
+        "titleEn": "A test that keeps it fixed",
+        "titleAr": "اختبار يمنع المشكلة ترجع",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing var db = new Shop(options);\nvar rows = db.Customers.Select(c => new { c.Name, Orders = c.Orders.Count }).ToList();\nvar verdict = queries <= 1 ? \"PASS\" : \"FAIL\";\nConsole.WriteLine($\"{verdict}: {rows.Count} rows in {queries} query\");\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "PASS: 3 rows in 1 query",
+        "noteEn": "Assert the number of queries, not the time: the count does not change with the machine, so the test never flakes.",
+        "noteAr": "اختبر عدد الاستعلامات مش الوقت: العدد مش بيتغير من جهاز لجهاز، فالاختبار مش هيقع مرة وينجح مرة."
+      }
+    ],
+    "mistakes": [
+      {
+        "titleEn": "A query inside the loop",
+        "titleAr": "استعلام جوه اللوب",
+        "wrong": "foreach (var c in db.Customers.ToList())\n    c.OrderCount = db.Orders.Count(o => o.CustomerId == c.Id);",
+        "right": "var rows = db.Customers\n    .Select(c => new { c.Name, OrderCount = c.Orders.Count })\n    .ToList();",
+        "whyEn": "Each pass of the loop is a round trip. The projection asks once and lets SQL count.",
+        "whyAr": "كل لفة في اللوب رحلة للداتابيز. الـ projection بتسأل مرة واحدة وتخلي الـ SQL هو اللي يعِد."
+      },
+      {
+        "titleEn": "Include just to count",
+        "titleAr": "Include عشان تعِد بس",
+        "wrong": "var customers = db.Customers.Include(c => c.Orders).ToList();\nvar counts = customers.Select(c => c.Orders.Count);",
+        "right": "var counts = db.Customers.Select(c => c.Orders.Count).ToList();",
+        "whyEn": "Include brings every order row over the network only to throw them away. If you need a number, ask SQL for the number.",
+        "whyAr": "Include بيجيب كل صفوف الطلبات على الشبكة عشان ترميها بعدها. لو محتاج رقم، اطلب الرقم من الـ SQL."
+      },
+      {
+        "titleEn": "Two collections in one Include",
+        "titleAr": "مجموعتين في Include واحد",
+        "wrong": "db.Courses\n  .Include(c => c.Enrollments)\n  .Include(c => c.Lessons)\n  .ToList();",
+        "right": "db.Courses\n  .Include(c => c.Enrollments)\n  .Include(c => c.Lessons)\n  .AsSplitQuery()\n  .ToList();",
+        "whyEn": "Fixing N+1 with two collection Includes multiplies rows (100 enrollments × 20 lessons = 2,000 rows per course). AsSplitQuery sends one query per collection instead.",
+        "whyAr": "لما تحل الـ N+1 بـ Include لمجموعتين، الصفوف بتتضرب في بعض (100 اشتراك × 20 درس = 2000 صف لكل كورس). AsSplitQuery بيبعت استعلام لكل مجموعة بدل كده."
+      }
+    ],
+    "lab": {
+      "minutes": 25,
+      "titleEn": "Bring a page from 51 queries to 1",
+      "titleAr": "نزّل صفحة من 51 استعلام لواحد",
+      "goalEn": "Find an N+1 by counting, fix it, and lock the fix with a test.",
+      "goalAr": "تلاقي N+1 بالعدّ، تصلّحه، وتقفل التصليح باختبار.",
+      "stepsEn": [
+        "Copy the first snippet into a console app and seed 50 customers in a loop instead of 3.",
+        "Run it and write down the query count (it should be 51).",
+        "Rewrite the loop as one projection that returns the name, the order count and the order total.",
+        "Run again and confirm the count is 1 and the printed numbers did not change.",
+        "Use ToQueryString to print the SQL and point at the COUNT and SUM subqueries.",
+        "Add a check that fails when the count is above 1, then put the old loop back for a minute and watch it fail."
+      ],
+      "stepsAr": [
+        "انسخ أول مثال في console app، وخلي الـ seed يضيف 50 عميل بلوب بدل 3.",
+        "شغله واكتب عدد الاستعلامات (المفروض 51).",
+        "اكتب اللوب من جديد كـ projection واحدة بترجع الاسم وعدد الطلبات ومجموعها.",
+        "شغل تاني واتأكد إن العدد بقى 1 وإن الأرقام المطبوعة زي ما هي.",
+        "اطبع الـ SQL بـ ToQueryString وحدد فين الـ COUNT والـ SUM.",
+        "ضيف check يفشل لو العدد أكبر من 1، ورجّع اللوب القديم دقيقة وشوفه بيفشل."
+      ],
+      "doneWhenEn": "The page prints the same numbers with 1 query, and the check fails when someone brings the loop back.",
+      "doneWhenAr": "الصفحة بتطبع نفس الأرقام باستعلام واحد، والـ check بيفشل لو حد رجّع اللوب."
+    },
+    "questions": [
+      {
+        "questionEn": "How do you find an N+1 in an app that is already in production?",
+        "questionAr": "إزاي تلاقي N+1 في أبلكيشن شغال على production؟",
+        "answerEn": "I look at the number of SQL statements per request, not their duration: each statement is fast, the count is what grows. Logs or APM traces that show the same statement repeated with a different id are the signature. Then I reproduce it locally with LogTo and count.",
+        "answerAr": "ببص على عدد جمل الـ SQL في كل request مش على مدتها، لأن كل جملة سريعة والعدد هو اللي بيكبر. العلامة إنك تلاقي نفس الجملة متكررة في الـ logs بـ id مختلف. بعدها بكرر المشكلة عندي بـ LogTo وأعِد."
+      },
+      {
+        "questionEn": "Projection or Include: which do you choose?",
+        "questionAr": "Projection ولا Include، تختار إيه؟",
+        "answerEn": "A projection when the page needs a few fields or numbers: it sends less data and lets SQL aggregate. Include when I need the entities themselves, usually to change and save them.",
+        "answerAr": "الـ projection لما الصفحة محتاجة كام عمود أو أرقام، لأنها بتنقل داتا أقل وبتخلي الـ SQL يجمّع. و Include لما أحتاج الكيانات نفسها، غالبًا عشان أعدّلها وأحفظها."
+      },
+      {
+        "questionEn": "What is cartesian explosion and how do you avoid it?",
+        "questionAr": "يعني إيه cartesian explosion وتتجنبه إزاي؟",
+        "answerEn": "Including two collections in one query returns every combination of their rows, so the result grows as a product. AsSplitQuery loads each collection with its own query, or I project only what I need.",
+        "answerAr": "لما تعمل Include لمجموعتين في استعلام واحد، الناتج بيرجع كل تركيبة من صفوفهم، فالحجم بيتضرب. الحل AsSplitQuery اللي بيجيب كل مجموعة باستعلام لوحده، أو projection للي محتاجه بس."
+      },
+      {
+        "questionEn": "Can lazy loading cause N+1?",
+        "questionAr": "ممكن الـ lazy loading يعمل N+1؟",
+        "answerEn": "Yes, it is the classic source: touching a navigation property inside a loop runs a query per item without any visible query in the code. That is why many teams keep lazy loading off and load data explicitly.",
+        "answerAr": "أيوه، ده أشهر مصدر ليه: لما تلمس navigation property جوه لوب، بيتعمل استعلام لكل عنصر من غير ما يبان في الكود. عشان كده فرق كتير بتقفل الـ lazy loading وبتحمّل الداتا بشكل صريح."
+      },
+      {
+        "questionEn": "How do you stop N+1 from coming back after you fix it?",
+        "questionAr": "إزاي تمنع الـ N+1 يرجع بعد ما تصلحه؟",
+        "answerEn": "A test that counts the SQL commands for the endpoint with an interceptor or LogTo and fails above a fixed number. Counting is stable across machines, unlike timing.",
+        "answerAr": "باختبار بيعِد أوامر الـ SQL للـ endpoint باستخدام interceptor أو LogTo، ويفشل لو العدد عدّى رقم ثابت. العدّ ثابت على أي جهاز، عكس قياس الوقت."
+      }
+    ],
+    "spokenEn": "N plus one is when your code loads a list with one query, then runs one more query for every item in the list. Ten customers, eleven queries. Five hundred customers, five hundred and one. Each query is fast on its own, so nothing looks slow in the code; the delay is the number of round trips to the database, multiplied by the network distance. You find it by counting SQL statements per request, not by timing them, and you will usually see the same statement repeated with a different id. You fix it by asking once: a projection that lets SQL do the counting, Include when you need the related rows themselves, or loading all the details by their ids in one go. Watch for the opposite trap: including two collections in one query multiplies the rows, so split it. Then write a test that counts the queries, so the fix stays fixed.",
+    "spokenAr": "الـ N+1 معناها إن الكود بيجيب قايمة باستعلام واحد، وبعدين يعمل استعلام زيادة لكل عنصر فيها. عشرة عملا يبقوا 11 استعلام، و500 عميل يبقوا 501. كل استعلام لوحده سريع، فالكود مش باين عليه حاجة. التأخير جاي من عدد الرحلات للداتابيز مضروب في المسافة. بتلاقيها لما تعِد جمل الـ SQL في الـ request مش لما تقيس وقتها، وغالبًا هتلاقي نفس الجملة متكررة بـ id مختلف. والحل إنك تسأل مرة واحدة: projection تخلي الـ SQL يعِد، أو Include لو محتاج الصفوف نفسها، أو تجيب التفاصيل لكل الـ ids مرة واحدة. وخلي بالك من الفخ العكسي: Include لمجموعتين بيضرب الصفوف في بعض، فاقسمه. وفي الآخر اكتب اختبار بيعِد الاستعلامات عشان التصليح يفضل."
+  }
+]

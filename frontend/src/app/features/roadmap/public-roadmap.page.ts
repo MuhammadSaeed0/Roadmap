@@ -8,15 +8,19 @@ import { IconComponent } from '../../shared/icon.component';
 import { ErrorStateComponent, PageHeaderComponent, SkeletonComponent } from '../../shared/ui.components';
 import { PHASE_TOOLS } from './public-roadmap.tools';
 import { SiteStatsService } from '../../core/site-stats.service';
+import { PhaseHours, phaseHours } from '../../core/phase-hours';
+import { PhaseHoursComponent } from '../../shared/phase-hours.component';
 
 /** A phase as the public page shows it: names, topic titles, hours and tools. No progress, lessons or videos. */
 export interface PublicPhase {
   id: number; slug: string; position: number; titleEn: string; titleAr: string;
   topics: { id: number; titleEn: string; titleAr: string }[];
-  /** Rounded from the topics' estimated minutes; 0 for a phase without timed topics (the projects phase). */
+  /** Rounded from the topics' estimated minutes so that all phases add up to the page total; 0 for the projects phase. */
   hours: number;
-  /** The sum of the topics' estimated minutes: the page total is computed from these, not from the rounded hours. */
+  /** The sum of the topics' estimated minutes. */
   minutes: number;
+  /** The hours split into reading, practice, project work and review (they add up to hours). */
+  split: PhaseHours;
   /** Can wait until after the first job (labelled «بعد أول شغل»). */
   afterFirstJob: boolean;
   tools: readonly string[];
@@ -29,13 +33,17 @@ export function publicPhases(catalog: Catalog, tracks: Tracks | undefined): Publ
   const ordered = published
     ? published.phaseIds.map(id => byId.get(id)).filter(p => p !== undefined)
     : [...catalog.phases].sort((a, b) => a.order - b.order);
+  const minutesOf = (p: Catalog['phases'][number]) => p.topics.reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0);
+  // Without a split from the API (an older server), all of a phase's time counts as reading.
+  const split = phaseHours(ordered.map(p => p.time ?? { reading: minutesOf(p), practice: 0, project: 0, review: 0 }));
   return ordered.map((p, i) => {
-    const minutes = p.topics.reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0);
+    const minutes = minutesOf(p);
     return {
       id: p.id, slug: p.slug, position: i + 1, titleEn: p.titleEn, titleAr: p.titleAr,
       topics: p.topics.map(t => ({ id: t.id, titleEn: t.titleEn, titleAr: t.titleAr })),
-      hours: minutes > 0 ? Math.max(1, Math.round(minutes / 60)) : 0,
+      hours: split.phases[i].total,
       minutes,
+      split: split.phases[i],
       afterFirstJob: p.afterFirstJob === true,
       tools: PHASE_TOOLS[p.slug] ?? [],
     };
@@ -51,7 +59,7 @@ export function publicPhases(catalog: Catalog, tracks: Tracks | undefined): Publ
   selector: 'app-public-roadmap-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './public-roadmap.css',
-  imports: [RouterLink, IconComponent, TranslatePipe, LocalizePipe, FormatNumberPipe, PageHeaderComponent, SkeletonComponent, ErrorStateComponent],
+  imports: [RouterLink, IconComponent, TranslatePipe, LocalizePipe, FormatNumberPipe, PageHeaderComponent, SkeletonComponent, ErrorStateComponent, PhaseHoursComponent],
   templateUrl: './public-roadmap.page.html',
 })
 export default class PublicRoadmapPage {
@@ -66,7 +74,13 @@ export default class PublicRoadmapPage {
     return catalog && !this.tracks.loading() ? publicPhases(catalog, this.tracks.value()) : [];
   });
   protected readonly topicCount = computed(() => this.phases().reduce((sum, p) => sum + p.topics.length, 0));
-  protected readonly totalHours = computed(() => Math.round(this.phases().reduce((sum, p) => sum + p.minutes, 0) / 60));
+  /** The sum of the phases' hours, so the total and the phases always agree. */
+  protected readonly totalHours = computed(() => this.phases().reduce((sum, p) => sum + p.hours, 0));
+  /** The whole roadmap's hours by kind of work. */
+  protected readonly totalSplit = computed<PhaseHours>(() => {
+    const sum = (k: keyof PhaseHours) => this.phases().reduce((a, p) => a + p.split[k], 0);
+    return { total: sum('total'), reading: sum('reading'), practice: sum('practice'), project: sum('project'), review: sum('review') };
+  });
 
   /** The phase a link points at (#phase-<id>, e.g. from the Pre-Roadmap page): opened and scrolled into view. */
   protected readonly linked = signal(Number(location.hash.replace('#phase-', '')) || 0);

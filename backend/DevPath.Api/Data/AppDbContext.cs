@@ -48,6 +48,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
     public DbSet<ProjectTaskVideo> ProjectTaskVideos => Set<ProjectTaskVideo>();
     public DbSet<QuizQuestion> QuizQuestions => Set<QuizQuestion>();
     public DbSet<TopicLesson> TopicLessons => Set<TopicLesson>();
+    public DbSet<TopicDeepLayer> TopicDeepLayers => Set<TopicDeepLayer>();
     public DbSet<GuidedProject> GuidedProjects => Set<GuidedProject>();
     public DbSet<GuidedProjectStep> GuidedProjectSteps => Set<GuidedProjectStep>();
     public DbSet<GuidedStepProgress> GuidedStepProgress => Set<GuidedStepProgress>();
@@ -507,6 +508,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
         });
 
         // ---------- Tutorials and challenges ----------
+        b.Entity<TopicDeepLayer>(e =>
+        {
+            e.HasKey(x => x.TopicId);
+            e.HasOne(x => x.Topic).WithOne().HasForeignKey<TopicDeepLayer>(x => x.TopicId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<TopicLesson>(e =>
         {
             e.HasIndex(x => x.Key).IsUnique();
@@ -810,6 +816,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? 
         b.Entity<InterviewQuestion>().HasQueryFilter(x => !x.Topic.IsDraft || ShowDrafts);
         b.Entity<QuizQuestion>().HasQueryFilter(x => !x.Topic.IsDraft || ShowDrafts);
         b.Entity<TopicLesson>().HasQueryFilter(x => !x.Topic.IsDraft || ShowDrafts);
+        b.Entity<TopicDeepLayer>().HasQueryFilter(x => !x.Topic.IsDraft || ShowDrafts);
         b.Entity<CuratedVideo>().HasQueryFilter(x => !x.Topic.IsDraft || ShowDrafts);
         b.Entity<SkillTagTopic>().HasQueryFilter(x => !x.Topic.IsDraft || ShowDrafts);
         // Library projects and resources link to several topics: hidden when every linked topic is a draft.

@@ -7,6 +7,8 @@ import { KnowledgeLevel, Phase, SKILLS, SkillArea, TopicPriority, TopicStatus } 
 import { IconComponent } from '../../shared/icon.component';
 import { statusIcon } from '../../shared/status';
 import { EmptyStateComponent, ErrorStateComponent, SkeletonComponent } from '../../shared/ui.components';
+import { phaseHours } from '../../core/phase-hours';
+import { PhaseHoursComponent } from '../../shared/phase-hours.component';
 
 interface Filters { q: string; skill: SkillArea | ''; status: TopicStatus | ''; phaseId: string; priority: TopicPriority | ''; knowledge: KnowledgeLevel | ''; page: number; pageSize: number; }
 
@@ -14,7 +16,7 @@ interface Filters { q: string; skill: SkillArea | ''; status: TopicStatus | ''; 
   selector: 'app-library-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, IconComponent, TranslatePipe, LocalizePipe, DurationPipe,
-    SkeletonComponent, ErrorStateComponent, EmptyStateComponent],
+    SkeletonComponent, ErrorStateComponent, EmptyStateComponent, PhaseHoursComponent],
   templateUrl: './library-list.component.html',
 })
 /** Every topic in one searchable, filterable list: the roadmap's "List" view. */
@@ -38,6 +40,17 @@ export class LibraryListComponent {
   protected readonly data = createLoader(() => {
     const f = this.filters();
     return this.api.topics({ q: f.q, skill: f.skill, status: f.status, phaseId: f.phaseId, priority: f.priority, knowledge: f.knowledge, page: f.page, pageSize: f.pageSize });
+  });
+
+  /**
+   * The hours split above the list: the chosen phase's, or the whole roadmap's when no phase is chosen. Both come
+   * from one split of every phase, so a phase here shows the same hours as on the timeline.
+   */
+  protected readonly hours = computed(() => {
+    const phases = this.phases.value() ?? [];
+    const split = phaseHours(phases.map(p => p.time));
+    const i = phases.findIndex(p => '' + p.id === this.filters().phaseId);
+    return i >= 0 ? { hours: split.phases[i], phase: phases[i] } : { hours: split.total, phase: null };
   });
 
   protected readonly range = computed(() => {

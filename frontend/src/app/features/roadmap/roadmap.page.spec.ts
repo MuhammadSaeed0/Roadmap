@@ -24,6 +24,21 @@ async function render(data: Roadmap, api: Partial<ApiService> = {}): Promise<HTM
 }
 
 describe('RoadmapPage', () => {
+  it('shows each phase hours split by kind of work, adding up to the roadmap total', async () => {
+    const el = await render({ currentPhaseId: 1, trackSlug: null, phases: [
+      phase(1, 0, { time: { reading: 200, practice: 130, project: 60, review: 75 } }),
+      phase(2, 0, { time: { reading: 171, practice: 112, project: 0, review: 57 } }),
+    ] });
+    // 465 + 340 minutes = 13.4 hours, shown as 13: 8 + 5, and each phase's parts add up to its hours.
+    expect(el.querySelector('.rm-hours')?.textContent).toContain('Total 13 hours');
+    const [first, second] = [...el.querySelectorAll('.phase-head app-phase-hours')].map(h => h.textContent ?? '');
+    expect(first).toContain('8 hours');
+    expect(second).toContain('5 hours');
+    const parts = (text: string) => [...text.matchAll(/(Reading|Practice|Project|Review) (\d+)/g)].reduce((sum, m) => sum + Number(m[2]), 0);
+    expect(parts(first)).toBe(8);
+    expect(parts(second)).toBe(5);
+  });
+
   it('counts the projects phase by its main projects, links to them, and hides a phase with nothing in it', async () => {
     const projects = [1, 2, 3, 4].map(id => ({ id, slug: 'p' + id, titleEn: 'Project ' + id, titleAr: 'مشروع ' + id, techStack: '', percent: 0 }));
     const el = await render({ currentPhaseId: 14, trackSlug: null, phases: [

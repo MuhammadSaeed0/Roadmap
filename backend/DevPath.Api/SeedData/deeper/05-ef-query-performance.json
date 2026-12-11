@@ -1,0 +1,142 @@
+[
+  {
+    "topic": "ef-query-performance",
+    "scenarioEn": "A delivery company's dashboard shows orders for the current month, 50 per page. With 30,000 orders it took 300 ms; with 2 million it takes 14 seconds and times out on the last pages. The code loads every order of the month into memory with ToList, filters by Year and Month in C#, then skips to the page. The fix below needs no new server: filter in SQL with a date range, project the six columns the grid shows, and page by the last id seen.",
+    "scenarioAr": "داشبورد شركة توصيل بيعرض طلبات الشهر الحالي، 50 في الصفحة. بـ 30 ألف طلب كان بياخد 300 ms، وبـ 2 مليون بقى بياخد 14 ثانية وبيعمل timeout في آخر الصفحات. الكود بيحمّل كل طلبات الشهر في الذاكرة بـ ToList، ويفلتر بالسنة والشهر في C#، وبعدين يتخطى للصفحة. التصليح تحت مش محتاج سيرفر جديد: فلترة في الـ SQL بـ range تواريخ، و projection للـ 6 أعمدة اللي الجدول بيعرضها، و paging بآخر id شفته.",
+    "snippets": [
+      {
+        "titleEn": "Read the SQL before you ship",
+        "titleAr": "اقرا الـ SQL قبل ما ترفع",
+        "code": "using Microsoft.EntityFrameworkCore;\n\nvar db = new Shop(new DbContextOptionsBuilder<Shop>().UseSqlServer(\"Server=none\").Options);\n\nvar query = db.Products.Where(p => p.Category == \"phones\").OrderBy(p => p.Price);\nConsole.WriteLine(query.ToQueryString());\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Product> Products => Set<Product>();\n}\n\nclass Product\n{\n    public int Id { get; set; }\n    public string Name { get; set; } = \"\";\n    public string Category { get; set; } = \"\";\n    public decimal Price { get; set; }\n    public string Description { get; set; } = \"\";\n    public DateTime CreatedAt { get; set; }\n}",
+        "output": "SELECT [p].[Id], [p].[Category], [p].[CreatedAt], [p].[Description], [p].[Name], [p].[Price]\nFROM [Products] AS [p]\nWHERE [p].[Category] = N'phones'\nORDER BY [p].[Price]",
+        "noteEn": "ToQueryString prints the SQL Server statement without a connection. SELECT of every column, including the long Description, for a list that shows two of them.",
+        "noteAr": "ToQueryString بيطبع جملة SQL Server من غير اتصال. SELECT لكل الأعمدة ومنها Description الطويل، لقايمة بتعرض عمودين بس."
+      },
+      {
+        "titleEn": "Project only the columns the page shows",
+        "titleAr": "هات الأعمدة اللي الصفحة بتعرضها بس",
+        "code": "using Microsoft.EntityFrameworkCore;\n\nvar db = new Shop(new DbContextOptionsBuilder<Shop>().UseSqlServer(\"Server=none\").Options);\n\nvar query = db.Products.Where(p => p.Category == \"phones\").OrderBy(p => p.Price)\n    .Select(p => new { p.Id, p.Name, p.Price });\nConsole.WriteLine(query.ToQueryString());\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Product> Products => Set<Product>();\n}\n\nclass Product\n{\n    public int Id { get; set; }\n    public string Name { get; set; } = \"\";\n    public string Category { get; set; } = \"\";\n    public decimal Price { get; set; }\n    public string Description { get; set; } = \"\";\n    public DateTime CreatedAt { get; set; }\n}",
+        "output": "SELECT [p].[Id], [p].[Name], [p].[Price]\nFROM [Products] AS [p]\nWHERE [p].[Category] = N'phones'\nORDER BY [p].[Price]",
+        "noteEn": "Three columns instead of six: less I/O, less network, and a narrow index can cover the whole query.",
+        "noteAr": "3 أعمدة بدل 6: قراية أقل وشبكة أقل، وممكن index صغير يغطي الاستعلام كله."
+      },
+      {
+        "titleEn": "Filter in SQL, not in memory",
+        "titleAr": "الفلترة في الـ SQL مش في الذاكرة",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nusing var db = new Shop(options);\nvar inMemory = db.Orders.AsEnumerable().Where(o => o.Total > 50).Count();\nvar inSql = db.Orders.Where(o => o.Total > 50).Count();\nConsole.WriteLine($\"same answer: {inMemory == inSql} ({inSql})\");\nConsole.WriteLine(db.Orders.Where(o => o.Total > 50).ToQueryString());\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "same answer: True (2)\nSELECT \"o\".\"Id\", \"o\".\"CustomerId\", \"o\".\"Total\"\nFROM \"Orders\" AS \"o\"\nWHERE \"o\".\"Total\" > 50",
+        "noteEn": "AsEnumerable (or ToList) before Where pulls every row to the app and filters there. The answer is the same; the cost grows with the table.",
+        "noteAr": "AsEnumerable أو ToList قبل Where بيجيب كل الصفوف للأبلكيشن ويفلتر هناك. النتيجة هي هي، بس التمن بيكبر مع حجم الجدول."
+      },
+      {
+        "titleEn": "A function on the column hides the index",
+        "titleAr": "دالة على العمود بتخبي الـ index",
+        "code": "using Microsoft.EntityFrameworkCore;\n\nvar db = new Shop(new DbContextOptionsBuilder<Shop>().UseSqlServer(\"Server=none\").Options);\n\nvar from = new DateTime(2026, 11, 1);\nConsole.WriteLine(db.Products.Where(p => p.CreatedAt.Year == 2026 && p.CreatedAt.Month == 11).Select(p => p.Id).ToQueryString());\nConsole.WriteLine();\nConsole.WriteLine(db.Products.Where(p => p.CreatedAt >= from && p.CreatedAt < from.AddMonths(1)).Select(p => p.Id).ToQueryString());\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Product> Products => Set<Product>();\n}\n\nclass Product\n{\n    public int Id { get; set; }\n    public string Name { get; set; } = \"\";\n    public string Category { get; set; } = \"\";\n    public decimal Price { get; set; }\n    public string Description { get; set; } = \"\";\n    public DateTime CreatedAt { get; set; }\n}",
+        "output": "SELECT [p].[Id]\nFROM [Products] AS [p]\nWHERE DATEPART(year, [p].[CreatedAt]) = 2026 AND DATEPART(month, [p].[CreatedAt]) = 11\n\nDECLARE @from datetime2 = '2026-11-01T00:00:00.0000000';\nDECLARE @AddMonths datetime2 = '2026-12-01T00:00:00.0000000';\n\nSELECT [p].[Id]\nFROM [Products] AS [p]\nWHERE [p].[CreatedAt] >= @from AND [p].[CreatedAt] < @AddMonths",
+        "noteEn": "DATEPART on the column makes every row compute the function, so an index on CreatedAt cannot be sought. A range on the bare column can use it.",
+        "noteAr": "DATEPART على العمود معناها إن كل صف بيحسب الدالة، فالـ index على CreatedAt ميتعملوش seek. الـ range على العمود نفسه يقدر يستخدمه."
+      },
+      {
+        "titleEn": "Keyset paging instead of a deep OFFSET",
+        "titleAr": "Keyset paging بدل OFFSET بعيد",
+        "code": "using Microsoft.EntityFrameworkCore;\n\nvar db = new Shop(new DbContextOptionsBuilder<Shop>().UseSqlServer(\"Server=none\").Options);\n\nConsole.WriteLine(db.Products.OrderBy(p => p.Id).Skip(20000).Take(20).Select(p => p.Id).ToQueryString());\nConsole.WriteLine();\nvar lastSeenId = 20000;\nConsole.WriteLine(db.Products.Where(p => p.Id > lastSeenId).OrderBy(p => p.Id).Take(20).Select(p => p.Id).ToQueryString());\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Product> Products => Set<Product>();\n}\n\nclass Product\n{\n    public int Id { get; set; }\n    public string Name { get; set; } = \"\";\n    public string Category { get; set; } = \"\";\n    public decimal Price { get; set; }\n    public string Description { get; set; } = \"\";\n    public DateTime CreatedAt { get; set; }\n}",
+        "output": "DECLARE @p int = 20000;\nDECLARE @p1 int = 20;\n\nSELECT [p].[Id]\nFROM [Products] AS [p]\nORDER BY [p].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY\n\nDECLARE @p int = 20;\nDECLARE @lastSeenId int = 20000;\n\nSELECT TOP(@p) [p].[Id]\nFROM [Products] AS [p]\nWHERE [p].[Id] > @lastSeenId\nORDER BY [p].[Id]",
+        "noteEn": "OFFSET 20000 still reads and throws away 20,000 rows. \"Id greater than the last one I saw\" seeks straight to the page, at any depth.",
+        "noteAr": "OFFSET 20000 لسه بيقرا 20000 صف ويرميهم. «Id أكبر من آخر واحد شفته» بيروح للصفحة على طول مهما كانت بعيدة."
+      },
+      {
+        "titleEn": "Compiled query for the hot path",
+        "titleAr": "Compiled query للمسار اللي بيتنادى كتير",
+        "code": "using Microsoft.Data.Sqlite;\nusing Microsoft.EntityFrameworkCore;\nusing Microsoft.EntityFrameworkCore.Diagnostics;\n\nvar queries = 0;\nusing var conn = new SqliteConnection(\"Data Source=:memory:\");\nconn.Open();\nvar options = new DbContextOptionsBuilder<Shop>().UseSqlite(conn)\n    .LogTo(_ => queries++, [RelationalEventId.CommandExecuted]).Options;\nShop.Seed(options);\nqueries = 0;\n\nvar byName = EF.CompileQuery((Shop db, string name) => db.Customers.Where(c => c.Name == name).Select(c => c.Id).FirstOrDefault());\nusing var db = new Shop(options);\nforeach (var name in new[] { \"Sara\", \"Omar\", \"Nobody\" })\n    Console.WriteLine($\"{name}: {byName(db, name)}\");\nConsole.WriteLine($\"queries: {queries}\");\n\nclass Shop(DbContextOptions<Shop> o) : DbContext(o)\n{\n    public DbSet<Customer> Customers => Set<Customer>();\n    public DbSet<Order> Orders => Set<Order>();\n\n    public static void Seed(DbContextOptions<Shop> options)\n    {\n        using var db = new Shop(options);\n        db.Database.EnsureCreated();\n        db.Customers.AddRange(\n            new Customer { Name = \"Sara\", Orders = [new() { Total = 120 }, new() { Total = 80 }] },\n            new Customer { Name = \"Omar\", Orders = [new() { Total = 45 }] },\n            new Customer { Name = \"Mona\" });\n        db.SaveChanges();\n    }\n}\n\nclass Customer { public int Id { get; set; } public string Name { get; set; } = \"\"; public List<Order> Orders { get; set; } = []; }\nclass Order { public int Id { get; set; } public int CustomerId { get; set; } public int Total { get; set; } }",
+        "output": "Sara: 1\nOmar: 2\nNobody: 0\nqueries: 3",
+        "noteEn": "EF Core caches query plans already; a compiled query also skips building the expression tree on every call. Worth it only on a path called thousands of times a minute, and only after measuring.",
+        "noteAr": "EF Core بيعمل cache للـ query plans أصلًا، والـ compiled query بيوفر كمان بناء الـ expression tree كل مرة. بيستاهل بس في مسار بيتنادى آلاف المرات في الدقيقة، وبعد ما تقيس."
+      }
+    ],
+    "mistakes": [
+      {
+        "titleEn": "ToList before Where",
+        "titleAr": "ToList قبل Where",
+        "wrong": "var cheap = db.Products.ToList()\n    .Where(p => p.Price < 100)\n    .ToList();",
+        "right": "var cheap = await db.Products\n    .Where(p => p.Price < 100)\n    .ToListAsync();",
+        "whyEn": "Everything after ToList runs in the app on the whole table. Keep filters, ordering and paging on the IQueryable so they become SQL.",
+        "whyAr": "أي حاجة بعد ToList بتشتغل في الأبلكيشن على الجدول كله. خلي الفلترة والترتيب والـ paging على الـ IQueryable عشان تتحول SQL."
+      },
+      {
+        "titleEn": "Loading entities for a list page",
+        "titleAr": "تحميل كيانات كاملة لصفحة قايمة",
+        "wrong": "var products = await db.Products\n    .Include(p => p.Reviews)\n    .ToListAsync();\nreturn products.Select(p => new { p.Name, Rating = p.Reviews.Average(r => r.Stars) });",
+        "right": "return await db.Products\n    .Select(p => new { p.Name, Rating = p.Reviews.Average(r => (double?)r.Stars) })\n    .ToListAsync();",
+        "whyEn": "The projection sends one row per product with the average computed in SQL, instead of every review row.",
+        "whyAr": "الـ projection بيرجّع صف واحد لكل منتج والمتوسط محسوب في الـ SQL، بدل كل صفوف التقييمات."
+      },
+      {
+        "titleEn": "Deep OFFSET paging on a big table",
+        "titleAr": "Paging بـ OFFSET بعيد على جدول كبير",
+        "wrong": "var page = await db.Orders.OrderBy(o => o.Id)\n    .Skip(pageNumber * 50).Take(50).ToListAsync();",
+        "right": "var page = await db.Orders.Where(o => o.Id > lastId)\n    .OrderBy(o => o.Id).Take(50).ToListAsync();",
+        "whyEn": "Page 4,000 with OFFSET reads 200,000 rows first. Keyset paging costs the same on every page, as long as the key is indexed and unique.",
+        "whyAr": "الصفحة 4000 بـ OFFSET بتقرا 200 ألف صف الأول. الـ keyset paging تمنه واحد في كل صفحة، طالما المفتاح عليه index وفريد."
+      }
+    ],
+    "lab": {
+      "minutes": 25,
+      "titleEn": "Make a slow list fast, step by step",
+      "titleAr": "خلّي قايمة بطيئة سريعة خطوة خطوة",
+      "goalEn": "Apply the three biggest fixes to one query and prove each with its SQL and its timing.",
+      "goalAr": "تطبق أكبر 3 تصليحات على استعلام واحد، وتثبت كل واحد بالـ SQL والوقت.",
+      "stepsEn": [
+        "In SQLite in-memory, seed 50,000 products with a long Description and a CreatedAt spread over two years.",
+        "Write the slow version: ToList(), then filter by category and month in memory, then Skip/Take page 900.",
+        "Time it with Stopwatch over five runs and keep the median.",
+        "Move the filter into SQL, replace the month check with a date range, and project three columns.",
+        "Switch to keyset paging with the last seen Id, then time it again.",
+        "Print ToQueryString for the final query and explain each WHERE condition in one sentence."
+      ],
+      "stepsAr": [
+        "في SQLite in-memory، اعمل seed لـ 50 ألف منتج بـ Description طويل و CreatedAt على مدار سنتين.",
+        "اكتب النسخة البطيئة: ToList() وبعدين فلتر بالفئة والشهر في الذاكرة، وبعدين Skip/Take للصفحة 900.",
+        "قيسها بـ Stopwatch خمس مرات وخد الوسيط.",
+        "انقل الفلترة للـ SQL، وغيّر شرط الشهر لـ range تواريخ، واعمل projection لـ 3 أعمدة.",
+        "حوّل لـ keyset paging بآخر Id شفته، وقيس تاني.",
+        "اطبع ToQueryString للاستعلام الأخير واشرح كل شرط في الـ WHERE في جملة واحدة."
+      ],
+      "doneWhenEn": "The final query returns the same page, its SQL has the filter, the range and the key condition, and the median time dropped by at least ten times.",
+      "doneWhenAr": "الاستعلام الأخير بيرجّع نفس الصفحة، والـ SQL فيه الفلتر والـ range وشرط المفتاح، والوقت الوسيط نزل 10 أضعاف على الأقل."
+    },
+    "questions": [
+      {
+        "questionEn": "How do you start investigating a slow EF Core endpoint?",
+        "questionAr": "بتبدأ إزاي لما endpoint بـ EF Core يبقى بطيء؟",
+        "answerEn": "Measure first: how many queries, how long each, how many rows. Then read the SQL with logging or ToQueryString and look for the usual causes: N+1, columns or rows the page does not need, filtering after ToList, functions on indexed columns, and deep OFFSET. Only then look at the execution plan.",
+        "answerAr": "أقيس الأول: كام استعلام، وكل واحد بياخد قد إيه، وبيرجّع كام صف. بعدين أقرا الـ SQL بالـ logging أو ToQueryString وأدور على الأسباب المعتادة: N+1، أعمدة أو صفوف الصفحة مش محتاجاها، فلترة بعد ToList، دوال على أعمدة عليها index، و OFFSET بعيد. وبعدها أبص على الـ execution plan."
+      },
+      {
+        "questionEn": "Why does a projection make queries faster?",
+        "questionAr": "ليه الـ projection بيسرّع الاستعلام؟",
+        "answerEn": "It reads and sends only the columns you use, skips change tracking, and lets SQL compute aggregates. With fewer columns, a narrow covering index can answer the whole query without touching the table.",
+        "answerAr": "بيقرا ويبعت الأعمدة اللي بتستخدمها بس، ومن غير تتبع، وبيخلي الـ SQL يحسب التجميعات. ومع أعمدة أقل، index صغير ممكن يجاوب الاستعلام كله من غير ما يلمس الجدول."
+      },
+      {
+        "questionEn": "What is wrong with Where(x => x.Date.Year == 2026)?",
+        "questionAr": "إيه المشكلة في Where(x => x.Date.Year == 2026)؟",
+        "answerEn": "It becomes DATEPART on the column, which is not sargable: the database must compute it for every row and cannot seek an index on Date. A range on the bare column, Date >= start and Date < end, keeps the index usable.",
+        "answerAr": "بيتحول لـ DATEPART على العمود، وده مش sargable: الداتابيز لازم تحسبه لكل صف ومتقدرش تعمل seek على index التاريخ. الـ range على العمود نفسه، من البداية لحد قبل النهاية، بيخلي الـ index ينفع."
+      },
+      {
+        "questionEn": "OFFSET paging or keyset paging?",
+        "questionAr": "Paging بـ OFFSET ولا keyset؟",
+        "answerEn": "OFFSET is simple and allows jumping to page N, but its cost grows with the offset because skipped rows are still read. Keyset paging filters by the last key seen, so every page costs the same; it fits infinite scroll and APIs, and needs a unique, indexed sort key.",
+        "answerAr": "الـ OFFSET سهل وبيخليك تنط لصفحة N، بس تمنه بيكبر مع البعد لأن الصفوف اللي بتتخطى بتتقري برضه. الـ keyset بيفلتر بآخر مفتاح شفته فكل صفحة تمنها واحد، ومناسب للـ infinite scroll والـ APIs، ومحتاج مفتاح ترتيب فريد وعليه index."
+      },
+      {
+        "questionEn": "When would you use a compiled query or raw SQL?",
+        "questionAr": "إمتى تستخدم compiled query أو raw SQL؟",
+        "answerEn": "Rarely, and after measuring. A compiled query helps on a very hot path where LINQ translation shows up in the profile. Raw SQL with FromSql fits a query LINQ cannot express well, such as a window function, and stays parameterised.",
+        "answerAr": "نادرًا، وبعد ما أقيس. الـ compiled query بيفيد في مسار بيتنادى كتير جدًا والترجمة ظاهرة في الـ profile. والـ raw SQL بـ FromSql مناسب لاستعلام LINQ مش بيعبر عنه كويس زي window function، ولازم يفضل بـ parameters."
+      }
+    ],
+    "spokenEn": "EF Core query performance is mostly about asking the database for less. First, read the SQL your LINQ produces: logging or ToQueryString shows it, and most problems are visible there. Second, filter, sort and page on the IQueryable, before any ToList, so the work happens in SQL and not on the whole table in memory. Third, project to the columns the page shows; that sends less data, skips tracking, and lets an index cover the query. Fourth, keep conditions sargable: a range on a date column can use its index, a function like Year on the column cannot. Fifth, for deep pages, keyset paging by the last id seen costs the same on every page, while OFFSET gets slower the further you go. Measure before and after each change, with the query count, the rows returned and the time, and stop when the page is fast enough.",
+    "spokenAr": "أداء استعلامات EF Core أغلبه إنك تطلب من الداتابيز أقل. أول حاجة، اقرا الـ SQL اللي الـ LINQ بيطلعه، بالـ logging أو ToQueryString، ومعظم المشاكل بتبان هناك. تاني حاجة، فلتر ورتب واعمل paging على الـ IQueryable قبل أي ToList، عشان الشغل يحصل في الـ SQL مش على الجدول كله في الذاكرة. تالت حاجة، projection للأعمدة اللي الصفحة بتعرضها، فالداتا أقل ومن غير تتبع والـ index يقدر يغطي. رابع حاجة، خلي الشروط sargable: range على التاريخ بيستخدم الـ index، ودالة زي Year على العمود لأ. وللصفحات البعيدة، keyset paging بآخر id تمنه واحد في كل صفحة. وقيس قبل وبعد كل تغيير."
+  }
+]
