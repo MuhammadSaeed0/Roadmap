@@ -295,6 +295,7 @@ export const en = {
   exerciseType: {
     Coding: 'Coding challenge', Debugging: 'Debugging', Scenario: 'Real-world scenario', CodeReview: 'Code review', Conceptual: 'Concepts',
     Practical: 'Practical task', MiniProject: 'Mini project', FullStack: 'Full-stack challenge', Challenge: 'Advanced challenge',
+    CodeReading: 'Code reading',
   },
   practiceStatus: { NotStarted: 'Not started', Attempted: 'Attempted', Completed: 'Completed' },
   interviewCategory: {
@@ -599,7 +600,7 @@ export const en = {
     disclaimer: 'C#, SQL, TypeScript and Angular exercises run right here in your browser; server-side tasks are built in your own environment.',
     progressTitle: 'Your progress by technology', overall: '{done} of {total} completed · {attempted} in progress',
     skillLine: '{done} completed · {left} left', groupLine: '{done} of {total} completed', submissionsTitle: 'Your submissions', loadSubmission: 'Load this code',
-    loadSubmissionConfirm: 'Replace the code in the editor with this submission?', search: 'Search exercises…', allTypes: 'All types', allDifficulties: 'All levels', anyStatus: 'Any status', allTags: 'All labels', tags: { algorithms: 'Algorithms', 'interview-prep': 'Interview prep' }, examples: 'Examples', constraints: 'Constraints', complexity: 'Complexity', spokenAnswer: '60-second spoken answer', spokenAnswerHint: 'Read it out loud once, then close it and explain the same idea in your own words.',
+    loadSubmissionConfirm: 'Replace the code in the editor with this submission?', search: 'Search exercises…', allTypes: 'All types', allDifficulties: 'All levels', anyStatus: 'Any status', allTags: 'All labels', tags: { algorithms: 'Algorithms', 'interview-prep': 'Interview prep', 'code-reading': 'Code reading' }, examples: 'Examples', constraints: 'Constraints', complexity: 'Complexity', spokenAnswer: '60-second spoken answer', spokenAnswerHint: 'Read it out loud once, then close it and explain the same idea in your own words.',
     runnableOnly: 'Runs in the browser', showing: 'Showing {n} of {total|exercise|exercises}', bestScore: 'Best score {score}%', technologies: 'Technologies',
     runner: { Python: 'Run Python', CSharp: 'Run C#', Sql: 'Run SQL', JavaScript: 'Run JS', TypeScript: 'Run TS', Web: 'Live preview', Angular: 'Angular preview' },
     scenario: 'Scenario', requirements: 'Requirements', acceptance: 'Acceptance criteria', acceptanceHint: 'Tick each one when your solution meets it.',
@@ -842,6 +843,15 @@ export const en = {
       },
       scale: { 0: 'Missing', 1: 'Weak', 2: 'Acceptable', 3: 'Good', 4: 'Excellent' },
     },
+  },
+  codeReading: {
+    file: 'The file', lines: '{n|line|lines}', fromPhase: 'This file comes from', openPhase: 'Open the phase', openTopic: 'Open the lesson',
+    intro: 'Read the whole file before you answer. You cannot run or change it: like your first weeks on a team, the job is to understand it.',
+    questions: 'Five questions', yourAnswer: 'Your answer', answerPlaceholder: 'Write what you think, in your own words…',
+    save: 'Save my answers', saved: 'Your answers are saved. The explained answers are open below each question.',
+    locked: 'The explained answers open once you answer all five questions and save.', missing: 'Answer all five questions first.',
+    explained: 'Explained answer', mine: 'You wrote', showLine: 'Show line {n} in the file',
+    kinds: { what: 'What does it do?', breaks: 'What breaks?', where: 'Where is the bug?', change: 'What would you change?', test: 'What would you test first?' },
   },
   deeper: {
     title: 'Deeper layer', hint: 'A production scenario, snippets with their real output, common mistakes, a lab, interview answers and a one-minute explanation.',

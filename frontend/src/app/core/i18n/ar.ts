@@ -296,6 +296,7 @@ export const ar: Translations = {
   exerciseType: {
     Coding: 'تحدي برمجة', Debugging: 'تصحيح أخطاء', Scenario: 'سيناريو واقعي', CodeReview: 'مراجعة كود', Conceptual: 'مفاهيم',
     Practical: 'مهمة عملية', MiniProject: 'مشروع صغير', FullStack: 'تحدي Full-Stack', Challenge: 'تحدٍّ متقدم',
+    CodeReading: 'قراءة كود',
   },
   practiceStatus: { NotStarted: 'لم يبدأ', Attempted: 'تمت المحاولة', Completed: 'مكتمل' },
   interviewCategory: {
@@ -599,7 +600,7 @@ export const ar: Translations = {
     disclaimer: 'تعمل تمارين C# وSQL وTypeScript وAngular هنا في متصفحك مباشرة، أما مهام الخادم فتنفّذها في بيئتك.',
     progressTitle: 'تقدّمك حسب التقنية', overall: 'أكملت {done} من {total} · {attempted} قيد العمل',
     skillLine: 'أكملت {done} · بقي {left}', groupLine: 'أكملت {done} من {total}', submissionsTitle: 'محاولاتك', loadSubmission: 'حمّل هذا الكود',
-    loadSubmissionConfirm: 'هل تريد استبدال الكود في المحرر بكود هذه المحاولة؟', search: 'ابحث في التمارين…', allTypes: 'كل الأنواع', allDifficulties: 'كل المستويات', anyStatus: 'أي حالة', allTags: 'كل التصنيفات', tags: { algorithms: 'خوارزميات', 'interview-prep': 'تحضير للمقابلات' }, examples: 'أمثلة', constraints: 'القيود', complexity: 'التعقيد', spokenAnswer: 'إجابة منطوقة في 60 ثانية', spokenAnswerHint: 'اقرأها بصوت عالي مرة، وبعدين اقفلها واشرح نفس الفكرة بكلامك.',
+    loadSubmissionConfirm: 'هل تريد استبدال الكود في المحرر بكود هذه المحاولة؟', search: 'ابحث في التمارين…', allTypes: 'كل الأنواع', allDifficulties: 'كل المستويات', anyStatus: 'أي حالة', allTags: 'كل التصنيفات', tags: { algorithms: 'خوارزميات', 'interview-prep': 'تحضير للمقابلات', 'code-reading': 'قراءة كود' }, examples: 'أمثلة', constraints: 'القيود', complexity: 'التعقيد', spokenAnswer: 'إجابة منطوقة في 60 ثانية', spokenAnswerHint: 'اقرأها بصوت عالي مرة، وبعدين اقفلها واشرح نفس الفكرة بكلامك.',
     runnableOnly: 'تعمل في المتصفح', showing: 'يُعرض {n} من {total|تمرين|تمارين|تمرينًا}', bestScore: 'أفضل نتيجة {score}%', technologies: 'التقنيات',
     runner: { Python: 'تشغيل Python', CSharp: 'تشغيل C#', Sql: 'تشغيل SQL', JavaScript: 'تشغيل JS', TypeScript: 'تشغيل TS', Web: 'معاينة مباشرة', Angular: 'معاينة Angular' },
     scenario: 'السيناريو', requirements: 'المتطلبات', acceptance: 'معايير القبول', acceptanceHint: 'علّم كل معيار عندما يحققه حلّك.',
@@ -842,6 +843,15 @@ export const ar: Translations = {
       },
       scale: { 0: 'غير موجود', 1: 'ضعيف', 2: 'مقبول', 3: 'جيد', 4: 'ممتاز' },
     },
+  },
+  codeReading: {
+    file: 'الملف', lines: '{n|سطر واحد|سطرين|سطور|سطرًا|سطر}', fromPhase: 'الملف ده جاي من', openPhase: 'افتح المرحلة', openTopic: 'افتح الدرس',
+    intro: 'اقرا الملف كله قبل ما تجاوب. مش هتقدر تشغّله ولا تغيّره: زي أول أسابيعك في أي فريق، الشغل إنك تفهمه.',
+    questions: 'خمس أسئلة', yourAnswer: 'إجابتك', answerPlaceholder: 'اكتب اللي انت شايفه بكلامك…',
+    save: 'احفظ إجاباتي', saved: 'إجاباتك اتحفظت. الإجابات المشروحة اتفتحت تحت كل سؤال.',
+    locked: 'الإجابات المشروحة بتتفتح لما تجاوب على الأسئلة الخمسة وتحفظ.', missing: 'جاوب على الأسئلة الخمسة الأول.',
+    explained: 'الإجابة المشروحة', mine: 'انت كتبت', showLine: 'وريني السطر {n} في الملف',
+    kinds: { what: 'بيعمل إيه؟', breaks: 'إيه اللي بيبوظ؟', where: 'المشكلة فين؟', change: 'هتغيّر إيه؟', test: 'هتختبر إيه الأول؟' },
   },
   deeper: {
     title: 'طبقة أعمق', hint: 'سيناريو من الشغل الحقيقي، أمثلة بناتجها، أخطاء شائعة، معمل عملي، أسئلة مقابلة، وشرح في دقيقة.',

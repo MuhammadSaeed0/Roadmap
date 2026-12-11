@@ -636,6 +636,33 @@ html[lang='ar'] .prose { font-size: 1.02rem; }
 .tok-number { color: #f9b26b; }
 .tok-comment { color: #7f8ba3; font-style: italic; }
 .tok-type { color: #7dd3fc; }
+/* Code-reading drills: a read-only file with a sticky line-number gutter; the body scrolls on its own, never the page. */
+.code-reader { margin: 10px 0 6px; border-radius: 12px; overflow: hidden; background: var(--code-bg); border: 1px solid color-mix(in srgb, var(--code-text) 10%, transparent); direction: ltr; text-align: left; }
+.code-reader-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: var(--code-head); font-family: var(--font-mono); font-size: 0.76rem; color: #cbd5e1; }
+.code-reader-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.code-reader-count { color: #94a3b8; flex-shrink: 0; }
+.code-reader-body { max-height: 70vh; overflow: auto; overscroll-behavior: contain; }
+.code-reader-body:focus-visible { outline-offset: -2px; }
+.code-reader-lines { list-style: none; margin: 0; padding: 8px 0; min-width: max-content; font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.6; color: var(--code-text); tab-size: 4; }
+.code-reader-line { display: flex; }
+.code-reader-line code { white-space: pre; padding: 0 16px 0 12px; background: none; font: inherit; color: inherit; unicode-bidi: isolate; }
+.code-reader-no { position: sticky; left: 0; flex: 0 0 3.4em; padding-right: 10px; text-align: right; color: #64748b; background: var(--code-bg); user-select: none; border-right: 1px solid color-mix(in srgb, var(--code-text) 10%, transparent); }
+.code-reader-line.is-marked { background: color-mix(in srgb, var(--warning) 22%, transparent); }
+.code-reader-line.is-marked .code-reader-no { color: var(--warning); background: color-mix(in srgb, var(--warning) 22%, var(--code-bg)); }
+.reading-source { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, var(--bg-soft)); font-size: 0.88rem; }
+.reading-source-links { display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+.reading-questions-title { margin-top: 18px; }
+.reading-questions { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.reading-question { padding: 12px; border: 1px solid var(--border); border-radius: 12px; min-width: 0; }
+.reading-question textarea { width: 100%; }
+.reading-kind { display: inline-block; font-size: 0.74rem; font-weight: 600; color: var(--accent-text); margin-bottom: 4px; }
+.reading-ask { margin: 0 0 8px; font-weight: 600; overflow-wrap: anywhere; }
+.reading-answer { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--success-soft, color-mix(in srgb, var(--success) 10%, transparent)); overflow-wrap: anywhere; }
+.reading-answer p { margin: 0 0 6px; }
+.reading-answer-title { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--success); }
+.reading-line-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.reading-line-chips .chip { cursor: pointer; font-family: var(--font-mono); }
+.reading-line-chips .chip-active { border-color: var(--warning); color: var(--warning); }
 .mono-ok { font-family: var(--font-mono); font-size: 0.88rem; }
 .url { font-family: var(--font-mono); font-size: 0.78rem; unicode-bidi: isolate; }
 

@@ -13,7 +13,7 @@ import { EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, Progress
 
 export const TYPE_ICONS: Record<ExerciseType, string> = {
   Coding: 'code', Debugging: 'bug', Scenario: 'briefcase', CodeReview: 'eye', Conceptual: 'bulb', Practical: 'settings',
-  MiniProject: 'folder', FullStack: 'layers', Challenge: 'flame',
+  MiniProject: 'folder', FullStack: 'layers', Challenge: 'flame', CodeReading: 'book',
 };
 
 type Filters = { q: string; skill: SkillArea | ''; type: ExerciseType | ''; difficulty: Difficulty | ''; status: PracticeStatus | ''; runnable: boolean; tag: string };
@@ -177,8 +177,12 @@ export default class PracticePage {
   /** Show every roadmap's content instead of the learner's roadmap only. */
   protected readonly everyRoadmap = signal(false);
   protected readonly data = createLoader(() => this.api.practice({ all: this.everyRoadmap() || null }));
-  /** Only the types that have exercises. */
-  protected readonly types = computed(() => EXERCISE_TYPES.filter(t => this.data.value()?.stats.some(s => s.type === t)));
+  /** The types that have exercises, from the data: the usual order first, then any kind the list does not know yet. */
+  protected readonly types = computed(() => {
+    const d = this.data.value();
+    const inData = [...new Set([...(d?.stats ?? []).filter(s => s.total > 0).map(s => s.type), ...(d?.exercises ?? []).map(e => e.type)])];
+    return [...EXERCISE_TYPES.filter(t => inData.includes(t)), ...inData.filter(t => !EXERCISE_TYPES.includes(t))];
+  });
   protected readonly filtered = computed(() => {
     const f = this.filters();
     return !!(f.q || f.skill || f.type || f.difficulty || f.status || f.runnable || f.tag);
@@ -201,7 +205,7 @@ export default class PracticePage {
   });
 
   /** The exercises shown, one group per kind, in the usual order of kinds. */
-  protected readonly groups = computed(() => EXERCISE_TYPES
+  protected readonly groups = computed(() => this.types()
     .map(type => ({ type, items: this.visible().filter(e => e.type === type) }))
     .filter(g => g.items.length > 0)
     .map(g => ({ ...g, done: g.items.filter(e => e.status === 'Completed').length })));
