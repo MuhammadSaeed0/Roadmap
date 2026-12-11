@@ -65,17 +65,26 @@
       </section>
     </div>
 
-    <aside class="detail-side">
-      <section class="card" aria-labelledby="req-h">
-        <h2 id="req-h" class="card-title"><app-icon name="target" /> {{ 'projects.requirements' | t }}</h2>
+    <aside class="detail-side project-side">
+      <!-- Long lists fold under their heading (with a count), so the sidebar stays short; the repository card stays open. -->
+      <details class="card side-fold">
+        <summary>
+          <h2 id="req-h" class="card-title"><app-icon name="target" /> {{ 'projects.requirements' | t }}</h2>
+          <span class="muted small">{{ requirements().length }}</span>
+          <app-icon class="side-fold-chev" name="chevron-down" [size]="16" />
+        </summary>
         <ul class="check-list" role="list">
           @for (r of requirements(); track $index) { <li><app-icon name="check" [size]="14" /> {{ r }}</li> }
         </ul>
-      </section>
+      </details>
 
       @if (d.guidedProjects.length > 0) {
-        <section class="card" aria-labelledby="prep-h">
-          <h2 id="prep-h" class="card-title"><app-icon name="layers" /> {{ 'projects.prepare' | t }}</h2>
+        <details class="card side-fold">
+          <summary>
+            <h2 id="prep-h" class="card-title"><app-icon name="layers" /> {{ 'projects.prepare' | t }}</h2>
+            <span class="muted small">{{ d.guidedProjects.length }}</span>
+            <app-icon class="side-fold-chev" name="chevron-down" [size]="16" />
+          </summary>
           <p class="muted small">{{ 'projects.prepareIntro' | t }}</p>
           <ul class="prep-list" role="list">
             @for (g of d.guidedProjects; track g.id) {
@@ -87,11 +96,15 @@
               </li>
             }
           </ul>
-        </section>
+        </details>
       }
 
-      <section class="card" aria-labelledby="pf-h" data-tour="project-portfolio">
-        <h2 id="pf-h" class="card-title"><app-icon name="award" /> {{ 'projects.portfolio' | t }} <span class="muted small">{{ d.summary.portfolioDone }}/{{ d.summary.portfolioTotal }}</span></h2>
+      <details class="card side-fold" data-tour="project-portfolio">
+        <summary>
+          <h2 id="pf-h" class="card-title"><app-icon name="award" /> {{ 'projects.portfolio' | t }}</h2>
+          <span class="muted small">{{ d.summary.portfolioDone }}/{{ d.summary.portfolioTotal }}</span>
+          <app-icon class="side-fold-chev" name="chevron-down" [size]="16" />
+        </summary>
         <ul class="checkbox-list" role="list">
           @for (item of d.portfolio; track item.id) {
             <li>
@@ -102,7 +115,7 @@
             </li>
           }
         </ul>
-      </section>
+      </details>
 
       <section class="card" aria-labelledby="repo-h" data-tour="project-repo">
         <h2 id="repo-h" class="card-title"><app-icon name="branch" /> {{ 'projects.repository' | t }}</h2>
