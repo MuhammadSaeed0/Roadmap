@@ -102,11 +102,12 @@ public class WeeklyDigestSender(AppDbContext db, IAccountEmailSender sender, Acc
     public const int ComebackAfterDays = 1, ComebackUntilDays = 30;
 
     /// <summary>
-    /// The comeback email (the owner's choice, 2026-12-06: every day the learner stays away): learners who studied before
-    /// (a topic touched or a study session logged) and haven't opened the site for a day get one email a day pointing at
-    /// where they left off, until they come back or 30 days have gone by. Opening the app counts as coming back
-    /// (AppUser.LastSeenAt, from /api/auth/me), as do signing in and studying. Not on the day a weekly email went out,
-    /// and only to approved accounts with a confirmed email that didn't turn it off. Returns how many went out.
+    /// The comeback email, once per absence (changed 2026-12-15 from one a day, which reached the same learners daily):
+    /// learners who studied before (a topic touched or a study session logged) and haven't opened the site for a day get
+    /// one email pointing at where they left off. No other goes out until they come back and then go away again, and none
+    /// after 30 days away. Opening the app counts as coming back (AppUser.LastSeenAt, from /api/auth/me), as do signing in
+    /// and studying. Not on the day a weekly email went out, and only to approved accounts with a confirmed email that
+    /// didn't turn it off. Returns how many went out.
     /// </summary>
     public async Task<int> SendComebackDueAsync(CancellationToken ct)
     {
@@ -138,7 +139,8 @@ public class WeeklyDigestSender(AppDbContext db, IAccountEmailSender sender, Acc
             .Select(u => new { User = u, Away = Max(Max(away[u.Id], u.LastSignInAt), u.LastSeenAt), Pref = prefs.GetValueOrDefault(u.Id) })
             .Where(x => x.Away <= until
                 && (x.Pref is null || (x.Pref.ComebackReminder
-                    && (x.Pref.LastComebackSentAt is null || x.Pref.LastComebackSentAt < dayAgo)
+                    // Once per absence: a learner who got one and hasn't been back since doesn't get another.
+                    && (x.Pref.LastComebackSentAt is null || x.Pref.LastComebackSentAt < x.Away)
                     && (x.Pref.LastDigestSentAt is null || x.Pref.LastDigestSentAt < dayAgo))))
             .OrderBy(x => x.Away).Take(budget).ToList();
 

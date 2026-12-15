@@ -10,8 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DevPath.Api.Tests;
 
 /// <summary>
-/// The comeback email: one email a day to a learner who studied before and hasn't opened the site for a day (up to 30
-/// days), pointing at where they left off; on by default, off from Settings or from its own link. This class has its own database and email capture.
+/// The comeback email: one email per absence to a learner who studied before and hasn't opened the site for a day (up to
+/// 30 days), pointing at where they left off; on by default, off from Settings or from its own link. This class has its own database and email capture.
 /// </summary>
 public class ComebackTests(ComebackTests.Factory factory) : IClassFixture<ComebackTests.Factory>
 {
@@ -52,7 +52,7 @@ public class ComebackTests(ComebackTests.Factory factory) : IClassFixture<Comeba
     }
 
     [Fact]
-    public async Task A_learner_away_gets_one_email_a_day_pointing_where_they_left_off()
+    public async Task A_learner_away_gets_one_email_per_absence_pointing_where_they_left_off()
     {
         var (client, email, id, topic) = await LearnerAwayAsync(5);
         var prefs = JsonNode.Parse(await client.GetStringAsync("/api/preferences"))!;
@@ -69,17 +69,25 @@ public class ComebackTests(ComebackTests.Factory factory) : IClassFixture<Comeba
         await RunAsync();
         Assert.Single(factory.Emails.To(email, "comeback"));
 
-        // Still away the next day: another one.
+        // Still away days later: no second one for the same absence.
         await WithDbAsync(async db =>
-            (await db.LearningPreferences.IgnoreQueryFilters().SingleAsync(x => x.UserId == id)).LastComebackSentAt = DateTime.UtcNow.AddDays(-1));
+            (await db.LearningPreferences.IgnoreQueryFilters().SingleAsync(x => x.UserId == id)).LastComebackSentAt = DateTime.UtcNow.AddDays(-3));
+        await RunAsync();
+        Assert.Single(factory.Emails.To(email, "comeback"));
+
+        // Back on the site (two days ago, after that email), then away again: a new absence gets one new email.
+        await WithDbAsync(async db =>
+            (await db.Users.SingleAsync(u => u.Id == id)).LastSeenAt = DateTime.UtcNow.AddDays(-2));
+        await RunAsync();
+        Assert.Equal(2, factory.Emails.To(email, "comeback").Count);
         await RunAsync();
         Assert.Equal(2, factory.Emails.To(email, "comeback").Count);
 
-        // Opening the app counts as coming back: nothing more while they keep visiting.
+        // Opening the app counts as coming back: nothing while they keep visiting.
         await WithDbAsync(async db =>
         {
             (await db.Users.SingleAsync(u => u.Id == id)).LastSeenAt = null;
-            (await db.LearningPreferences.IgnoreQueryFilters().SingleAsync(x => x.UserId == id)).LastComebackSentAt = DateTime.UtcNow.AddDays(-1);
+            (await db.LearningPreferences.IgnoreQueryFilters().SingleAsync(x => x.UserId == id)).LastComebackSentAt = DateTime.UtcNow.AddDays(-6);
         });
         (await client.GetAsync("/api/auth/me")).EnsureSuccessStatusCode();
         await RunAsync();
